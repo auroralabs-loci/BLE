@@ -15,7 +15,7 @@
             "+../../RTLSCtrl/rtls_host_npi.c -> RTLSCtrl/rtls_host_npi.c",
             "+../../Startup/main_freertos.c -> main_freertos.c",
             "+../micro_cm_app.syscfg -> micro_cm_app.syscfg",
-            "+lpf3_app_freertos.cmd -> lpf3_app_freertos.cmd"
+            "+cc23x0_app_freertos.cmd -> cc23x0_app_freertos.cmd"
         ]
     }
 ]

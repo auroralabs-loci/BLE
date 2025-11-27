@@ -46,7 +46,7 @@
             "+../../common/Startup/osal_icall_ble.c -> osal_icall_ble.c",
             "+../../../../../../../source/ti/ble5stack_flash/rom/agama_r1/rom_init.c -> rom_init.c",
             "+../basic_ble.syscfg -> basic_ble.syscfg",
-            "+lpf3_app_and_stack_freertos.icf -> lpf3_app_and_stack_freertos.icf",
+            "+cc23x0_app_and_stack_freertos.icf -> cc23x0_app_and_stack_freertos.icf",
             "+../../common/Startup/main_freertos.c -> main_freertos.c",
             "+../../README.html -> README.html"
         ]

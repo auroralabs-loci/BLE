@@ -13,7 +13,7 @@ SYSCFG_C_FILES = $(filter %.c,$(SYSCFG_FILES))
 SYSCFG_H_FILES = $(filter %.h,$(SYSCFG_FILES))
 SYSCFG_OPT_FILES = $(filter %.opt,$(SYSCFG_FILES))
 
-OBJECTS = common_BLEAppUtil_bleapputil_task.obj common_BLEAppUtil_bleapputil_init.obj common_BLEAppUtil_bleapputil_process.obj common_BLEAppUtil_bleapputil_stack_callbacks.obj app_Profiles_app_dev_info.obj common_Services_dev_info_dev_info_service.obj common_Startup_osal_icall_ble.obj common_Startup_rom_init.obj common_Startup_ble_user_config_stack.obj common_Drivers_NV_crc.obj common_Drivers_NV_nvocmp.obj common_iCall_icall_cc23x0.obj common_iCall_icall_user_config.obj common_iCallBLE_ble_stack_api.obj common_iCallBLE_ble_user_config.obj common_iCallBLE_icall_api_lite.obj app_app_main.obj app_Profiles_app_data_stream.obj common_Profiles_data_stream_data_stream_profile.obj common_Services_data_stream_data_stream_server.obj app_app_broadcaster.obj app_app_peripheral.obj app_app_observer.obj app_app_central.obj app_app_connection.obj app_app_pairing.obj app_app_data.obj common_MenuModule_menu_module.obj common_HealthToolkit_debugInfo.obj common_iCall_icall_POSIX.obj common_Startup_main_freertos.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
+OBJECTS = common_BLEAppUtil_bleapputil_task.obj common_BLEAppUtil_bleapputil_init.obj common_BLEAppUtil_bleapputil_process.obj common_BLEAppUtil_bleapputil_stack_callbacks.obj app_Profiles_app_dev_info.obj common_Services_dev_info_dev_info_service.obj common_Startup_osal_icall_ble.obj common_Startup_rom_init.obj common_Startup_ble_user_config_stack.obj common_Drivers_NV_crc.obj common_Drivers_NV_nvocmp.obj common_iCall_icall_cc23x0.obj common_iCall_icall_user_config.obj common_iCallBLE_ble_stack_api.obj common_iCallBLE_ble_user_config.obj common_iCallBLE_icall_api_lite.obj app_app_main.obj app_Profiles_app_data_stream.obj common_Profiles_data_stream_data_stream_profile.obj common_Services_data_stream_data_stream_server.obj app_app_broadcaster.obj app_app_peripheral.obj app_app_observer.obj app_app_central.obj app_app_connection.obj app_app_pairing.obj app_app_data.obj common_MenuModule_menu_module.obj common_iCall_icall_POSIX.obj common_Startup_main_freertos.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
 NAME = data_stream
 
 CFLAGS += -I../.. \
@@ -21,6 +21,7 @@ CFLAGS += -I../.. \
     $(addprefix @,$(SYSCFG_OPT_FILES)) \
     -I../../app \
     -DICALL_NO_APP_EVENTS \
+    -mcpu=cortex-m4 \
     -mthumb \
     -mlittle-endian \
     -std=gnu99 \
@@ -58,7 +59,6 @@ CFLAGS += -I../.. \
     -DNVOCMP_NWSAMEITEM=1 \
     -DFLASH_ONLY_BUILD \
     -DUSE_RCL \
-    -DNVOCMP_NVPAGES=6 \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/posix/ticlang" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/freertos/include" \
@@ -77,7 +77,7 @@ LFLAGS += -Wl,--diag_wrap=off \
     -Wl,-c \
     "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     ti_utils_build_linker.cmd.genlibs \
-    ../../freertos/ticlang/lpf3_app_freertos.cmd \
+    ../../freertos/ticlang/cc23x0_app_freertos.cmd \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \
@@ -211,10 +211,6 @@ app_app_data.obj: ../../app/app_data.c $(SYSCFG_H_FILES)
 	@ $(CC) $(CFLAGS) -c $< -o $@
 
 common_MenuModule_menu_module.obj: $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/bleapp/menu_module/menu_module.c $(SYSCFG_H_FILES)
-	@ echo Building $@
-	@ $(CC) $(CFLAGS) -c $< -o $@
-
-common_HealthToolkit_debugInfo.obj: $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/health_toolkit/src/debugInfo.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
 

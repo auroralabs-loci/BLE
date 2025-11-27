@@ -37,7 +37,7 @@
 
 "use strict";
 
-/* Get Common /ti/drivers utility functions */
+/* get Common /ti/drivers utility functions */
 let Common = system.getScript("/ti/drivers/Common.js");
 
 let intPriority = Common.newIntPri()[0];
@@ -54,15 +54,12 @@ let devSpecific = {
         intPriority
     ],
 
-    /* Override generic requirements with device-specific reqs (if any) */
+    /* override generic requirements with device-specific reqs (if any) */
     pinmuxRequirements: pinmuxRequirements,
     _getPinResources: _getPinResources,
 
     /* PIN instances */
-    moduleInstances: moduleInstances,
-
-    /* Override generic filterHardware with ours */
-    filterHardware: filterHardware
+    moduleInstances: moduleInstances
 };
 
 /*
@@ -105,40 +102,21 @@ function pinmuxRequirements(inst)
         canShareWith: "CAN",
         resources: [
             {
-                name: "txPin",         /* Config script name */
+                name: "txPin",         /* config script name */
                 displayName: "Tx Pin", /* GUI name */
                 description: "CAN Tx", /* GUI description */
-                interfaceNames: ["TX"] /* Pinmux tool name */
+                interfaceNames: ["TX"] /* pinmux tool name */
             },
             {
-                name: "rxPin",         /* Config script name */
+                name: "rxPin",         /* config script name */
                 displayName: "Rx Pin", /* GUI name */
                 description: "CAN Rx", /* GUI description */
-                interfaceNames: ["RX"] /* Pinmux tool name */
+                interfaceNames: ["RX"] /* pinmux tool name */
             }
-        ],
-        signalTypes: {
-            txPin: ["CAN_TX"],
-            rxPin: ["CAN_RX"]
-        }
+        ]
     };
 
     return ([can]);
-}
-
-/*
- *  ======== filterHardware ========
- *  Check 'component' signals for compatibility with CAN
- *
- *  param component - hardware object describing signals and
- *                     resources they're attached to
- *
- *  returns Boolean indicating whether or not to allow the component to
- *           be assigned to an instance's $hardware config
- */
-function filterHardware(component)
-{
-    return (Common.typeMatches(component.type, ["CAN"]));
 }
 
 /*
@@ -199,14 +177,14 @@ function moduleInstances(inst) {
  */
 function extend(base)
 {
-    /* Display which driver implementation can be used */
+    /* display which driver implementation can be used */
     base = Common.addImplementationConfig(base, "CAN", null,
         [{name: "CANCC27XX"}], null);
 
-    /* Merge and overwrite base module attributes */
+    /* merge and overwrite base module attributes */
     let result = Object.assign({}, base, devSpecific);
 
-    /* Concatenate device-specific configs */
+    /* concatenate device-specific configs */
     result.config = base.config.concat(devSpecific.config);
 
     return (result);
@@ -217,6 +195,6 @@ function extend(base)
  *  Export device-specific extensions to base exports
  */
 exports = {
-    /* Required function, called by base CAN module */
+    /* required function, called by base CAN module */
     extend
 };

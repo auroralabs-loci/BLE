@@ -9,7 +9,7 @@ Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2022-2024, Texas Instruments Incorporated
+ Copyright (c) 2022-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -65,7 +65,7 @@ BLEAppUtil_GeneralParams_t appMainParams =
 {
     .taskPriority = 1,
     .taskStackSize = 1024,
-    .profileRole = (BLEAppUtil_Profile_Roles_e)(HOST_CONFIG),
+    .profileRole = (BLEAppUtil_Profile_Roles_e)HOST_CONFIG,
     .addressMode = DEFAULT_ADDRESS_MODE,
     .deviceNameAtt = attDeviceName,
     .pDeviceRandomAddress = pRandomAddress,

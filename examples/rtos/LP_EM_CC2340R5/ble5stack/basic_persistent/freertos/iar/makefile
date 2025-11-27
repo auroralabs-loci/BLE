@@ -59,7 +59,6 @@ CFLAGS += -I../.. \
     -DNVOCMP_NWSAMEITEM=1 \
     -DFLASH_ONLY_BUILD \
     -DUSE_RCL \
-    -DNVOCMP_NVPAGES=6 \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/posix/iar" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/freertos/include" \
@@ -84,7 +83,7 @@ LFLAGS += --config_def APP_HDR_ADDR=0x32000 \
     --config_def PAGE_ALIGN=-1 \
     --threaded_lib \
     -fti_utils_build_linker.cmd.genlibs \
-    --config ../../freertos/iar/lpf3_app_and_stack_freertos.icf \
+    --config ../../freertos/iar/cc23x0_app_and_stack_freertos.icf \
     --map "$(NAME).map" \
     --silent \
     --semihosting=iar_breakpoint \
@@ -95,7 +94,7 @@ all: postbuild
 .PHONY: postbuild
 postbuild: $(NAME).hex
 	"$(IAR_ARMCOMPILER)/bin/ielftool" --bin ""./$(NAME)".out" ""./$(NAME)".bin"
-	$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/tools/common/mcuboot/imgtool sign --header-size 0x100 --align 4 --slot-size 0x2ED00 --version 0.0.1 --pad-header --key $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/mcuboot/root-ec-p256.pem "./$(NAME).bin" "./$(NAME).bin"
+	$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/tools/common/mcuboot/imgtool sign --header-size 0x100 --align 4 --slot-size 0x2C000 --version 0.0.1 --pad-header --key $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/mcuboot/root-ec-p256.pem "./$(NAME).bin" "./$(NAME).bin"
 
 .INTERMEDIATE: syscfg
 $(SYSCFG_FILES): syscfg

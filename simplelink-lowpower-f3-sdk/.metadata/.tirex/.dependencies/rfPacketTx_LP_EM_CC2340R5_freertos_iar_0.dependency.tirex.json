@@ -1,7 +1,7 @@
 [
     {
         "files": [
-            "+lpf3_freertos.icf -> lpf3_freertos.icf",
+            "+cc23x0r5_freertos.icf -> cc23x0r5_freertos.icf",
             "+../main_freertos.c -> main_freertos.c",
             "+../../overview.rov.json -> overview.rov.json",
             "+../../README.md -> README.md",

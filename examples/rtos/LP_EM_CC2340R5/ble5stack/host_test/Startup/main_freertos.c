@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2020-2024, Texas Instruments Incorporated
+ Copyright (c) 2020-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -54,6 +54,7 @@
 #include <task.h>
 
 #include <ti/drivers/Power.h>
+#include <ti/drivers/power/PowerCC23X0.h>
 #include <ti/display/Display.h>
 #include <icall.h>
 #include "hal_assert.h"
@@ -249,13 +250,6 @@ void AssertHandler(uint8 assertCause, uint8 assertSubcause)
       break;
     }
 
-    case HAL_ASSERT_CAUSE_HARDWARE_ERROR:
-    {
-      if ( assertSubcause != HW_FAIL_START_EXT_ADV_ERROR )
-      {
-          HAL_ASSERT_SPINLOCK;
-      }
-    }
     default:
     {
      // ERROR: DEFAULT SPINLOCK

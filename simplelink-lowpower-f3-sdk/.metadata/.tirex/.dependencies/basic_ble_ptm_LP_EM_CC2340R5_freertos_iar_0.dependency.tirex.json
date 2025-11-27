@@ -44,7 +44,7 @@
             "+../../../../../../../source/ti/ble5stack_flash/common/cc26xx/util.c -> util.c",
             "+../../../../../../../source/ti/ble5stack_flash/common/cc26xx/util.h -> util.h",
             "+../basic_ble_ptm.syscfg -> basic_ble_ptm.syscfg",
-            "+lpf3_app_and_stack_freertos.icf -> lpf3_app_and_stack_freertos.icf",
+            "+cc23x0_app_and_stack_freertos.icf -> cc23x0_app_and_stack_freertos.icf",
             "+../../common/Startup/main_freertos.c -> main_freertos.c",
             "+../../README.html -> README.html"
         ]

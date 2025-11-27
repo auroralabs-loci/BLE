@@ -84,7 +84,7 @@
           "default": "camelCase"
         },
         {
-          "name": "cmdList_ieee_15_4",
+          "name": "cmdList_prop",
           "displayName": "List of supported RCL Commands",
           "minSelections": 0,
           "default": [],
@@ -345,8 +345,7 @@
     "prop": {
       "swConfig": "LRF_swConfig",
       "config": "LRF_config",
-      "cfg_segment_list": "LRF_regConfigList",
-      "txPowerTable": "LRF_txPowerTable"
+      "cfg_segment_list": "LRF_regConfigList"
     }
   }
 }

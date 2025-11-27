@@ -22,6 +22,7 @@ CFLAGS += -I../.. \
     -I../../Application \
     @../../Tools/build_config.opt \
     @../../Tools/Defines/host_test.opt \
+    "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/Examples_source/basic_ble_project/dpl" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/npi/stack" \
     -std=gnu9x \
     -g \
@@ -56,7 +57,6 @@ CFLAGS += -I../.. \
     -DNVOCMP_NWSAMEITEM=1 \
     -DFLASH_ONLY_BUILD \
     -DUSE_RCL \
-    -DNVOCMP_NVPAGES=6 \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/posix/ticlang" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/freertos/include" \
@@ -77,7 +77,7 @@ LFLAGS += -Wl,--diag_wrap=off \
     "-l$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/lib_projects/CC2340R5/OneLib/lib/ticlang/m0p/OneLib.a" \
     "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     ti_utils_build_linker.cmd.genlibs \
-    ../../freertos/ticlang/lpf3_app_freertos.cmd \
+    ../../freertos/ticlang/cc23x0_app_freertos.cmd \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \

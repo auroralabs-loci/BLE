@@ -9,7 +9,7 @@ Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2022-2024, Texas Instruments Incorporated
+ Copyright (c) 2022-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -327,12 +327,12 @@ bStatus_t CGM_start( void )
   CGM_addMeas();
 
   // Create and start CGM session run time timer
-  Util_constructClock( &cgm_srtClk, CGMP_clockCB,
+  Util_constructClock( &cgm_srtClk, (void *)BLEAppUtil_invokeFunctionNoData,
                        CGMS_SRT_INTERVAL_MSEC, CGMS_SRT_INTERVAL_MSEC,
                        TRUE, (uint32)CGM_srtClkTimeout );
 
   // Create and start CGM measurement timer
-  Util_constructClock( &cgm_measClk, CGMP_clockCB,
+  Util_constructClock( &cgm_measClk, (void *)BLEAppUtil_invokeFunctionNoData,
                        cgm_measIntervalMsec, cgm_measIntervalMsec,
                        TRUE, (uint32)CGM_measClkTimeout );
 

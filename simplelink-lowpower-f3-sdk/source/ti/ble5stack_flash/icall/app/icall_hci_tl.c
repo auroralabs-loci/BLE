@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2024, Texas Instruments Incorporated
+ Copyright (c) 2016-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -55,6 +55,7 @@
 #include "icall_ble_api.h"
 #include "icall_hci_tl.h"
 #include "ll.h"
+#include "sm_internal.h"
 
 #ifdef CC33xx
 #include "icall_porting.h"
@@ -76,7 +77,6 @@
 
 #ifndef CONTROLLER_ONLY
 #include "gap_internal.h"
-#include "sm_internal.h"
 #if defined(GAP_BOND_MGR)
 #include "gapbondmgr_internal.h"
 #endif // GAP_BOND_MGR
@@ -2160,10 +2160,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 // If set already exist, parameters will be updated,
                 // even if the call to  LE_SetExtAdvParams fails
                 pAdvSet->advCmdParams = *((aeSetParamCmd_t *)param);
-                // Deactivate zeroDelay, so the controller will add a delay to the advertise interval.
-#ifndef CONTROLLER_ONLY
-                pAdvSet->advCmdParams.zeroDelay = FALSE;
-#endif
+
                 // Check if data len is smaller from the max data len,
                 // max data len configure as function of:  max_interval,
                 //                                         properties,
@@ -2200,7 +2197,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
         case HCI_LE_SET_EXT_ADV_ENABLE:
         {
             hci_tl_advSet_t *pAdvSet;
-            llStatus_t status = LL_STATUS_SUCCESS;
+            llStatus_t status;
             uint8 i;
 
             // Check if a legacy/extended command mixing is allowed
@@ -2222,7 +2219,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                     status = LL_STATUS_ERROR_BAD_PARAMETER;
                 }
                 // DISABLE ALL ADV SETS
-                else
+                else if (param[0] == LL_ADV_MODE_OFF)
                 {
                     // Point ot start of the ADV set list
                     pAdvSet = hci_tl_advSetList;
@@ -3629,7 +3626,7 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
 
     if (event != GAP_EVT_INSUFFICIENT_MEMORY)
     {
-      scanEvtCallback = ICall_mallocLimited(sizeof(scanEvtCallback_t));
+      scanEvtCallback = ICall_malloc(sizeof(scanEvtCallback_t));
     }
 
     if (scanEvtCallback)
@@ -3659,7 +3656,7 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
           }
         }
         ICall_free(scanEvtCallback);
-        /* three is no heap memory exceeded callback here anymore due to app floating */
+        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_EXT_GAP_ADV_SCAN_EVENT);
       }
     }
     else
@@ -3685,6 +3682,7 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
       HCI_TL_sendSystemReport(HOST_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_EXT_GAP_ADV_SCAN_EVENT);
     }
   }
+
 }
 
 /*********************************************************************
@@ -3733,16 +3731,16 @@ static void host_tl_scanEvtCallbackProcess(scanEvtCallback_t * scanEvtCallback)
         }
         else
         {
-          if( maxNumReports && (NULL != deviceInfoArr) )
+          uint8_t *pDataOut = NULL;
+          if( maxNumReports )
           {
-            uint8_t *pDataOut = NULL;
-            uint16_t pktLen = 4 + 8*numDev;
+            uint8_t pktLen = 4 + 8*numDev;
             uint8_t i;
 
-            pDataOut = ICall_mallocLimited(pktLen);
+            pDataOut = ICall_malloc(pktLen);
             if( pDataOut )
             {
-              uint16_t ind = 4;
+              uint8_t ind = 4;
               pDataOut[0] = LO_UINT16(HCI_EXT_GAP_DEVICE_DISCOVERY_EVENT);
               pDataOut[1] = HI_UINT16(HCI_EXT_GAP_DEVICE_DISCOVERY_EVENT);
               pDataOut[2] = 0;      // Status
@@ -3760,9 +3758,11 @@ static void host_tl_scanEvtCallbackProcess(scanEvtCallback_t * scanEvtCallback)
               HCI_TL_SendVSEvent(pDataOut, pktLen);
               scanSummarySent = 1;
               numDev = 0;
-
-              ICall_free(pDataOut);
             }
+          }
+          if( pDataOut )
+          {
+            ICall_free(pDataOut);
           }
         }
 #else // !BLE3_CMD
@@ -3887,14 +3887,14 @@ static void host_tl_sendAdvReport(uint32_t event, GapScan_Evt_AdvRpt_t * advRpt)
     // BLE3 reports only Legacy advertisement
     if( advRpt->evtType & 0x10 )
     {
-      if( (maxNumReports) && (numDev < maxNumReports) ||
-          (!maxNumReports))
-      {
-        uint8_t rptLen = 13 + dataLen;
-        uint8_t *dataOut = NULL;
+      uint8_t rptLen = 13 + dataLen;
+      uint8_t *dataOut = NULL;
 
-        dataOut = (uint8_t *)osal_mem_allocLimited(rptLen);
-        if( dataOut )
+      dataOut = (uint8_t *)osal_mem_alloc(rptLen);
+      if( dataOut )
+      {
+        if( (maxNumReports) && (numDev < maxNumReports) ||
+            (!maxNumReports))
         {
           // Build the event
           dataOut[0] = LO_UINT16(HCI_EXT_GAP_DEVICE_INFO_EVENT);
@@ -3912,18 +3912,16 @@ static void host_tl_sendAdvReport(uint32_t event, GapScan_Evt_AdvRpt_t * advRpt)
           HCI_TL_SendVSEvent(dataOut, rptLen);
 
           // Saving the device info
-          // Do it only once, so in case the report is split into few iterations we won't add the same device multiple times)
-          if ( maxNumReports && (NULL != deviceInfoArr ) && (dataLen == remainingLength))
-          {
-            deviceInfoArr[numDev].evtType = dataOut[3];
-            deviceInfoArr[numDev].addrType = dataOut[4];
-            osal_memcpy(deviceInfoArr[numDev].addr, advRpt->addr, B_ADDR_LEN);
-            numDev++;
-          }
-
-          //Free the message and the payload
-          ICall_free(dataOut);
+          deviceInfoArr[numDev].evtType = dataOut[3];
+          deviceInfoArr[numDev].addrType = dataOut[4];
+          osal_memcpy(deviceInfoArr[numDev].addr, advRpt->addr, B_ADDR_LEN);
+          numDev++;
         }
+      }
+      //Free the message and the payload
+      if (dataOut)
+      {
+        ICall_free(dataOut);
       }
     }
 #else // !BLE3_CMD
@@ -4672,19 +4670,21 @@ static void HCI_TL_SendDataPkt(uint8_t *pMsg)
   // LE only accepts Data packets of type ACL.
   if ((pDataPkt) && (pDataPkt->pktType == HCI_ACL_DATA_PACKET))
   {
-    // Allocate data with bm data
-    uint8_t *pData = (uint8_t *) HCI_bm_alloc(pDataPkt->pktLen);
+    uint8_t *pData = pDataPkt->pData;
+
+    // Replace data with bm data
+    pDataPkt->pData = (uint8_t *) HCI_bm_alloc(pDataPkt->pktLen);
 
     if ((pDataPkt->pData) && (pData))
     {
-      memcpy(pData, pDataPkt->pData, pDataPkt->pktLen);
+      memcpy(pDataPkt->pData, pData, pDataPkt->pktLen);
 
       if (HCI_SendDataPkt(pDataPkt->connHandle,
                           pDataPkt->pbFlag,
                           pDataPkt->pktLen,
-                          pData) != HCI_SUCCESS )
+                          pDataPkt->pData) != HCI_SUCCESS )
       {
-        HCI_bm_free(pData);
+        HCI_bm_free(pDataPkt->pData);
       }
     }
   }
@@ -4707,7 +4707,7 @@ static void HCI_TL_SendVSEvent(uint8_t *pBuf, uint16_t dataLen)
   }
 
   // allocate memory for OSAL hdr + packet
-  msg = (hciPacket_t *)ICall_allocMsgLimited(totalLength);
+  msg = (hciPacket_t *)ICall_allocMsg(totalLength);
 
   if (msg)
   {
@@ -6978,33 +6978,24 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       GapAdv_freeBufferOptions_t freeOption = (GapAdv_freeBufferOptions_t) (pBuf[1] + 1);
       uint16_t length = BUILD_UINT16(pBuf[2], pBuf[3]);
 
-      if (length == 0)
+      // Pause advertising and free old buffer if it exists
+      GapAdv_prepareLoadByHandle(handle, freeOption);
+
+      // Allocate memory for the new buffers
+      uint8_t *pData = ICall_mallocLimited(length);
+
+      // If successfully allocated
+      if(pData)
       {
-        // No Adv Data to load
-        stat = SUCCESS;
+        // Copy data from transport layer to new buffer
+        memcpy(pData, &pBuf[4], length);
+
+        // Load new buffer and restart advertising if it was paused
+        stat = GapAdv_loadByHandle(handle, pBuf[1], length, pData);
       }
       else
       {
-
-        // Pause advertising and free old buffer if it exists
-        GapAdv_prepareLoadByHandle(handle, freeOption);
-
-        // Allocate memory for the new buffers
-        uint8_t *pData = ICall_mallocLimited(length);
-
-        // If successfully allocated
-        if(pData)
-        {
-          // Copy data from transport layer to new buffer
-          memcpy(pData, &pBuf[4], length);
-
-          // Load new buffer and restart advertising if it was paused
-          stat = GapAdv_loadByHandle(handle, pBuf[1], length, pData);
-        }
-        else
-        {
-          stat = bleMemAllocError;
-        }
+        stat = bleMemAllocError;
       }
     }
     break;
@@ -7258,12 +7249,6 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       {
         uint8_t tempKey[KEYLEN] = {0};
         GapConfig_SetParameter(GAP_CONFIG_PARAM_IRK, tempKey);
-      }
-      // Set the BD address
-      if ( addrType == ADDRMODE_PUBLIC )
-      {
-        osal_memcpy(addr, &pBuf[1], B_ADDR_LEN);
-        HCI_EXT_SetBDADDRCmd(addr);
       }
 
       // if address type is random or public set irk to 0 if not 0 already
@@ -7987,7 +7972,6 @@ static uint8_t processEvents(ICall_Hdr *pMsg)
   if(pLongMsg)
   {
     MAP_osal_mem_free(pLongMsg);
-    pLongMsg = NULL;
   }
 
   return(TRUE);

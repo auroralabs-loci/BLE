@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2018-2024, Texas Instruments Incorporated
+ Copyright (c) 2018-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -123,7 +123,7 @@ pfnRtlsCtrlProcessMsgCb gRtlsCtrlProcessMsgCb = NULL;
  */
 
 void RTLSHost_processNpiMessage(_npiFrame_t *pNpiMsg);
-uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen);
+static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen);
 
 /*********************************************************************
  * PUBLIC FUNCTIONS
@@ -173,7 +173,7 @@ void RTLSHost_openHostIf(pfnRtlsCtrlProcessMsgCb rtlsAppCb)
 }
 
 #ifdef USE_RCL
-uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
+static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
 {
     _npiFrame_t npiMsg;
 
@@ -205,7 +205,7 @@ uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint
     return SUCCESS;
 }
 #else
-uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
+static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
 {
     _npiFrame_t *npiMsg = NULL;
 

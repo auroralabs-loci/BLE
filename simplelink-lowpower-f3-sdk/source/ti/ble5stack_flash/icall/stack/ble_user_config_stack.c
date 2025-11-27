@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2014-2024, Texas Instruments Incorporated
+ Copyright (c) 2014-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -66,7 +66,6 @@
 #include "l2cap.h"
 
 #endif // ( CENTRAL_CFG | PERIPHERAL_CFG )
-
 
 /*******************************************************************************
  * GLOBAL VARIABLES
@@ -148,8 +147,6 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     llUserConfig.maxAlElems    = stackConfig->maxAcceptListElems;
     llUserConfig.maxRlElems    = stackConfig->maxResolvListElems;
     llUserConfig.advReportIncChannel = stackConfig->advReportIncChannel;
-    // Set useDFL to false initially
-    llUserConfig.useDFL = stackConfig->useDFL;
 #ifndef CC23X0
     llUserConfig.maxNumCteBufs = stackConfig->maxNumCteBuffers;
 
@@ -181,11 +178,7 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     llUserConfig.cteAntProp          = userCfg->boardConfig->cteAntennaPropPtr;     // CTE antenna properties
     llUserConfig.rfRegOverrideCtePtr = userCfg->boardConfig->rfRegOverrideCtePtr;   // CTE overrides
     llUserConfig.coexUseCaseConfig   = userCfg->boardConfig->coexUseCaseConfigPtr;  // Coex Configuration
-#ifdef SDAA_ENABLE
-    llUserConfig.sdaaCfgPtr = &sdaaCfgTable; // SDAA module configuration
-#else
-    llUserConfig.sdaaCfgPtr = NULL;
-#endif
+
 // The BLE stack is using "RF_BLE_txPowerTable" that is generated via the SysConfig tool
 // and can be found in "ti_radio_config.c".
 // The RF_TxPowerTable_Entry struct type is incompetiable with the txPwrVal_t struct type, which is the type that the
@@ -339,15 +332,6 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
       LL_ASSERT( FALSE );
   }
 
-  llUserConfig.useSrcClkLFOSC = SRC_CLK_IS_LFOSC;
-  llUserConfig.cfgLFOSCExtraPPM = USER_CFG_LFOSC_EXTRA_PPM;
-
-#ifdef USE_AE
-  llUserConfig.useAE = TRUE;
-#else
-  llUserConfig.useAE = FALSE;
-#endif
-
   return;
 }
 #else /* !(ICALL_JT) */
@@ -403,11 +387,7 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
 
     llUserConfig.rfRegOverrideCtePtr = userCfg->boardConfig->rfRegOverrideCtePtr;   // CTE overrides
     llUserConfig.coexUseCaseConfig   = userCfg->boardConfig->coexUseCaseConfigPtr;  // Coex Configuration
-#ifdef SDAA_ENABLE
-    llUserConfig.sdaaCfgPtr = &sdaaCfgTable; // SDAA module configuration
-#else
-    llUserConfig.sdaaCfgPtr = NULL;
-#endif
+
 // The BLE stack is using "RF_BLE_txPowerTable" that is generated via the SysConfig tool
 // and can be found in "ti_radio_config.c".
 // The RF_TxPowerTable_Entry struct type is incompetiable with the txPwrVal_t struct type, which is the type that the
@@ -480,15 +460,6 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
     halAssertInit( **userCfg->assertCback, HAL_ASSERT_LEGACY_MODE_DISABLED );
 #endif // CC33xx
   }
-
-#ifdef USE_AE
-  llUserConfig.useAE = TRUE;
-#else
-  llUserConfig.useAE = FALSE;
-#endif
-
-  llUserConfig.useSrcClkLFOSC = SRC_CLK_IS_LFOSC;
-  llUserConfig.cfgLFOSCExtraPPM = USER_CFG_LFOSC_EXTRA_PPM;
 
   return;
 }

@@ -46,7 +46,7 @@
             "+../../../../../../../source/ti/bleapp/util/sw_update/sw_update.c -> sw_update.c",
             "+../../../../../../../source/ti/bleapp/util/sw_update/sw_update.h -> sw_update.h",
             "+../basic_persistent.syscfg -> basic_persistent.syscfg",
-            "+lpf3_app_and_stack_freertos.icf -> lpf3_app_and_stack_freertos.icf",
+            "+cc23x0_app_and_stack_freertos.icf -> cc23x0_app_and_stack_freertos.icf",
             "+../../common/Startup/main_freertos.c -> main_freertos.c",
             "+../../README.html -> README.html"
         ]

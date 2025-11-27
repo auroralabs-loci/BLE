@@ -1,9 +1,9 @@
 [
     {
         "files": [
+            "+cc23x0r5_freertos.icf -> cc23x0r5_freertos.icf",
             "+../../config.c -> config.c",
             "+../../config.h -> config.h",
-            "+lpf3_freertos.icf -> lpf3_freertos.icf",
             "+../main_freertos.c -> main_freertos.c",
             "+../../menu.c -> menu.c",
             "+../../menu.h -> menu.h",

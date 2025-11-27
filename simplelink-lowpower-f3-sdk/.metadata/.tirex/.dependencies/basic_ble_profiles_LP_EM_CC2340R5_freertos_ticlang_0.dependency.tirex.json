@@ -19,7 +19,7 @@
             "+../../app/app_data.c -> app/app_data.c",
             "+../basic_ble_profiles.syscfg -> basic_ble_profiles.syscfg",
             "+../../common/Startup/main_freertos.c -> main_freertos.c",
-            "+lpf3_app_freertos.cmd -> lpf3_app_freertos.cmd"
+            "+cc23x0_app_freertos.cmd -> cc23x0_app_freertos.cmd"
         ]
     }
 ]

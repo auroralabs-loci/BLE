@@ -323,7 +323,7 @@ function getSymNames(inst) {
  *
  */
 function onPatchUpdateLaunch(inst) {
-    const deviceFamily = Common.getDeviceFamily();
+    const deviceFamily = DevInfo.getDeviceFamily();
     return {
         command: ExtPath + "get_patches.bat",
         args: ["$comFile", deviceFamily],

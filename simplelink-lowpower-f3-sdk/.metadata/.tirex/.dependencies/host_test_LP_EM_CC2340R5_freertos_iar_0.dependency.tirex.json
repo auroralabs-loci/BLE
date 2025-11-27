@@ -102,8 +102,8 @@
             "+../../../../../../../source/ti/ble5stack_flash/rom/agama_r1/rom_init.c -> rom_init.c",
             "+../../Tools/build_config.opt -> build_config.opt",
             "+../../Tools/Defines/host_test.opt -> host_test.opt",
+            "+cc23x0_app_and_stack_freertos.icf -> cc23x0_app_and_stack_freertos.icf",
             "+../host_test.syscfg -> host_test.syscfg",
-            "+lpf3_app_and_stack_freertos.icf -> lpf3_app_and_stack_freertos.icf",
             "+../../Startup/main_freertos.c -> main_freertos.c",
             "+../../README.html -> README.html"
         ]

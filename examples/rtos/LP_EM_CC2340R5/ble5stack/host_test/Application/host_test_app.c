@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2013-2024, Texas Instruments Incorporated
+ Copyright (c) 2013-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -642,10 +642,7 @@ static void HostTestApp_processGapEvent(ICall_HciExtEvt *pMsg)
       break;
 
     case HCI_BLE_HARDWARE_ERROR_EVENT_CODE:
-      {
-        hciEvt_HardwareError_t *pkt = (hciEvt_HardwareError_t *)pMsg;
-        AssertHandler(HAL_ASSERT_CAUSE_HARDWARE_ERROR,pkt->hardwareCode);
-      }
+      AssertHandler(HAL_ASSERT_CAUSE_HARDWARE_ERROR,0);
       break;
 
     case HCI_TEST_EVENT_CODE:
@@ -989,8 +986,11 @@ void HostTestApp_handleNPIRxInterceptEvent(uint8_t *pMsg)
 {
   HCI_TL_SendToStack(((NPIMSG_msg_t *)pMsg)->pBuf);
 
-  // Free the NPI message
-  NPITask_freeNpiMsg(pMsg);
+  // The data is stored as a message, free this first.
+  ICall_freeMsg(((NPIMSG_msg_t *)pMsg)->pBuf);
+
+  // Free container.
+  ICall_free(pMsg);
 }
 
 /*********************************************************************
@@ -1006,7 +1006,7 @@ void HostTestApp_handleNPIRxInterceptEvent(uint8_t *pMsg)
  */
 static void HostTestApp_sendToNPI(uint8_t *buf, uint16_t len)
 {
-  npiPkt_t *pNpiPkt = (npiPkt_t *)ICall_allocMsgLimited(sizeof(npiPkt_t) + len);
+  npiPkt_t *pNpiPkt = (npiPkt_t *)ICall_allocMsg(sizeof(npiPkt_t) + len);
 
   if (pNpiPkt)
   {

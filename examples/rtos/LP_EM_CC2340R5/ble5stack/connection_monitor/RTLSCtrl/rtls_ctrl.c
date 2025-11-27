@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2018-2024, Texas Instruments Incorporated
+ Copyright (c) 2018-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -60,6 +60,7 @@
 #ifdef RTLS_CTE
 #include "rtls_ctrl_aoa.h"
 #endif /* RTLS_CTE */
+
 /*********************************************************************
  * MACROS
  */
@@ -471,23 +472,17 @@ void RTLSCtrl_connResultEvt(uint16_t connHandle, uint8_t status)
 
   // If connection handle is valid we can take care of it
   // If it's not valid then we just output the status to the host
-  if (connHandle != RTLS_CONNHANDLE_ALL && connHandle != RTLS_CONNHANDLE_INVALID)
+  if (connHandle != RTLS_CONNHANDLE_ALL || connHandle != RTLS_CONNHANDLE_INVALID)
   {
     if (status == RTLS_SUCCESS)
     {
-      if ((gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONNECTED) != RTLS_STATE_CONNECTED)
-      {
-          gRtlsData.connStateBm[connHandle] |= RTLS_STATE_CONNECTED;
-          gRtlsData.numActiveConns++;
-      }
+      gRtlsData.connStateBm[connHandle] |= RTLS_STATE_CONNECTED;
+      gRtlsData.numActiveConns++;
+
     }
     else if (status == RTLS_LINK_TERMINATED)
     {
-      if(gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONNECTED)
-      {
-        gRtlsData.numActiveConns--;
-
-      }
+      gRtlsData.numActiveConns--;
       // We were disconnected, if AOA is enabled we should disable it
       if (gRtlsData.connStateBm[connHandle] & RTLS_STATE_AOA_ENABLED ||
           gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONN_INFO_ENABLED)
@@ -498,6 +493,7 @@ void RTLSCtrl_connResultEvt(uint16_t connHandle, uint8_t status)
       gRtlsData.connStateBm[connHandle] = (rtlsConnState_e)0;
     }
   }
+
   RTLSHost_sendMsg(RTLS_CMD_CONNECT, HOST_ASYNC_RSP, (uint8_t *)&connStatus, sizeof(rtlsConnStatusEvt_t));
 }
 
@@ -582,6 +578,7 @@ void RTLSCtrl_dataSentEvt(uint16_t connHandle, uint8_t status)
 rtlsStatus_e RTLSCtrl_processSyncEvent(uint8_t *pMsg)
 {
   rtlsRunEvt_t *runEvt = (rtlsRunEvt_t *)pMsg;
+
   // Sanity check
   if (pMsg == NULL)
   {

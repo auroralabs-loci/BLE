@@ -9,7 +9,7 @@ Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2022-2024, Texas Instruments Incorporated
+ Copyright (c) 2022-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -131,8 +131,11 @@ void PTM_handleNPIRxInterceptEvent(uint8_t *pMsg)
  // Send Command via HCI TL
  HCI_TL_SendToStack(((NPIMSG_msg_t *)pMsg)->pBuf);
 
- // Free the NPI message
- NPITask_freeNpiMsg(pMsg);
+ // The data is stored as a message, free this first.
+ ICall_freeMsg(((NPIMSG_msg_t *)pMsg)->pBuf);
+
+ // Free container.
+ ICall_free(pMsg);
 }
 
 /*********************************************************************

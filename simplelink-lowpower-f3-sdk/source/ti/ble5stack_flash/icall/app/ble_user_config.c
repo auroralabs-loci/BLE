@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2024, Texas Instruments Incorporated
+ Copyright (c) 2016-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -132,14 +132,6 @@
 /*******************************************************************************
  * TYPEDEFS
  */
-// Use dynamic filter list when the device role is advertiser only and number of bond is greater than 5
-#if defined(DeviceFamily_CC27XX) || defined(DeviceFamily_CC23X0R5)
-#if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG)) && !(CTRL_CONFIG & (SCAN_CFG | INIT_CFG)) // (If the device role is advertiser only)
-#if defined(GAP_BOND_MGR) && (GAP_BONDINGS_MAX > 5) // If number of bondings greater than 5
-#define USE_DFL
-#endif // (advertiser only)
-#endif // (number of bondings greater than 5)
-#endif // (supported devices)
 
 /*******************************************************************************
  * LOCAL VARIABLES
@@ -397,12 +389,7 @@ const stackSpecific_t bleStackConfig =
 #ifndef CC23X0
   .maxNumCteBuffers                     = MAX_NUM_CTE_BUFS,
 #endif
-  .advReportIncChannel                  = ADV_RPT_INC_CHANNEL,
-#ifdef USE_DFL
-  .useDFL                               = TRUE
-#else
-  .useDFL                               = FALSE
-#endif
+  .advReportIncChannel                  = ADV_RPT_INC_CHANNEL
 };
 
 uint16_t bleUserCfg_maxPduSize = MAX_PDU_SIZE;
@@ -417,19 +404,6 @@ const extflashDrvTblPtr_t extflashDriverTable[] =
   (uint32) ExtFlash_erase
 };
 #endif // OSAL_SNV_EXTFLASH
-
-#ifdef SDAA_ENABLE
-sdaaUsrCfg_t sdaaCfgTable =
-{
-  .rxWindowDuration        = SDAA_RX_WINDOW_DURATION,
-  .txUsageTresh            = SDAA_MAX_THRESHOLD,
-  .rssithreshold           = SDAA_RSSI_THRESHOLD,
-  .numberofnoisysamples    = SDAA_MAX_ALLOWED_NOISY_SAMPLES,
-  .blockingchanneltime     = SDAA_MAX_BLOCKED_CHANNEL_TIME,
-  .constobservtime         = SDAA_CONST_OBSERV_TIME,
-  .observationtime         = SDAA_OBSERVATION_TIME
-};
-#endif //SDAA_ENABLE
 
 #ifndef CC23X0
 // Table for Driver can be found in icall_user_config.c

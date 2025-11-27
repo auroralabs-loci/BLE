@@ -41,7 +41,7 @@
             "+../../../../../../../source/ti/ble5stack_flash/inc/ull.h -> ull.h",
             "+../../../../../../../source/ti/ble5stack_flash/microstack/cc23xx/urcli.c -> urcli.c",
             "+../../../../../../../source/ti/ble5stack_flash/inc/urcli.h -> urcli.h",
-            "+lpf3_app_and_stack_freertos.icf -> lpf3_app_and_stack_freertos.icf",
+            "+cc23x0_app_and_stack_freertos.icf -> cc23x0_app_and_stack_freertos.icf",
             "+../../Startup/main_freertos.c -> main_freertos.c",
             "+../micro_cm_app.syscfg -> micro_cm_app.syscfg"
         ]

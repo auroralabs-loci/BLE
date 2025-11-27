@@ -9,7 +9,7 @@ Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2022-2024, Texas Instruments Incorporated
+ Copyright (c) 2022-2023, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -50,7 +50,6 @@ Target Device: cc23xx
 #include "ti_ble_config.h"
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
-#include <health_toolkit/inc/debugInfo.h>
 #include <app_main.h>
 
 
@@ -142,14 +141,6 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
     // TODO: Call Error Handler
     }
     status = DataStream_start();
-    if ( status != SUCCESS )
-    {
-    // TODO: Call Error Handler
-    }
-#endif
-
-#ifdef BLE_HEALTH
-    status = DbgInf_init( DBGINF_DOMAIN_ALL );
     if ( status != SUCCESS )
     {
     // TODO: Call Error Handler

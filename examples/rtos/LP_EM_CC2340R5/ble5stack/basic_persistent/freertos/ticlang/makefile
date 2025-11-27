@@ -28,6 +28,7 @@ CFLAGS += -I../.. \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/devices/cc23x0r5/driverlib" \
     -I../../app \
     -DICALL_NO_APP_EVENTS \
+    -mcpu=cortex-m4 \
     -mthumb \
     -mlittle-endian \
     -std=gnu99 \
@@ -65,7 +66,6 @@ CFLAGS += -I../.. \
     -DNVOCMP_NWSAMEITEM=1 \
     -DFLASH_ONLY_BUILD \
     -DUSE_RCL \
-    -DNVOCMP_NVPAGES=6 \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/posix/ticlang" \
     "-I$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/freertos/include" \
@@ -86,7 +86,7 @@ LFLAGS += -Wl,--define=APP_HDR_ADDR=0x32000 \
     -Wl,-c \
     "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     ti_utils_build_linker.cmd.genlibs \
-    ../../freertos/ticlang/lpf3_app_freertos.cmd \
+    ../../freertos/ticlang/cc23x0_app_freertos.cmd \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \
@@ -98,7 +98,7 @@ all: postbuild
 .PHONY: postbuild
 postbuild: $(NAME).hex
 	$(TICLANG_ARMCOMPILER)/bin/tiarmobjcopy $(NAME).out --output-target binary $(NAME).bin --remove-section=.ccfg
-	$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/tools/common/mcuboot/imgtool sign --header-size 0x100 --align 4 --slot-size 0x2ED00 --version 0.0.1 --pad-header --key $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/mcuboot/root-ec-p256.pem $(NAME).bin $(NAME).bin
+	$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/tools/common/mcuboot/imgtool sign --header-size 0x100 --align 4 --slot-size 0x2C000 --version 0.0.1 --pad-header --key $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/mcuboot/root-ec-p256.pem $(NAME).bin $(NAME).bin
 
 .INTERMEDIATE: syscfg
 $(SYSCFG_FILES): syscfg
