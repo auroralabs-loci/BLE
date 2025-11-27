@@ -1,0 +1,18 @@
+[
+    {
+        "files": [
+            "+cc23x0r5_freertos.icf -> cc23x0r5_freertos.icf",
+            "+../../config.c -> config.c",
+            "+../../config.h -> config.h",
+            "+../main_freertos.c -> main_freertos.c",
+            "+../../menu.c -> menu.c",
+            "+../../menu.h -> menu.h",
+            "+../../overview.rov.json -> overview.rov.json",
+            "+../../README.md -> README.md",
+            "+../../rfPacketErrorRate.c -> rfPacketErrorRate.c",
+            "+../rfPacketErrorRate.syscfg -> rfPacketErrorRate.syscfg",
+            "+../../rx.c -> rx.c",
+            "+../../tx.c -> tx.c"
+        ]
+    }
+]
