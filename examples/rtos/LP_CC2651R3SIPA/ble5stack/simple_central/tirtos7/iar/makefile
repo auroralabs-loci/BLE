@@ -11,13 +11,15 @@ SYSCFG_FILES := $(shell $(SYSCFG_CMD_STUB) --listGeneratedFiles --listReferenced
 
 SYSCFG_C_FILES = $(filter %.c,$(SYSCFG_FILES))
 SYSCFG_H_FILES = $(filter %.h,$(SYSCFG_FILES))
+SYSCFG_OPT_FILES = $(filter %.opt,$(SYSCFG_FILES))
 
-OBJECTS = Application_simple_central.obj Application_simple_central_menu.obj Startup_osal_icall_ble.obj Application_board_key.obj Application_two_btn_menu.obj Application_util.obj Drivers_NV_crc.obj Drivers_NV_nvocmp.obj iCall_icall.obj iCall_icall_cc2650.obj iCall_icall_user_config.obj iCallBLE_ble_user_config.obj iCallBLE_ble_user_config_stack.obj iCallBLE_icall_api_lite.obj Startup_rom_init.obj Startup_main.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
+OBJECTS = Application_simple_central.obj Application_simple_central_menu.obj Startup_osal_icall_ble.obj Application_board_key.obj Application_two_btn_menu.obj common_Util_util.obj Drivers_NV_crc.obj Drivers_NV_nvocmp.obj iCall_icall.obj iCall_icall_cc2650.obj iCall_icall_user_config.obj iCallBLE_ble_user_config.obj iCallBLE_ble_user_config_stack.obj iCallBLE_icall_api_lite.obj Startup_rom_init.obj Startup_main.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
 NAME = simple_central
 
-CFLAGS = -I../.. \
+CFLAGS += -I../.. \
     -I. \
-    -I$PROJ_DIR$/Application \
+    $(addprefix -f,$(SYSCFG_OPT_FILES)) \
+    -I../../Application \
     -Ohz \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti" \
@@ -41,11 +43,10 @@ CFLAGS = -I../.. \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/common/nv" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/common/cc26xx" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/icall/src" \
-    -f$PROJ_DIR$/ti_ble_app_config.opt \
-    -f$PROJ_DIR$/ti_build_config.opt \
+    "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/bleapp/profiles/health_thermometer" \
+    "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/bleapp/services/health_thermometer" \
     "-f$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/config/build_components.opt" \
     "-f$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/config/factory_config.opt" \
-    -DDeviceFamily_CC26X1 \
     -DFLASH_ONLY_BUILD \
     -DNVOCMP_NWSAMEITEM=1 \
     --diag_suppress=Pa205 \
@@ -65,19 +66,19 @@ CFLAGS = -I../.. \
     --cpu Cortex-M4 \
     --vla
 
-LFLAGS = --keep __vector_table \
+LFLAGS += --keep __vector_table \
     "-L$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source" \
     --config_def CC2642=1 \
     --config_def PAGE_ALIGN=-1 \
     --config_def FLASH_ONLY_BUILD=2 \
     "-L$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/kernel/tirtos7/packages" \
     -fti_utils_build_linker.cmd.genlibs \
-    "$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/devices/cc13x1_cc26x1/driverlib/bin/iar/driverlib.lib" \
     --config ../../tirtos7/iar/cc26x1_app_and_stack_agama_tirtos7.icf \
     --map "$(NAME).map" \
     --silent \
     --semihosting=iar_breakpoint \
     --cpu=Cortex-M4
+
 all: $(NAME).hex
 
 .INTERMEDIATE: syscfg
@@ -116,7 +117,7 @@ Application_two_btn_menu.obj: $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) $< -o $@
 
-Application_util.obj: $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/util.c $(SYSCFG_H_FILES)
+common_Util_util.obj: $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/util.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) $< -o $@
 

@@ -5,7 +5,10 @@
 // This file is generated
 //
 // Tool name           SmartRF Studio 8
-// Tool version        0.6.0.263 INTERNAL
+// Tool version        0.6.0.316 INTERNAL
+// Created             2023-12-20 13:23:33.767
+// Computer            swtools
+// User                -
 //
 //
 // WORKSPACE INFORMATION
@@ -14,10 +17,15 @@
 // Device              CC2340R5
 //     Package         QFN40 5x5 RKP
 //     Revision(s)     B (2.0)
-// SDK                 SimpleLink CC23x0 SDK 7.20.00.00
+// SDK                 SimpleLink LPF3 SDK 7.40.00.57
 // Board               LP-EM-CC2340R5
 // PHY                 ADC Noise
 // PHY abbreviation    adc_noise
+//
+//
+// VALIDATION WARNINGS
+//
+// No warnings
 
 #ifndef RCLSETTINGSADCNOISE_H
 #define RCLSETTINGSADCNOISE_H
@@ -76,8 +84,8 @@ extern const LRF_Config   LRF_configAdcNoise;
 // 0x30F8     LRFDRFE           DCOLDO0              [7:4]      FIRSTTRIM       <TRIM>
 // 0x30FC     LRFDRFE           DCOLDO1              [10]       REFSRC          0x0
 // 0x30FC     LRFDRFE           DCOLDO1              [9:8]      DIVATST         0x0
-// 0x3100     LRFDRFE           PRE0                 [13:8]     PLLDIV1         0x0F
-// 0x3100     LRFDRFE           PRE0                 [5:0]      PLLDIV0         0x0E
+// 0x3100     LRFDRFE           PRE0                 [13:8]     PLLDIV1         0x07
+// 0x3100     LRFDRFE           PRE0                 [5:0]      PLLDIV0         0x06
 // 0x3104     LRFDRFE           PRE1                 [5:0]      HSDDC           0x00
 // 0x3108     LRFDRFE           PRE2                 [15:12]    MIDCALDIVLSB    0x0
 // 0x3108     LRFDRFE           PRE2                 [11:6]     CRSCALDIV       0x18
@@ -113,13 +121,13 @@ extern const LRF_Config   LRF_configAdcNoise;
 // 0x6806     RFE_COMMON_RAM    TDCCAL0              [10:8]     STOP            0x3
 // 0x6808     RFE_COMMON_RAM    TDCCAL1              [7:0]      SUB             0x00
 // 0x680A     RFE_COMMON_RAM    TDCCAL2              [5:0]      AVG             0x10
-// 0x680C     RFE_COMMON_RAM    TDCPLL               [10:8]     STOP            0x0
+// 0x680C     RFE_COMMON_RAM    TDCPLL               [10:8]     STOP            0x4
 // 0x680E     RFE_COMMON_RAM    K1LSB                [15:0]     VAL             0x569B
 // 0x6810     RFE_COMMON_RAM    K1MSB                [15:0]     VAL             0x010A
 // 0x6812     RFE_COMMON_RAM    K2BL                 [15]       HPM             0x0
-// 0x6812     RFE_COMMON_RAM    K2BL                 [14:0]     VAL             0x02BE
+// 0x6812     RFE_COMMON_RAM    K2BL                 [14:0]     VAL             0x012D
 // 0x6814     RFE_COMMON_RAM    K2AL                 [15]       HPM             0x0
-// 0x6814     RFE_COMMON_RAM    K2AL                 [14:0]     VAL             0x0074
+// 0x6814     RFE_COMMON_RAM    K2AL                 [14:0]     VAL             0x0034
 // 0x6816     RFE_COMMON_RAM    K3BL                 [15:0]     VAL             0x132C
 // 0x6818     RFE_COMMON_RAM    K3AL                 [15:0]     VAL             0x07AB
 // 0x681A     RFE_COMMON_RAM    K5                   [15:0]     VAL             0x916F

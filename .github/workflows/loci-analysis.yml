@@ -161,5 +161,4 @@ jobs:
         with:
           mode: summary
           project: '${{ env.LOCI_PROJECT }}'
-          
-          
+
