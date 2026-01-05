@@ -137,7 +137,7 @@ jobs:
         shell: bash
 
       - name: LOCI Upload
-        uses: auroralabs-loci/loci-action@v1
+        uses: auroralabs-loci/loci-dev-action@main
         with:
           mode: upload
           binaries: |
