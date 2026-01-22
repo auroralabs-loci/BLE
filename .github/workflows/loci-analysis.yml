@@ -137,7 +137,7 @@ jobs:
         shell: bash
 
       - name: LOCI Upload
-        uses: auroralabs-loci/loci-dev-action@main
+        uses: auroralabs-loci/loci-action@v1
         with:
           mode: upload
           binaries: |
@@ -151,15 +151,5 @@ jobs:
               CC2340R5/basic_ble_oad_dual_image.out
           project: '${{ env.LOCI_PROJECT }}'
           wait-base: 'true'
-
-      - name: LOCI summary
-        uses: auroralabs-loci/loci-dev-action@main
-        env:
-          LOCI_API_KEY: '${{ secrets.LOCI_API_KEY }}'
-          LOCI_BACKEND_URL: '${{ vars.LOCI_BACKEND_URL }}'
-          LOCI_GITHUB_TOKEN: ${{ secrets.LOCI_GITHUB_TOKEN }}
-        with:
-          mode: summary
-          project: '${{ env.LOCI_PROJECT }}'
           
           
