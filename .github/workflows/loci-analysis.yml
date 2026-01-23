@@ -151,5 +151,3 @@ jobs:
               CC2340R5/basic_ble_oad_dual_image.out
           project: '${{ env.LOCI_PROJECT }}'
           wait-base: 'true'
-
-
