@@ -57,8 +57,7 @@ extern "C"
  */
 
 #ifndef CC33xx
-#include <ti/devices/DeviceFamily.h>
-#include DeviceFamily_constructPath(driverlib/gpio.h)
+#include <driverlib/gpio.h>
 #ifndef CC23X0
 #include <driverlib/ioc.h>
 #endif // !CC23X0

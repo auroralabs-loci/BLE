@@ -43,23 +43,21 @@
 #include <ti/drivers/dpl/HwiP.h>
 
 #include <ti/devices/DeviceFamily.h>
-#include DeviceFamily_constructPath(inc/hw_lrfddbell.h)
-#include DeviceFamily_constructPath(inc/hw_lrfdpbe.h)
-#include DeviceFamily_constructPath(inc/hw_lrfdmdm.h)
-#include DeviceFamily_constructPath(inc/hw_lrfdmdm32.h)
-#include DeviceFamily_constructPath(inc/hw_lrfdrfe.h)
-#include DeviceFamily_constructPath(inc/hw_lrfdrfe32.h)
-#include DeviceFamily_constructPath(inc/pbe_common_ram_regs.h)
-#include DeviceFamily_constructPath(inc/rfe_common_ram_regs.h)
+#include DeviceFamily_constructPath(driverlib/txf_regs.h)
+#include DeviceFamily_constructPath(driverlib/rxf_regs.h)
+#include DeviceFamily_constructPath(driverlib/dbell_regs.h)
+#include DeviceFamily_constructPath(driverlib/pbe_regs.h)
+#include DeviceFamily_constructPath(driverlib/mdm_regs.h)
+#include DeviceFamily_constructPath(driverlib/mdm32_regs.h)
+#include DeviceFamily_constructPath(driverlib/rfe_regs.h)
+#include DeviceFamily_constructPath(driverlib/rfe32_regs.h)
+#include DeviceFamily_constructPath(driverlib/pbe_common_ram_regs.h)
+#include DeviceFamily_constructPath(driverlib/rfe_common_ram_regs.h)
 
-
-static uint32_t LRF_findPllMBase(uint32_t frequency);
-static uint32_t countLeadingZeros(uint16_t value);
-static uint32_t LRF_findCalM(uint32_t frequency, uint32_t prediv);
 static uint32_t LRF_findFoff(int32_t frequencyOffset, uint32_t invSynthFreq);
 static void LRF_programShape(const LRF_TxShape *txShape, uint32_t deviation, uint32_t invSynthFreq);
 static uint32_t LRF_findLog2Bde1(uint32_t demmisc3);
-static uint32_t LRF_programPQ(uint32_t pllMBase);
+static uint32_t LRF_programPQ(uint32_t pllM, uint32_t preDivRatio);
 static void LRF_programCMixN(int32_t rxIntFrequency, uint32_t invSynthFreq);
 static void LRF_applyNewClockEnable(void);
 static void LRF_applyTrim(const LRF_TrimDef *trimDef, const LRF_SwConfig *swConfig);
@@ -70,8 +68,6 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef);
 static uint32_t LRF_findExtTrim1TrimAdjustment(uint32_t temperatureDiff, uint32_t tempThreshFactor, uint32_t maxAdjustment);
 static int32_t LRF_findExtTrim0TrimAdjustment(int32_t temperature, int32_t tempCompFactor, int32_t offset);
 static uint32_t LRF_scaleFreqWithHFXTOffset(uint32_t frequency);
-static void LRF_writeFifoPtr(uint32_t value, uintptr_t regAddr);
-static void LRF_writeFifoPtrs(uint32_t value, uintptr_t regAddr0, uintptr_t regAddr1);
 
 uint32_t swParamList[sizeof(LRF_SwParam)/sizeof(uint32_t)];
 const size_t swParamListSz = sizeof(LRF_SwParam);
@@ -89,9 +85,6 @@ static struct {
 /* Required time from enabling refsys to synth programming */
 #define LRF_REFSYS_ENABLE_TIME RCL_SCHEDULER_SYSTIM_US(30)
 
-/* Status to tell if the RX FIFO is already in a deallocated state (SRP and RP being the same) */
-static bool rxFifoDeallocated = true;
-
 LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures, LRF_RadioState lrfState)
 {
     enum {
@@ -103,19 +96,19 @@ LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures
 
     if (lrfPhyState.pbeLoaded != lrfConfig->pbeImage || lrfState < RadioState_ImagesLoaded)
     {
-        result = LRF_loadImage(lrfConfig->pbeImage, LRFD_PBERAM_BASE);
+        result = LRF_loadImage(lrfConfig->pbeImage, PBE_RAM_BASE_ADDR);
         lrfPhyState.pbeLoaded = lrfConfig->pbeImage;
     }
     if ((result == SetupResult_Ok) &&
         (lrfPhyState.mceLoaded != lrfConfig->mceImage || lrfState < RadioState_ImagesLoaded))
     {
-        result = LRF_loadImage(lrfConfig->mceImage, LRFD_MCERAM_BASE);
+        result = LRF_loadImage(lrfConfig->mceImage, MCE_RAM_BASE_ADDR);
         lrfPhyState.mceLoaded = lrfConfig->mceImage;
     }
     if ((result == SetupResult_Ok) &&
         (lrfPhyState.rfeLoaded != lrfConfig->rfeImage || lrfState < RadioState_ImagesLoaded))
     {
-        result = LRF_loadImage(lrfConfig->rfeImage, LRFD_RFERAM_BASE);
+        result = LRF_loadImage(lrfConfig->rfeImage, RFE_RAM_BASE_ADDR);
         lrfPhyState.rfeLoaded = lrfConfig->rfeImage;
     }
 
@@ -126,7 +119,7 @@ LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures
         if (lrfState < RadioState_Configured)
         {
             includeBase = LRF_ApplySettings_IncludeBase;
-            Log_printf(RclCore, Log_VERBOSE, "Performing full setup");
+            Log_printf(RclCore, Log_INFO3, "Performing full setup");
             trimUpdate = trimFullUpdate;
         }
         else
@@ -134,7 +127,7 @@ LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures
             includeBase = LRF_ApplySettings_NoBase;
             if (phyFeatures != lrfPhyState.phyFeatures)
             {
-                Log_printf(RclCore, Log_VERBOSE, "Changing PHY features");
+                Log_printf(RclCore, Log_INFO3, "Changing PHY features");
                 trimUpdate = trimPartialUpdate;
             }
         }
@@ -157,9 +150,7 @@ LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures
             }
         }
         /* Invalidate RSSI value to cover the case in which no RX has run before. */
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_RSSI) = LRF_RSSI_INVALID;
-        /* Set PBE to writing FIFO commands to FCMD */
-        HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD) = ((LRFDPBE_BASE + LRFDPBE_O_FCMD) & 0x0FFF) >> 2;
+        S_RFE_RSSI = LRF_RSSI_INVALID;
     }
 
     if (result == SetupResult_Ok)
@@ -186,6 +177,7 @@ LRF_SetupResult LRF_setupRadio(const LRF_Config *lrfConfig, uint16_t phyFeatures
             }
         }
     }
+
     return result;
 }
 
@@ -198,31 +190,23 @@ bool LRF_imagesNeedUpdate(const LRF_Config *lrfConfig)
 
 static void LRF_applyTrim(const LRF_TrimDef *trimDef, const LRF_SwConfig *swConfig)
 {
-
     if (trimDef != NULL)
     {
-#ifdef DeviceFamily_CC27XX
-        /* Workaround: Write trim0.pa0 to all trim fields until fields are made available in apptrims */
-        uint16_t paTrim = trimDef->trim0.pa0;
-        HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_PATRIM01) = (paTrim << RFE_COMMON_RAM_PATRIM01_VAL1_S) | (paTrim << RFE_COMMON_RAM_PATRIM01_VAL0_S);
-        HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_PATRIM23) = (paTrim << RFE_COMMON_RAM_PATRIM23_VAL3_S) | (paTrim << RFE_COMMON_RAM_PATRIM23_VAL2_S);
-#else
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_PA0)        = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_PA0) | trimDef->trim0.pa0;
-#endif
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_ATSTREFH)   = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_ATSTREFH) | trimDef->trim0.atstRefH;
+        S_RFE_PA0        |= trimDef->trim0.pa0;
+        S_RFE_ATSTREFH   |= trimDef->trim0.atstRefH;
 
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_LNA)        = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_LNA) | trimDef->trim1.lna;
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) | trimDef->trim1.ifampRfLdo;
+        S_RFE_LNA        |= trimDef->trim1.lna;
+        S_RFE_IFAMPRFLDO |= trimDef->trim1.ifampRfLdo;
 
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_DCOLDO0)    = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_DCOLDO0) | trimDef->trim2.dcoLdo0;
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCALDO)  = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADCALDO) | trimDef->trim2.ifadcAldo;
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCDLDO)  = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADCDLDO) | trimDef->trim2.ifadcDldo;
+        S_RFE_DCOLDO0    |= trimDef->trim2.dcoLdo0;
+        S_RFE_IFADCALDO  |= trimDef->trim2.ifadcAldo;
+        S_RFE_IFADCDLDO  |= trimDef->trim2.ifadcDldo;
 
         /* DEMIQMC0 has no fields not to be trimmed */
-        HWREG(LRFDMDM_BASE + LRFDMDM_O_DEMIQMC0)   =  trimDef->trim4.demIQMC0;
+        S_MDM_DEMIQMC0   =  trimDef->trim4.demIQMC0;
 
         /* Write trim to shadow registers */
-        HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_IFAMPRFLDODEFAULT) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) & LRFDRFE_IFAMPRFLDO_TRIM_M;
+        S_RFE_COMMON_RAM_IFAMPRFLDODEFAULT = S_RFE_IFAMPRFLDO & RFE_IFAMPRFLDO_TRIM_BM;
 
         LRF_setTrimCommon(trimDef, swConfig);
         LRF_temperatureCompensateTrim(trimDef);
@@ -234,11 +218,11 @@ static void LRF_updateTrim(const LRF_TrimDef *trimDef, const LRF_SwConfig *swCon
     if (trimDef != NULL)
     {
         /* Remove trim fields from registers with BW variations */
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCQUANT)    = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADCQUANT) & (~(LRFDRFE_IFADCQUANT_QUANTTHR_M));
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADC0)        = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADC0) & (~(LRFDRFE_IFADC0_AAFCAP_M | LRFDRFE_IFADC0_INT2ADJ_M | LRFDRFE_IFADC0_DITHEREN_M | LRFDRFE_IFADC0_DITHERTRIM_M));
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADC1)        = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADC1) & (~(LRFDRFE_IFADC1_TRIM_M | LRFDRFE_IFADC1_NRZ_M));
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCLF)       = 0; /* All fields are trimmed so everything needs to be cleared */
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO)    = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) & (~LRFDRFE_IFAMPRFLDO_AAFCAP_M);
+        S_RFE_IFADCQUANT    &= ~(RFE_IFADCQUANT_QUANTTHR_BM);
+        S_RFE_IFADC0        &= ~(RFE_IFADC0_AAFCAP_BM | RFE_IFADC0_INT2ADJ_BM | RFE_IFADC0_DITHEREN_BM | RFE_IFADC0_DITHERTRIM_BM);
+        S_RFE_IFADC1        &= ~(RFE_IFADC1_TRIM_BM | RFE_IFADC1_NRZ_BM);
+        S_RFE_IFADCLF       = 0; /* All fields are trimmed so everything needs to be cleared */
+        S_RFE_IFAMPRFLDO    &= ~RFE_IFAMPRFLDO_AAFCAP_BM;
 
         LRF_setTrimCommon(trimDef, swConfig);
         LRF_setTemperatureTrim(trimDef);
@@ -255,21 +239,21 @@ static void LRF_setTrimCommon(const LRF_TrimDef *trimDef, const LRF_SwConfig *sw
         bwIndex = swConfig->bwIndex;
         bwIndexDither = swConfig->bwIndexDither;
     }
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCQUANT) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADCQUANT) | trimDef->trimVariant[bwIndex].ifadcQuant;
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADC0)     = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADC0) | trimDef->trimVariant[bwIndex].ifadc0;
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADC1)     = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADC1) | trimDef->trimVariant[bwIndex].ifadc1;
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADCLF)    = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADCLF) | trimDef->trimVariant[bwIndex].ifadclf;
+    S_RFE_IFADCQUANT |= trimDef->trimVariant[bwIndex].ifadcQuant;
+    S_RFE_IFADC0     |= trimDef->trimVariant[bwIndex].ifadc0;
+    S_RFE_IFADC1     |= trimDef->trimVariant[bwIndex].ifadc1;
+    S_RFE_IFADCLF    |= trimDef->trimVariant[bwIndex].ifadclf;
 
     if (revision >= LRF_TRIM_MIN_VERSION_FULL_FEATURES)
     {
         /* Set AAFCAP according to BW */
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFAMPRFLDO) | trimDef->trim4.ifamprfldo[bwIndex];
+        S_RFE_IFAMPRFLDO |= trimDef->trim4.ifamprfldo[bwIndex];
 
         if (bwIndexDither != bwIndex)
         {
             /* Use different setting of dither settings compared to the rest of the IFADC0 register. */
-            HWREG(LRFDRFE_BASE + LRFDRFE_O_IFADC0) = (HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_IFADC0) & ~(LRFDRFE_IFADC0_DITHEREN_M | LRFDRFE_IFADC0_DITHERTRIM_M)) |
-                (trimDef->trimVariant[bwIndexDither].ifadc0 & (LRFDRFE_IFADC0_DITHEREN_M | LRFDRFE_IFADC0_DITHERTRIM_M));
+            S_RFE_IFADC0 = (S_RFE_IFADC0 & ~(RFE_IFADC0_DITHEREN_BM | RFE_IFADC0_DITHERTRIM_BM)) |
+                (trimDef->trimVariant[bwIndexDither].ifadc0 & (RFE_IFADC0_DITHEREN_BM | RFE_IFADC0_DITHERTRIM_BM));
         }
     }
 }
@@ -279,10 +263,10 @@ static void LRF_setTemperatureTrim(const LRF_TrimDef *trimDef)
     if (trimDef != NULL)
     {
         /* Remove trim fields from registers with temperature compensation */
-        HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOF) = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOF) & (~RFE_COMMON_RAM_DIVLDOF_VOUTTRIM_M);
-        HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOI) = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOI) & (~RFE_COMMON_RAM_DIVLDOI_VOUTTRIM_M);
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_TDCLDO)              = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_TDCLDO) & (~LRFDRFE_TDCLDO_VOUTTRIM_M);
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_DCO)                 = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_DCO) & (~LRFDRFE_DCO_TAILRESTRIM_M);
+        S_RFE_COMMON_RAM_DIVLDOF    &= ~RFE_COMMON_RAM_DIVLDOF_VOUTTRIM_BM;
+        S_RFE_COMMON_RAM_DIVLDOI    &= ~RFE_COMMON_RAM_DIVLDOI_VOUTTRIM_BM;
+        S_RFE_TDCLDO                &= ~RFE_TDCLDO_VOUTTRIM_BM;
+        S_RFE_DCO                   &= ~RFE_DCO_TAILRESTRIM_BM;
 
         LRF_temperatureCompensateTrim(trimDef);
     }
@@ -369,7 +353,7 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
 
         rssiTempOffset = LRF_findExtTrim0TrimAdjustment(temperature, trimDef->trim3.fields.lrfdrfeExtTrim0.rssiTcomp, 0);
 
-        if (((HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_AGCINFO) & RFE_COMMON_RAM_AGCINFO_MODE_M) >> RFE_COMMON_RAM_AGCINFO_MODE_S) == (RFE_COMMON_RAM_AGCINFO_MODE_FAST >> RFE_COMMON_RAM_AGCINFO_MODE_S))
+        if (((S_RFE_COMMON_RAM_AGCINFO & RFE_COMMON_RAM_AGCINFO_MODE_BM) >> RFE_COMMON_RAM_AGCINFO_MODE) == RFE_COMMON_RAM_AGCINFO_MODE_FAST)
         {
             /* Fast AGC */
             agcValOffset =LRF_findExtTrim0TrimAdjustment(temperature, trimDef->trim3.fields.lrfdrfeExtTrim0.agcThrTcomp,
@@ -393,23 +377,23 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
     divLdoVoutTrim += divLdoTempOffset;
 
     /* Saturate at maximum value */
-    if (divLdoVoutTrim > (LRFDRFE_DIVLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S))
+    if (divLdoVoutTrim > RFE_DIVLDO_VOUTTRIM_ONES)
     {
-        divLdoVoutTrim = (LRFDRFE_DIVLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S);
+        divLdoVoutTrim = RFE_DIVLDO_VOUTTRIM_ONES;
     }
     /* Write back with most signigicant bit inverted back */
-    HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOF) = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOF) | ((divLdoVoutTrim ^ 0x40) << RFE_COMMON_RAM_DIVLDOF_VOUTTRIM_S);
+    S_RFE_COMMON_RAM_DIVLDOF |= ((divLdoVoutTrim ^ 0x40) << RFE_COMMON_RAM_DIVLDOF_VOUTTRIM);
 
     /* Add offset to initial value */
-    divLdoVoutTrim += HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOIOFF);
+    divLdoVoutTrim += S_RFE_COMMON_RAM_DIVLDOIOFF;
 
     /* Saturate at maximum value */
-    if (divLdoVoutTrim > (LRFDRFE_DIVLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S))
+    if (divLdoVoutTrim > RFE_DIVLDO_VOUTTRIM_ONES)
     {
-        divLdoVoutTrim = (LRFDRFE_DIVLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S);
+        divLdoVoutTrim = RFE_DIVLDO_VOUTTRIM_ONES;
     }
     /* Write back with most signigicant bit inverted back */
-    HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOI) = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_DIVLDOI) | ((divLdoVoutTrim ^ 0x40) << RFE_COMMON_RAM_DIVLDOI_VOUTTRIM_S);
+    S_RFE_COMMON_RAM_DIVLDOI |= ((divLdoVoutTrim ^ 0x40) << RFE_COMMON_RAM_DIVLDOI_VOUTTRIM);
 
     uint32_t tdcLdoVoutTrim = trimDef->trim1.fields.tdcLdo.voutTrim;
 
@@ -421,16 +405,16 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
         tdcLdoVoutTrim += tdcLdoTempOffset;
 
         /* Saturate at maximum value */
-        if (tdcLdoVoutTrim > (LRFDRFE_TDCLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S))
+        if (tdcLdoVoutTrim > RFE_TDCLDO_VOUTTRIM_ONES)
         {
-            tdcLdoVoutTrim = (LRFDRFE_TDCLDO_VOUTTRIM_ONES >> LRFDRFE_DIVLDO_VOUTTRIM_S);
+            tdcLdoVoutTrim = RFE_TDCLDO_VOUTTRIM_ONES;
         }
 
         /* Invert back */
         tdcLdoVoutTrim ^= 0x40;
     }
     /* Write back */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_TDCLDO) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_TDCLDO) | (tdcLdoVoutTrim << LRFDRFE_TDCLDO_VOUTTRIM_S);
+    S_RFE_TDCLDO |= (tdcLdoVoutTrim << RFE_TDCLDO_VOUTTRIM);
 
     uint32_t rtrim = trimDef->trim2.fields.dco.tailresTrim;
 
@@ -438,7 +422,7 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
     rtrim += rtrimTempOffset;
 
     /* Add offset from PHY */
-    rtrim += HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_RTRIMOFF);
+    rtrim += S_RFE_COMMON_RAM_RTRIMOFF;
 
     /* Saturate */
     if (rtrim > LRF_RTRIM_MAX)
@@ -447,14 +431,14 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
     }
 
     /* Ensure it is not smaller than minimum from PHY */
-    uint32_t minRtrim = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_RTRIMMIN);
+    uint32_t minRtrim = S_RFE_COMMON_RAM_RTRIMMIN;
     if (rtrim < minRtrim)
     {
         rtrim = minRtrim;
     }
 
     /* Write into register */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_DCO) = HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_DCO) | (rtrim << LRFDRFE_DCO_TAILRESTRIM_S);
+    S_RFE_DCO |= rtrim << RFE_DCO_TAILRESTRIM;
 
     /* Get RSSI offset from FCFG */
     int32_t rssiOffset = trimDef->trim4.rssiOffset;
@@ -472,14 +456,14 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
     rssiOffset += rssiTempOffset;
 
     /* Apply PHY specific offset */
-    rssiOffset += HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_PHYRSSIOFFSET);
+    rssiOffset += S_RFE_COMMON_RAM_PHYRSSIOFFSET;
 
     /* Store in HW register */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_RSSIOFFSET) = rssiOffset;
+    S_RFE_RSSIOFFSET = rssiOffset;
 
-    if (((HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_AGCINFO) & RFE_COMMON_RAM_AGCINFO_MODE_M) >> RFE_COMMON_RAM_AGCINFO_MODE_S) == (RFE_COMMON_RAM_AGCINFO_MODE_FAST >> RFE_COMMON_RAM_AGCINFO_MODE_S))
+    if (((S_RFE_COMMON_RAM_AGCINFO & RFE_COMMON_RAM_AGCINFO_MODE_BM) >> RFE_COMMON_RAM_AGCINFO_MODE) == RFE_COMMON_RAM_AGCINFO_MODE_FAST)
     {
-        uint32_t spare0Val = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_SPARE0SHADOW);
+        uint32_t spare0Val = S_RFE_COMMON_RAM_SPARE0SHADOW;
         if (agcHighGainOffset != 0 || agcLowGainOffset != 0)
         {
             int32_t lowGain = (spare0Val & RFE_SPARE0_LOW_GAIN_BM) >> RFE_SPARE0_LOW_GAIN;
@@ -511,10 +495,10 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
             spare0Val = (spare0Val & ~(RFE_SPARE0_LOW_GAIN_BM | RFE_SPARE0_HIGH_GAIN_BM)) |
                 (lowGain << RFE_SPARE0_LOW_GAIN) | (highGain << RFE_SPARE0_HIGH_GAIN);
         }
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_SPARE0) = spare0Val;
+        S_RFE_SPARE0 = spare0Val;
     }
 
-    uint32_t spare1Val = HWREGH_READ_LRF(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_SPARE1SHADOW);
+    uint32_t spare1Val = S_RFE_COMMON_RAM_SPARE1SHADOW;
     if (agcValOffset != 0)
     {
         int32_t agcVal = (spare1Val & RFE_SPARE1_AGC_VALUE_BM) >> RFE_SPARE1_AGC_VALUE;
@@ -529,7 +513,7 @@ static void LRF_temperatureCompensateTrim(const LRF_TrimDef *trimDef)
         }
         spare1Val = (spare1Val & ~RFE_SPARE1_AGC_VALUE_BM) | (agcVal << RFE_SPARE1_AGC_VALUE);
     }
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_SPARE1) = spare1Val;
+    S_RFE_SPARE1 = spare1Val;
 }
 
 /* Represent 1/3 with the approximation LRF_ONE_THIRD_MANTISSA * 2^(-LRF_ONE_THIRD_NEG_EXP) */
@@ -588,54 +572,54 @@ static int32_t LRF_findExtTrim0TrimAdjustment(int32_t temperature, int32_t tempC
 void LRF_enable(void)
 {
     /* Set MSGBOX register to 0 */
-    HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_MSGBOX) = 0;
+    S_PBE_COMMON_RAM_MSGBOX = 0;
 
     /* Initialize and enable PBE TOPsm and FIFO */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_INIT)   = ((1 << LRFDPBE_INIT_MDMF_S)   |
-                                              (1 << LRFDPBE_INIT_TOPSM_S));
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_ENABLE) = ((1 << LRFDPBE_ENABLE_MDMF_S) |
-                                              (1 << LRFDPBE_ENABLE_TOPSM_S));
+    S_PBE_INIT   = ((1 << PBE_INIT_MDMF)   |
+                    (1 << PBE_INIT_TOPSM)      );
+    S_PBE_ENABLE = ((1 << PBE_ENABLE_MDMF) |
+                    (1 << PBE_ENABLE_TOPSM)    );
 
     /* Initialize and enable MCE TOPsm and FIFO */
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_INIT)   = ((1 << LRFDMDM_INIT_TXRXFIFO_S)  |
-                                              (1 << LRFDMDM_INIT_TOPSM_S));
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_ENABLE) = ((1 << LRFDMDM_ENABLE_TXRXFIFO_S)|
-                                              (1 << LRFDMDM_ENABLE_TOPSM_S));
+    S_MDM_INIT   = ((1 << MDM_INIT_TXRXFIFO)  |
+                    (1 << MDM_INIT_TOPSM)      );
+    S_MDM_ENABLE = ((1 << MDM_ENABLE_TXRXFIFO)|
+                    (1 << MDM_ENABLE_TOPSM)    );
 
     /* Initialize and enable RFE TOPsm */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_INIT)   = (1 << LRFDRFE_INIT_TOPSM_S);
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_ENABLE) = (1 << LRFDRFE_ENABLE_TOPSM_S);
+    S_RFE_INIT   = (1 << RFE_INIT_TOPSM);
+    S_RFE_ENABLE = (1 << RFE_ENABLE_TOPSM);
 }
 
 void LRF_disable(void)
 {
     /* Request PBE powerdown */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_PDREQ) = LRFDPBE_PDREQ_TOPSMPDREQ_M;
+    S_PBE_PDREQ = PBE_PDREQ_TOPSMPDREQ_BM;
     /* Disable all PBE modules */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_ENABLE) = 0;
+    S_PBE_ENABLE = 0;
     /* Stop powerdown request */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_PDREQ) = 0;
+    S_PBE_PDREQ = 0;
 
     /* Request MCE powerdown */
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_PDREQ) = LRFDMDM_PDREQ_TOPSMPDREQ_M;
+    S_MDM_PDREQ = MDM_PDREQ_TOPSMPDREQ_BM;
     /* Disable all MDM modules */
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_ENABLE) = 0;
+    S_MDM_ENABLE = 0;
     /* Stop powerdown request */
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_PDREQ) = 0;
+    S_MDM_PDREQ = 0;
 
     /* Request RFE powerdown */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_PDREQ) = LRFDRFE_PDREQ_TOPSMPDREQ_M;
+    S_RFE_PDREQ = RFE_PDREQ_TOPSMPDREQ_BM;
     /* Disable all RFE modules */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_ENABLE) = 0;
+    S_RFE_ENABLE = 0;
     /* Stop powerdown request */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_PDREQ) = 0;
+    S_RFE_PDREQ = 0;
 }
 
 void LRF_waitForTopsmReady(void)
 {
     /* Make sure PBE is finished booting */
     /* This poll should be quick as long as the TOPsms have been reset and enabled */
-    while (HWREGH_READ_LRF(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_MSGBOX) == 0)
+    while (S_PBE_COMMON_RAM_MSGBOX == 0)
     {
     }
 }
@@ -643,210 +627,133 @@ void LRF_waitForTopsmReady(void)
 uint32_t LRF_prepareRxFifo(void)
 {
     uint32_t fifoSize;
-    /* Reset RXFIFO. NOTE: Only allowed while PBE is not running, ref. RCL-367 */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_FCMD) = (LRFDPBE_FCMD_DATA_RXFIFO_RESET >> LRFDPBE_FCMD_DATA_S);
+    /* Reset RXFIFO */
+    S_PBE_FCMD = PBE_FCMD_DATA_RXFIFO_RESET;
     /* Set up RXFIFO without auto commit or deallocate */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_FCFG0) = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG0) & (~(LRFDPBE_FCFG0_RXADEAL_M | LRFDPBE_FCFG0_RXACOM_M));
+    S_PBE_FCFG0 &= ~(PBE_FCFG0_RXADEAL_BM | PBE_FCFG0_RXACOM_BM);
     /* Read writable bytes, which is the FIFO size */
-    fifoSize = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFWRITABLE);
-    /* Write SRP to 0. This sets no available space for writing; to be updated
-       by calling LRF_setRxFifoEffSz().
-       This write can be done without protection since PBE is not allowed to be
-       running here, ref RCL-367 */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_RXFSRP) = 0;
-    rxFifoDeallocated = false;
+    fifoSize = S_PBE_RXFWRITABLE;
+    /* Write SRP to 0. This sets no available space for writing; to be updated by
+       calling LRF_setRxFifoEffSz() */
+    S_PBE_RXFSRP = 0;
 
     return fifoSize;
 }
 
 uint32_t LRF_prepareTxFifo(void)
 {
-    /* Reset RXFIFO. NOTE: Only allowed while PBE is not running, ref. RCL-367 */
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_FCMD) = (LRFDPBE_FCMD_DATA_TXFIFO_RESET >> LRFDPBE_FCMD_DATA_S);
+    /* Reset TXFIFO */
+    S_PBE_FCMD = PBE_FCMD_DATA_TXFIFO_RESET;
     /* Set up TXFIFO with auto commit, without auto deallocate */
-    uint32_t fcfg0 = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG0);
-    fcfg0 &= ~LRFDPBE_FCFG0_TXADEAL_M;
-    fcfg0 |=  LRFDPBE_FCFG0_TXACOM_M;
-    HWREG(LRFDPBE_BASE + LRFDPBE_O_FCFG0) = fcfg0;
+    uint32_t fcfg0 = S_PBE_FCFG0;
+    fcfg0 &= ~PBE_FCFG0_TXADEAL_BM;
+    fcfg0 |=  PBE_FCFG0_TXACOM_BM;
+    S_PBE_FCFG0 = fcfg0;
     /* Return writable bytes, which is the FIFO size */
-    return HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_TXFWRITABLE);
+    return S_PBE_TXFWRITABLE;
 }
+
 
 uint32_t LRF_peekRxFifo(int32_t offset)
 {
-    int32_t index = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFRP) + offset;
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG4) & LRFDPBE_FCFG4_RXSIZE_M) >> LRFDPBE_FCFG4_RXSIZE_S) << 2;
+    int32_t index = S_PBE_RXFRP + offset;
+    int32_t fifosz = ((S_PBE_FCFG4 & PBE_FCFG4_RXSIZE_BM) >> PBE_FCFG4_RXSIZE) << 2;
     if (index >= fifosz)
     {
         index -= fifosz;
     }
-    return *(uint32_t *) (LRFD_BUFRAM_BASE + (HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG3) << 2) + index);
+    return *(uint32_t *) (BUF_RAM_BASE_ADDR + (S_PBE_FCFG3 << 2) + index);
 }
+
+
 
 uint32_t LRF_peekTxFifo(int32_t offset)
 {
-    int32_t index = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_TXFRP) + offset;
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG2) & LRFDPBE_FCFG2_TXSIZE_M) >> LRFDPBE_FCFG2_TXSIZE_S) << 2;
+    int32_t index = S_PBE_TXFRP + offset;
+    int32_t fifosz = ((S_PBE_FCFG2 & PBE_FCFG2_TXSIZE_BM) >> PBE_FCFG2_TXSIZE) << 2;
     if (index >= fifosz)
     {
         index -= fifosz;
     }
-    return *(uint32_t *) (LRFD_BUFRAM_BASE + (HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG1) << 2) + index);
+    return *(uint32_t *) (BUF_RAM_BASE_ADDR + (S_PBE_FCFG1 << 2) + index);
 }
 
 uint8_t *LRF_getTxFifoWrAddr(int32_t offset)
 {
-    int32_t index = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_TXFWP) + offset;
-    return (uint8_t *) (TXF_UNWRAPPED_BASE_ADDR + (HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG1) << 2) + index);
-}
-
-/* Use the workaround of RCL-367 to write the FIFO pointer register with
- * address regAddr to the given value. This allows PBE to protect against
- * writing FCMD at the same time */
-static void LRF_writeFifoPtr(uint32_t value, uintptr_t regAddr)
-{
-    /* Run in protected region to avoid unnecessary delays */
-    uintptr_t key = HwiP_disable();
-    /* Direct PBE to write FIFO commands to FSTAT register to make them ignored */
-    HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD) = ((LRFDPBE_BASE + LRFDPBE_O_FSTAT) & 0x0FFF) >> 2;
-    /* Wait a little so that PBE has time to finish any pending command writes */
-    /* Do the wait by dummy reads of FIFOCMDADD */
-    (void) HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD);
-    (void) HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD);
-    /* Write to specified register */
-    HWREG(regAddr) = value;
-    /* Set PBE back to writing FIFO commands to FCMD */
-    HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD) = ((LRFDPBE_BASE + LRFDPBE_O_FCMD) & 0x0FFF) >> 2;
-
-    HwiP_restore(key);
-}
-
-/* Use the workaround of RCL-367 to write both FIFO pointer registers with
- * addresses regAddr0 and regAddr1 to the given value. This allows PBE to
- * protect against writing FCMD at the same time */
-static void LRF_writeFifoPtrs(uint32_t value, uintptr_t regAddr0, uintptr_t regAddr1)
-{
-    /* Run in protected region to avoid unnecessary delays */
-    uintptr_t key = HwiP_disable();
-    /* Direct PBE to write FIFO commands to FSTAT register to make them ignored */
-    HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD) = ((LRFDPBE_BASE + LRFDPBE_O_FSTAT) & 0x0FFF) >> 2;
-    /* Wait a little so that PBE has time to finish any pending command writes */
-    /* Do the wait by dummy reads of FIFOCMDADD */
-    (void) HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD);
-    (void) HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD);
-    /* Write to specified registers */
-    HWREG(regAddr0) = value;
-    HWREG(regAddr1) = value;
-    /* Set PBE back to writing FIFO commands to FCMD */
-    HWREGH(LRFD_BUFRAM_BASE + PBE_COMMON_RAM_O_FIFOCMDADD) = ((LRFDPBE_BASE + LRFDPBE_O_FCMD) & 0x0FFF) >> 2;
-
-
-    HwiP_restore(key);
+    int32_t index = S_PBE_TXFWP + offset;
+    int32_t fifosz = ((S_PBE_FCFG2 & PBE_FCFG2_TXSIZE_BM) >> PBE_FCFG2_TXSIZE) << 2;
+    if (index >= fifosz)
+    {
+        index -= fifosz;
+    }
+    return (uint8_t *) (BUF_RAM_BASE_ADDR + (S_PBE_FCFG1 << 2) + index);
 }
 
 void LRF_skipTxFifoWords(uint32_t wordLength)
 {
-    int32_t index = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_TXFRP) + (wordLength * 4);
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG2) & LRFDPBE_FCFG2_TXSIZE_M) >> LRFDPBE_FCFG2_TXSIZE_S) << 2;
+    int32_t index = S_PBE_TXFRP + (wordLength * 4);
+    int32_t fifosz = ((S_PBE_FCFG2 & PBE_FCFG2_TXSIZE_BM) >> PBE_FCFG2_TXSIZE) << 2;
     if (index >= fifosz)
     {
         index -= fifosz;
     }
-    LRF_writeFifoPtr(index, (LRFDPBE_BASE + LRFDPBE_O_TXFRP));
+    S_PBE_TXFRP = index;
 }
 
 void LRF_discardRxFifoWords(uint32_t wordLength)
 {
-    int32_t index = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFRP) + (wordLength * 4);
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG4) & LRFDPBE_FCFG4_RXSIZE_M) >> LRFDPBE_FCFG4_RXSIZE_S) << 2;
+    int32_t index = S_PBE_RXFRP + (wordLength * 4);
+    int32_t fifosz = ((S_PBE_FCFG4 & PBE_FCFG4_RXSIZE_BM) >> PBE_FCFG4_RXSIZE) << 2;
     if (index >= fifosz)
     {
         index -= fifosz;
     }
-    /* Write updated pointer to rp and srp */
-    LRF_writeFifoPtrs(index, (LRFDPBE_BASE + LRFDPBE_O_RXFRP), (LRFDPBE_BASE + LRFDPBE_O_RXFSRP));
-    /* RX FIFO is now deallocated */
-    rxFifoDeallocated = true;
+    S_PBE_RXFRP = index;
+    /* Deallocate RX FIFO to free up the space */
+    S_PBE_FCMD = PBE_FCMD_DATA_RXFIFO_DEALLOC;
 }
 
 void LRF_readRxFifoWords(uint32_t *data32, uint32_t wordLength)
 {
-    /* Due to RCL-367, the packet is read from memory, and the read pointer is updated afterwards */
-    /* Pointer to unwrapped FIFO RAM representation */
-    uint32_t fifoStart = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG3) & LRFDPBE_FCFG3_RXSTRT_M) >> LRFDPBE_FCFG3_RXSTRT_S) << 2;
-    uint32_t readPointer = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFRP) & ~0x0003;
-    volatile uint32_t *fifoReadPtr = (volatile uint32_t *) (RXF_UNWRAPPED_BASE_ADDR + fifoStart + readPointer);
     for (uint32_t i = 0; i < wordLength; i++) {
-        *data32++ = *fifoReadPtr++;
+        *data32++ = S_RXF_RXD;
     }
-    /* Update read pointer */
-    int32_t index = readPointer + (wordLength * 4);
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG4) & LRFDPBE_FCFG4_RXSIZE_M) >> LRFDPBE_FCFG4_RXSIZE_S) << 2;
-    if (index >= fifosz)
-    {
-        index -= fifosz;
-    }
-    LRF_writeFifoPtr(index, (LRFDPBE_BASE + LRFDPBE_O_RXFRP));
-    /* RP was moved, so RX FIFO is not deallocated */
-    rxFifoDeallocated = false;
 }
 
 void LRF_writeTxFifoWords(const uint32_t *data32, uint32_t wordLength)
 {
-    /* Due to RCL-367, the packet is written to memory, and the write pointer is updated afterwards */
-    /* Pointer to unwrapped FIFO RAM representation */
-    uint32_t fifoStart = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG1) & LRFDPBE_FCFG1_TXSTRT_M) >> LRFDPBE_FCFG1_TXSTRT_S) << 2;
-    uint32_t writePointer = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_TXFWP) & ~0x0003;
-    volatile uint32_t *fifoWritePtr = (volatile uint32_t *) (TXF_UNWRAPPED_BASE_ADDR + fifoStart + writePointer);
     for (uint32_t i = 0; i < wordLength; i++) {
-        *fifoWritePtr++ = *data32++;
+        S_TXF_TXD = *data32++;
     }
-    /* Update write pointer */
-    int32_t index = writePointer + (wordLength * 4);
-    int32_t fifosz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG2) & LRFDPBE_FCFG2_TXSIZE_M) >> LRFDPBE_FCFG2_TXSIZE_S) << 2;
-    if (index >= fifosz)
-    {
-        index -= fifosz;
-    }
-    LRF_writeFifoPtr(index, (LRFDPBE_BASE + LRFDPBE_O_TXFWP));
 }
+
 
 void LRF_setRxFifoEffSz(uint32_t maxSz)
 {
-    uint32_t fifoSz = ((HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_FCFG4) & LRFDPBE_FCFG4_RXSIZE_M) >> LRFDPBE_FCFG4_RXSIZE_S) << 2;
+    uint32_t fifoSz = ((S_PBE_FCFG4 & PBE_FCFG4_RXSIZE_BM) >> PBE_FCFG4_RXSIZE) << 2;
     if (maxSz >= fifoSz)
     {
         /* Deallocate RX FIFO to get no additional FIFO restriction */
-        /* Due to RCL-367, the operation is done with a FIFO pointer register write */
-        if (!rxFifoDeallocated)
-        {
-            /* We should not do this write if the FIFO was already deallocated, as it would move the SRP one full round */
-            LRF_writeFifoPtr(HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFRP), (LRFDPBE_BASE + LRFDPBE_O_RXFSRP));
-            rxFifoDeallocated = true;
-        }
+        S_PBE_FCMD = PBE_FCMD_DATA_RXFIFO_DEALLOC;
     }
     else {
-        uint32_t newSrp;
         /* A limit of 0 can't be achieved through manipulating SRP. For all practical purposes, a limit of 1 has the same effect. */
         if (maxSz == 0)
         {
             maxSz = 1;
         }
 
-        newSrp = HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFRP) + maxSz;
+        uint32_t newSrp = S_PBE_RXFRP + maxSz;
         if (newSrp >= fifoSz)
         {
             newSrp -= fifoSz;
         }
         /* The new SRP value will always be a write forward in the FIFO */
         /* Do not write if the value is the same as before, as this will be
-            interpreted by the FIFO HW as going a full round forward */
-
-        if (HWREG_READ_LRF(LRFDPBE_BASE + LRFDPBE_O_RXFSRP) != newSrp)
+           interpreted by the FIFO HW as going a full round forward */
+        if (S_PBE_RXFSRP != newSrp)
         {
-            LRF_writeFifoPtr(newSrp, (LRFDPBE_BASE + LRFDPBE_O_RXFSRP));
-            /* SRP is now different from RP, so RX FIFO is not deallocated */
-            rxFifoDeallocated = false;
+            S_PBE_RXFSRP = newSrp;
         }
     }
 }
@@ -860,29 +767,28 @@ LRF_DoubleWord fXtalInv =
 {
     .word = {FXTALINVL, FXTALINVH},
 };
-/* Calculate PLLM base, that is PLLM assuming an FREF corresponding to the crystal frequency */
-/* This can be used to find true PLLM by multiplying with prediv */
-static uint32_t LRF_findPllMBase(uint32_t frequency)
+
+static uint32_t LRF_findPllM(uint32_t frequency, uint32_t prediv)
 {
-    /* 2^51 / fxtal */
-    uint32_t frefInv = fXtalInv.word[1];
+    /* Find 2^51 / fref = 2^51 * prediv / fxtal */
+    uint32_t frefInv = ((fXtalInv.word[0] * prediv) >> 16) + (fXtalInv.word[1] * prediv);
 
-    uint32_t pllMBase;
-    /* Find pllMBase = frequency / fxtal, encoded as <12.18u> */
-    /* First, find pllMBase = frequency / fxtal * 2^(51-32) */
-    pllMBase = (frefInv >> 16) * (frequency >> 16);
-    uint32_t tmpPllMBase;
-    tmpPllMBase = ((frefInv >> 16) * (frequency & 0xFFFFU)) >> 1;
-    tmpPllMBase += ((frefInv & 0xFFFFU) * (frequency >> 16)) >> 1;
-    tmpPllMBase += (1U << 14);
-    tmpPllMBase >>= 15;
-    pllMBase += tmpPllMBase;
+    uint32_t pllM;
+    /* Find pllM = frequency / fref, encoded as <12.18u> */
+    /* First, find pllM = frequency / fref * 2^(51-32) */
+    pllM = (frefInv >> 16) * (frequency >> 16);
+    uint32_t tmpPllM;
+    tmpPllM = ((frefInv >> 16) * (frequency & 0xFFFFU)) >> 1;
+    tmpPllM += ((frefInv & 0xFFFFU) * (frequency >> 16)) >> 1;
+    tmpPllM += (1U << 14);
+    tmpPllM >>= 15;
+    pllM += tmpPllM;
 
-    /* Divide by 2 with rounding to get pllMBase = frequency / fxtal * 2^18 */
-    pllMBase += 1;
-    pllMBase >>= 1;
+    /* Divide by 2 with rounding to get pllM = frequency / fref * 2^18 */
+    pllM += 1;
+    pllM >>= 1;
 
-    return pllMBase;
+    return pllM;
 }
 
 static uint32_t countLeadingZeros(uint16_t value)
@@ -968,7 +874,7 @@ static uint32_t LRF_findFoff(int32_t frequencyOffset, uint32_t invSynthFreq)
             fOffRes = absFrequencyOffset;
         }
 
-        return (((uint32_t)fOffRes) & LRFDRFE_MOD1_FOFF_M);
+        return (((uint32_t)fOffRes) & RFE_MOD1_FOFF_BM);
     }
 }
 
@@ -1010,33 +916,33 @@ static void LRF_programShape(const LRF_TxShape *txShape, uint32_t deviation, uin
 
         for (int i = 0; i <  NUM_TX_FILTER_TAPS / 4; i++)
         {
-            *((unsigned long*) (LRFDRFE32_BASE + LRFDRFE32_O_DTX1_DTX0) + i) = filterCoeff.w[i];
+            *(SP_RFE32_DTX1_DTX0 + i) = filterCoeff.w[i];
         }
         if (shapeGain > 3)
         {
             /* TODO: Scale by adjusting the symbol mapping */
             shapeGain = 3;
         }
-        HWREG(LRFDRFE_BASE + LRFDRFE_O_MOD0) = (HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_MOD0) & ~LRFDRFE_MOD0_SHPGAIN_M) | (shapeGain << LRFDRFE_MOD0_SHPGAIN_S);
+        S_RFE_MOD0 = (S_RFE_MOD0 & ~RFE_MOD0_SHPGAIN_BM) | (shapeGain << RFE_MOD0_SHPGAIN);
     }
 }
 
 static uint32_t LRF_findLog2Bde1(uint32_t demmisc3)
 {
     uint32_t log2Bde1;
-    if ((demmisc3 & LRFDMDM_DEMMISC3_BDE1FILTMODE_M) != 0)
+    if ((demmisc3 & MDM_DEMMISC3_BDE1FILTMODE_BM) != 0)
     {
         log2Bde1 = 0;
     }
     else
     {
-        log2Bde1 = (demmisc3 & LRFDMDM_DEMMISC3_BDE1NUMSTAGES_M) >> LRFDMDM_DEMMISC3_BDE1NUMSTAGES_S;
+        log2Bde1 = (demmisc3 & MDM_DEMMISC3_BDE1NUMSTAGES_BM) >> MDM_DEMMISC3_BDE1NUMSTAGES;
     }
     return log2Bde1;
 }
 
-/* Calculate P as rateWord * bde1 * bde2 * pdifDecim * 9 * 2^4
-   Calculate Q as pllMBase * pre
+/* Calculate P as rateWord * preDivRatio * bde1 * bde2 * pdifDecim * 9 * 2^4
+   Calculate Q as pllM * pre
    Normalize Q to 28 bits and do the same normalization to P */
 /* Multiplication factor from P formula */
 #define P_FACTOR 9
@@ -1048,22 +954,22 @@ static uint32_t LRF_findLog2Bde1(uint32_t demmisc3)
 #define FRAC_NUM_BITS 28
 /* Number of extra bits in an uint32_t compared to the P and Q HW registers */
 #define FRAC_EXTRA_BITS (32 - FRAC_NUM_BITS)
-static uint32_t LRF_programPQ(uint32_t pllMBase)
+static uint32_t LRF_programPQ(uint32_t pllM, uint32_t preDivRatio)
 {
     bool roundingError = false;
-    uint32_t rateWord = (HWREG_READ_LRF(LRFDMDM_BASE + LRFDMDM_O_BAUD) << 5);
-    rateWord |= ((HWREG_READ_LRF(LRFDMDM_BASE + LRFDMDM_O_BAUDPRE) & LRFDMDM_BAUDPRE_EXTRATEWORD_M) >> LRFDMDM_BAUDPRE_EXTRATEWORD_S);
-    uint32_t pre = (HWREG_READ_LRF(LRFDMDM_BASE + LRFDMDM_O_BAUDPRE) & LRFDMDM_BAUDPRE_PRESCALER_M);
-    uint32_t demmisc3 = HWREG_READ_LRF(LRFDMDM_BASE + LRFDMDM_O_DEMMISC3);
+    uint32_t rateWord = (S_MDM_BAUD << 5);
+    rateWord |= ((S_MDM_BAUDPRE & MDM_BAUDPRE_EXTRATEWORD_BM) >> MDM_BAUDPRE_EXTRATEWORD);
+    uint32_t pre = (S_MDM_BAUDPRE & MDM_BAUDPRE_PRESCALER_BM);
+    uint32_t demmisc3 = S_MDM_DEMMISC3;
     uint32_t log2Bde1 = LRF_findLog2Bde1(demmisc3);
 
-    uint32_t bde2 = (demmisc3 & LRFDMDM_DEMMISC3_BDE2DECRATIO_M) >> LRFDMDM_DEMMISC3_BDE2DECRATIO_S;
-    uint32_t log2PdifDecim = (demmisc3 & LRFDMDM_DEMMISC3_PDIFDECIM_M) >> LRFDMDM_DEMMISC3_PDIFDECIM_S;
+    uint32_t bde2 = (demmisc3 & MDM_DEMMISC3_BDE2DECRATIO_BM) >> MDM_DEMMISC3_BDE2DECRATIO;
+    uint32_t log2PdifDecim = (demmisc3 & MDM_DEMMISC3_PDIFDECIM_BM) >> MDM_DEMMISC3_PDIFDECIM;
     int32_t leftShiftP;
 
     leftShiftP = log2Bde1 + log2PdifDecim + P_SHIFT;
 
-    uint32_t demFracP = rateWord * bde2;
+    uint32_t demFracP = rateWord * preDivRatio * bde2;
     if (demFracP > (uint32_t)((1ULL << 32) / P_FACTOR))
     {
         if ((demFracP & 1) != 0)
@@ -1077,16 +983,16 @@ static uint32_t LRF_programPQ(uint32_t pllMBase)
 
     /* Preliminary calculation to find scaling factor - round PLLM upwards to ensure no overflow
        in final calculation */
-    uint32_t demFracQ = ((pllMBase + ((1 << Q_MAGN_SHIFT) - 1)) >> Q_MAGN_SHIFT) * pre;
+    uint32_t demFracQ = ((pllM + ((1 << Q_MAGN_SHIFT) - 1)) >> Q_MAGN_SHIFT) * pre;
     uint32_t num0Q = countLeadingZeros(demFracQ >> 16);
 
     int32_t pllMShift = Q_MAGN_SHIFT + FRAC_EXTRA_BITS - num0Q;
-    uint32_t pllMBaseRounded;
+    uint32_t pllMRounded;
     if (pllMShift <= 0)
     {
-        pllMBaseRounded = pllMBase;
-        demFracQ = pllMBase * pre;
-        int32_t leftShiftQ = -pllMShift;
+        pllMRounded = pllM;
+        demFracQ = pllM * pre;
+        int32_t leftShiftQ = num0Q - FRAC_EXTRA_BITS;
         leftShiftP += leftShiftQ;
         /* leftShiftQ is sure to be positive since pllMShift <= 0 */
         demFracQ <<= leftShiftQ;
@@ -1094,10 +1000,10 @@ static uint32_t LRF_programPQ(uint32_t pllMBase)
     else
     {
         /* Scale PLLM to allow Q to fit */
-        pllMBaseRounded = (pllMBase + (1U << (pllMShift - 1))) >> pllMShift;
-        demFracQ = pllMBaseRounded * pre;
+        pllMRounded = (pllM + (1U << (pllMShift - 1))) >> pllMShift;
+        demFracQ = pllMRounded * pre;
         /* Multiply PLLM back (rounding is now applied) */
-        pllMBaseRounded <<= pllMShift;
+        pllMRounded <<= pllMShift;
         leftShiftP -= pllMShift;
     }
 
@@ -1121,17 +1027,17 @@ static uint32_t LRF_programPQ(uint32_t pllMBase)
     }
     if (roundingError)
     {
-        Log_printf(RclCore, Log_WARNING, "Rounding error in fractional resampler");
+        Log_printf(RclCore, Log_WARN, "Rounding error in fractional resampler");
     }
-    if (pllMBaseRounded != pllMBase)
+    if (pllMRounded != pllM)
     {
-        Log_printf(RclCore, Log_INFO, "PLLM base rounded from %08X to %08X to fit in fractional resampler", pllMBase, pllMBaseRounded);
+        Log_printf(RclCore, Log_INFO5, "PLLM rounded from %08X to %08X to fit in fractional resampler", pllM, pllMRounded);
     }
 
-    HWREG(LRFDMDM32_BASE + LRFDMDM32_O_DEMFRAC1_DEMFRAC0) = demFracP;
-    HWREG(LRFDMDM32_BASE + LRFDMDM32_O_DEMFRAC3_DEMFRAC2) = demFracQ;
+    S_MDM32_DEMFRAC1_DEMFRAC0 = demFracP;
+    S_MDM32_DEMFRAC3_DEMFRAC2 = demFracQ;
 
-    return pllMBaseRounded;
+    return pllMRounded;
 }
 
 /* invSynthFreq = 2^47 / synthFrequency */
@@ -1156,7 +1062,7 @@ static void LRF_programCMixN(int32_t rxIntFrequency, uint32_t invSynthFreq)
     cMixN = ((cMixN + (1 << 3)) >> 4) * 9;
 
     /* Find 2^(15 + log2Bde1) * abs(rxIntFrequency) / synthFrequency * 9 */
-    uint32_t rightShift = (37 - 15) - LRF_findLog2Bde1(HWREG_READ_LRF(LRFDMDM_BASE + LRFDMDM_O_DEMMISC3));
+    uint32_t rightShift = (37 - 15) - LRF_findLog2Bde1(S_MDM_DEMMISC3);
     cMixN = (cMixN + (1 << (rightShift - 1))) >> rightShift;
 
     int32_t signedCMixN;
@@ -1169,16 +1075,10 @@ static void LRF_programCMixN(int32_t rxIntFrequency, uint32_t invSynthFreq)
     {
         signedCMixN = cMixN;
     }
-#ifdef DeviceFamily_CC27XX
-        /* Workaround (RCL-489): Invert RX frequency programmed to account for swapped I and Q signals in CC27xx PG1.0
-         * TODO: May be swapped back for later PGs
-         */
-    signedCMixN = -signedCMixN;
-#endif
 
-    cMixN = (uint32_t)(signedCMixN & LRFDMDM_DEMMISC0_CMIXN_M);
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_DEMMISC0) = cMixN;
-    HWREG(LRFDMDM_BASE + LRFDMDM_O_SPARE3) = cMixN;
+    cMixN = (uint32_t)(signedCMixN & MDM_DEMMISC0_CMIXN_BM);
+    S_MDM_DEMMISC0 = cMixN;
+    S_MDM_SPARE3 = cMixN;
 }
 
 void LRF_programFrequency(uint32_t frequency, bool tx)
@@ -1200,24 +1100,24 @@ void LRF_programFrequency(uint32_t frequency, bool tx)
     }
 
     /* Compensate desired frequency for temperature-dependent offset in HFXT, if any */
-    uint32_t synthFrequencyCompensated = LRF_scaleFreqWithHFXTOffset(synthFrequency);
+    synthFrequency = LRF_scaleFreqWithHFXTOffset(synthFrequency);
 
     /* Frequency divided by 2^16, rounded */
     uint32_t frequencyDiv2_16 = (synthFrequency + (1 << 15)) >> 16;
 
     /* Start calculating 2^47/frequency (approximated as 2^31/(synthFrequency/2^16)) */
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_DIVIDEND) = 1U << 31;
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_DIVISOR) = frequencyDiv2_16;
+    S_RFE32_DIVIDEND = 1U << 31;
+    S_RFE32_DIVISOR = frequencyDiv2_16;
 
     /* Write approximate freuency to RFE */
-    HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_K5) = frequencyDiv2_16;
+    S_RFE_COMMON_RAM_K5 = frequencyDiv2_16;
 
     /* Find setting for coarse and mid calibration */
-    uint32_t precalSetting = HWREG_READ_LRF(LRFDRFE32_BASE + LRFDRFE32_O_PRE3_PRE2);
-    uint32_t coarsePrecal = (precalSetting & LRFDRFE32_PRE3_PRE2_CRSCALDIV_M) >> LRFDRFE32_PRE3_PRE2_CRSCALDIV_S;
+    uint32_t precalSetting = S_RFE32_PRE3_PRE2;
+    uint32_t coarsePrecal = (precalSetting & RFE32_PRE3_PRE2_CRSCALDIV_BM) >> RFE32_PRE3_PRE2_CRSCALDIV;
     uint32_t midPrecal = (precalSetting &
-                          (LRFDRFE32_PRE3_PRE2_MIDCALDIVMSB_M | LRFDRFE32_PRE3_PRE2_MIDCALDIVLSB_M))
-        >> LRFDRFE_PRE2_MIDCALDIVLSB_S;
+                          (RFE32_PRE3_PRE2_MIDCALDIVMSB_BM | RFE32_PRE3_PRE2_MIDCALDIVLSB_BM))
+        >> RFE_PRE2_MIDCALDIVLSB;
 
     uint32_t calMCoarse = LRF_findCalM(synthFrequency, coarsePrecal);
     uint32_t calMMid;
@@ -1229,39 +1129,39 @@ void LRF_programFrequency(uint32_t frequency, bool tx)
     {
         calMMid = LRF_findCalM(synthFrequency, midPrecal);
     }
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_CALMMID_CALMCRS) = (calMCoarse << LRFDRFE32_CALMMID_CALMCRS_CALMCRS_VAL_S) |
-        (calMMid << LRFDRFE32_CALMMID_CALMCRS_CALMMID_VAL_S);
+    S_RFE32_CALMMID_CALMCRS = (calMCoarse << RFE32_CALMMID_CALMCRS_CALMCRS_VAL) |
+        (calMMid << RFE32_CALMMID_CALMCRS_CALMMID_VAL);
 
-    precalSetting = HWREG_READ_LRF(LRFDRFE32_BASE + LRFDRFE32_O_PRE1_PRE0);
+    precalSetting = S_RFE32_PRE1_PRE0;
+    uint32_t precal0 = (precalSetting & RFE32_PRE1_PRE0_PLLDIV0_BM) >> RFE32_PRE1_PRE0_PLLDIV0;
+    uint32_t precal1 = (precalSetting & RFE32_PRE1_PRE0_PLLDIV1_BM) >> RFE32_PRE1_PRE0_PLLDIV1;
 
-    uint32_t precal0 = (precalSetting & LRFDRFE32_PRE1_PRE0_PLLDIV0_M) >> LRFDRFE32_PRE1_PRE0_PLLDIV0_S;
-    uint32_t precal1 = (precalSetting & LRFDRFE32_PRE1_PRE0_PLLDIV1_M) >> LRFDRFE32_PRE1_PRE0_PLLDIV1_S;
+    uint32_t pllM1 = LRF_findPllM(synthFrequency, precal1);
 
-    uint32_t pllMBase = LRF_findPllMBase(synthFrequency);
-    pllMBase =  LRF_programPQ(pllMBase);
+    pllM1 =  LRF_programPQ(pllM1, precal1);
 
-    uint32_t pllMBaseCompensated;
-    if (synthFrequencyCompensated == synthFrequency)
+    uint32_t pllM0;
+    if (precal1 == precal0)
     {
-        pllMBaseCompensated = pllMBase;
+        pllM0 = pllM1;
     }
     else
     {
-        pllMBaseCompensated = LRF_findPllMBase(synthFrequencyCompensated);
+        pllM0 = LRF_findPllM(synthFrequency, precal0);
     }
 
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_PLLM0) = ((pllMBaseCompensated * precal0) << LRFDRFE32_PLLM0_VAL_S);
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_PLLM1) = ((pllMBaseCompensated * precal1) << LRFDRFE32_PLLM1_VAL_S);
+    S_RFE32_PLLM0 = (pllM0 << RFE32_PLLM0_VAL);
+    S_RFE32_PLLM1 = (pllM1 << RFE32_PLLM1_VAL);
 
     /* Read out division result to find invSynthFreq */
-    while ((HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_DIVSTA) & LRFDRFE_DIVSTA_STAT_M) != 0)
+    while ((S_RFE_DIVSTA & RFE_DIVSTA_STAT_BM) != 0)
     {
     }
-    uint32_t invSynthFreq = HWREG_READ_LRF(LRFDRFE32_BASE + LRFDRFE32_O_QUOTIENT);
+    uint32_t invSynthFreq = S_RFE32_QUOTIENT;
 
     /* Calculate intermediate frequencies */
-    HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_RXIF) = LRF_findFoff(swConfig->rxFrequencyOffset, invSynthFreq);
-    HWREGH(LRFD_RFERAM_BASE + RFE_COMMON_RAM_O_TXIF) = LRF_findFoff(swConfig->txFrequencyOffset, invSynthFreq);
+    S_RFE_COMMON_RAM_RXIF = LRF_findFoff(swConfig->rxFrequencyOffset, invSynthFreq);
+    S_RFE_COMMON_RAM_TXIF = LRF_findFoff(swConfig->txFrequencyOffset, invSynthFreq);
 
     /* Calculate CMIXN */
     LRF_programCMixN(swConfig->rxIntFrequency, invSynthFreq);
@@ -1276,11 +1176,11 @@ uint32_t LRF_enableSynthRefsys(void)
 
     /* Enable REFSYS if not already done. If it is enabled now, we need to make sure that start
        time is late enough */
-    uint32_t atstref = HWREG_READ_LRF(LRFDRFE32_BASE + LRFDRFE32_O_ATSTREF);
-    if ((atstref & LRFDRFE32_ATSTREF_BIAS_M) == 0)
+    uint32_t atstref = S_RFE32_ATSTREF;
+    if ((atstref & RFE32_ATSTREF_BIAS_BM) == 0)
     {
         /* Bias not already enabled - enable it now */
-        HWREG(LRFDRFE32_BASE + LRFDRFE32_O_ATSTREF) = atstref | LRFDRFE32_ATSTREF_BIAS_M;
+        S_RFE32_ATSTREF = atstref | RFE32_ATSTREF_BIAS_BM;
         /* Set earliest start time of synth to some later time */
         earliestStartTime = LRF_REFSYS_ENABLE_TIME;
     }
@@ -1297,7 +1197,7 @@ uint32_t LRF_enableSynthRefsys(void)
 
 void LRF_disableSynthRefsys(void)
 {
-    HWREG(LRFDRFE32_BASE + LRFDRFE32_O_ATSTREF) = HWREG_READ_LRF(LRFDRFE32_BASE + LRFDRFE32_O_ATSTREF) & (~LRFDRFE32_ATSTREF_BIAS_M);
+    S_RFE32_ATSTREF &= ~RFE32_ATSTREF_BIAS_BM;
 }
 
 
@@ -1334,33 +1234,33 @@ static void LRF_applyNewClockEnable(void)
 
 void LRF_rclEnableRadioClocks(void)
 {
-    LRF_setClockEnable(LRFDDBELL_CLKCTL_BUFRAM_M |
-                       LRFDDBELL_CLKCTL_DSBRAM_M |
-                       LRFDDBELL_CLKCTL_RFERAM_M |
-                       LRFDDBELL_CLKCTL_MCERAM_M |
-                       LRFDDBELL_CLKCTL_PBERAM_M |
-                       LRFDDBELL_CLKCTL_RFE_M |
-                       LRFDDBELL_CLKCTL_MDM_M |
-                       LRFDDBELL_CLKCTL_PBE_M,
-                       LRF_CLK_ENA_RCL);
+    LRF_setClockEnable(DBELL_CLKCTL_BUFRAM_BM |
+        DBELL_CLKCTL_DSBRAM_BM |
+        DBELL_CLKCTL_RFERAM_BM |
+        DBELL_CLKCTL_MCERAM_BM |
+        DBELL_CLKCTL_PBERAM_BM |
+        DBELL_CLKCTL_RFE_BM |
+        DBELL_CLKCTL_MDM_BM |
+        DBELL_CLKCTL_PBE_BM,
+        LRF_CLK_ENA_RCL);
 }
 
 void LRF_rclDisableRadioClocks(void)
 {
-    LRF_clearClockEnable(LRFDDBELL_CLKCTL_BUFRAM_M |
-                         LRFDDBELL_CLKCTL_DSBRAM_M |
-                         LRFDDBELL_CLKCTL_RFERAM_M |
-                         LRFDDBELL_CLKCTL_MCERAM_M |
-                         LRFDDBELL_CLKCTL_PBERAM_M |
-                         LRFDDBELL_CLKCTL_RFE_M |
-                         LRFDDBELL_CLKCTL_MDM_M |
-                         LRFDDBELL_CLKCTL_PBE_M,
-                         LRF_CLK_ENA_RCL);
+    LRF_clearClockEnable(DBELL_CLKCTL_BUFRAM_BM |
+        DBELL_CLKCTL_DSBRAM_BM |
+        DBELL_CLKCTL_RFERAM_BM |
+        DBELL_CLKCTL_MCERAM_BM |
+        DBELL_CLKCTL_PBERAM_BM |
+        DBELL_CLKCTL_RFE_BM |
+        DBELL_CLKCTL_MDM_BM |
+        DBELL_CLKCTL_PBE_BM,
+        LRF_CLK_ENA_RCL);
 }
 
 int8_t LRF_readRssi(void)
 {
-    return (int8_t)(HWREG_READ_LRF(LRFDRFE_BASE + LRFDRFE_O_RSSI) & LRFDRFE_RSSI_VAL_M);
+    return (int8_t)(S_RFE_RSSI & RFE_RSSI_VAL_BM);
 }
 
 void LRF_setRawTxPower(uint32_t value, uint32_t temperatureCoefficient)
@@ -1404,22 +1304,14 @@ void LRF_programTemperatureCompensatedTxPower(void)
         {
             ib = RFE_PA0_IB_MIN_USED;
         }
-#ifdef DeviceFamily_CC27XX
-        /* TODO: See RCL-444. Use LRFDRFE_PA1_IB_MAX for CC27XX. */
-        if (ib > (int32_t) (LRFDRFE_PA1_IB_MAX >> LRFDRFE_PA1_IB_S))
+        if (ib > (int32_t) RFE_PA0_IB_MAX)
         {
-            ib = LRFDRFE_PA1_IB_MAX >> LRFDRFE_PA1_IB_S;
+            ib = RFE_PA0_IB_MAX;
         }
-#else
-        if (ib > (int32_t) (LRFDRFE_PA0_IB_MAX >> LRFDRFE_PA0_IB_S))
-        {
-            ib = LRFDRFE_PA0_IB_MAX >> LRFDRFE_PA0_IB_S;
-        }
-#endif
         txPowerEntry.value.ib = ib;
     }
     /* Program into RFE shadow register for PA power */
-    HWREG(LRFDRFE_BASE + LRFDRFE_O_SPARE5) = txPowerEntry.value.rawValue;
+    S_RFE_SPARE5 = txPowerEntry.value.rawValue;
 }
 
 LRF_TxPowerResult LRF_programTxPower(LRF_TxPowerTable_Index powerLevel)

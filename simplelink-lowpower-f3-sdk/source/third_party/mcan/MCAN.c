@@ -162,11 +162,6 @@
 #define MCAN_TX_EVENT_FIFO_ELEM_MM_SHIFT   (24U)
 #define MCAN_TX_EVENT_FIFO_ELEM_MM_MASK    (0xFF000000U)
 
-/* Start Address bit shift for any MCAN registers containing a word-aligned
- * start address field.
- */
-#define MCAN_START_ADDR_SHIFT  (2U)
-
 /*!
  *  @brief Macro to extract a field value. This macro extracts the field value
  *         from a 32-bit variable (which contains the register value).
@@ -251,7 +246,7 @@ static const uint32_t MCAN_elementSizeWords[8] = {4, 5, 6, 7, 8, 10, 14, 18};
 static inline void MCAN_modify_field_raw(uint32_t offset, uint32_t mask, uint32_t shift, uint32_t value)
 {
     uint32_t regVal = MCAN_readReg(offset);
-    regVal &= (uint32_t)~mask;
+    regVal &= (~mask);
     regVal |= (value << shift) & mask;
     MCAN_writeReg(offset, regVal);
 }
@@ -469,7 +464,7 @@ static void MCAN_writeMsg(uint32_t elemAddr, const MCAN_TxBufElement *elem)
 /*
  *  ======== MCAN_setOpMode ========
  */
-void MCAN_setOpMode(MCAN_OperationMode mode)
+void MCAN_setOpMode(uint32_t mode)
 {
     MCAN_MODIFY_FIELD(MCAN_CCCR, MCAN_CCCR_INIT, mode);
 }
@@ -477,7 +472,7 @@ void MCAN_setOpMode(MCAN_OperationMode mode)
 /*
  *  ======== MCAN_getOpMode ========
  */
-MCAN_OperationMode MCAN_getOpMode(void)
+uint32_t MCAN_getOpMode(void)
 {
     return (MCAN_READ_FIELD(MCAN_CCCR, MCAN_CCCR_INIT));
 }
@@ -638,7 +633,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if (0U != msgRAMConfig->sidFilterListSize)
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_SIDFC_FLSSA, (msgRAMConfig->sidFilterStartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_SIDFC_FLSSA, (msgRAMConfig->sidFilterStartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_SIDFC_LSS, msgRAMConfig->sidFilterListSize);
         MCAN_writeReg(MCAN_SIDFC, regVal);
     }
@@ -647,7 +642,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if (0U != msgRAMConfig->xidFilterListSize)
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_XIDFC_FLESA, (msgRAMConfig->xidFilterStartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_XIDFC_FLESA, (msgRAMConfig->xidFilterStartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_XIDFC_LSE, msgRAMConfig->xidFilterListSize);
         MCAN_writeReg(MCAN_XIDFC, regVal);
     }
@@ -656,7 +651,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if (0U != msgRAMConfig->rxFIFO0Size)
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_RXF0C_F0SA, (msgRAMConfig->rxFIFO0StartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_RXF0C_F0SA, (msgRAMConfig->rxFIFO0StartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_RXF0C_F0S, msgRAMConfig->rxFIFO0Size);
         MCAN_SET_FIELD(regVal, MCAN_RXF0C_F0WM, msgRAMConfig->rxFIFO0Watermark);
         MCAN_SET_FIELD(regVal, MCAN_RXF0C_F0OM, msgRAMConfig->rxFIFO0OpMode);
@@ -670,7 +665,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if (0U != msgRAMConfig->rxFIFO1Size)
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_RXF1C_F1SA, (msgRAMConfig->rxFIFO1StartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_RXF1C_F1SA, (msgRAMConfig->rxFIFO1StartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_RXF1C_F1S, msgRAMConfig->rxFIFO1Size);
         MCAN_SET_FIELD(regVal, MCAN_RXF1C_F1WM, msgRAMConfig->rxFIFO1Watermark);
         MCAN_SET_FIELD(regVal, MCAN_RXF1C_F1OM, msgRAMConfig->rxFIFO1OpMode);
@@ -681,7 +676,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     }
 
     /* Configure Rx Buffer Start Address */
-    MCAN_MODIFY_FIELD(MCAN_RXBC, MCAN_RXBC_RBSA, (msgRAMConfig->rxBufStartAddr >> MCAN_START_ADDR_SHIFT));
+    MCAN_MODIFY_FIELD(MCAN_RXBC, MCAN_RXBC_RBSA, (msgRAMConfig->rxBufStartAddr >> 2U));
     /* Configure Rx Buffer elements size */
     MCAN_SET_FIELD(regValRXESC, MCAN_RXESC_RBDS, msgRAMConfig->rxBufElemSize);
     MCAN_writeReg(MCAN_RXESC, regValRXESC);
@@ -690,7 +685,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if (0U != msgRAMConfig->txEventFIFOSize)
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_TXEFC_EFSA, (msgRAMConfig->txEventFIFOStartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_TXEFC_EFSA, (msgRAMConfig->txEventFIFOStartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_TXEFC_EFS, msgRAMConfig->txEventFIFOSize);
         MCAN_SET_FIELD(regVal, MCAN_TXEFC_EFWM, msgRAMConfig->txEventFIFOWatermark);
         MCAN_writeReg(MCAN_TXEFC, regVal);
@@ -700,7 +695,7 @@ void MCAN_configMsgRAM(const MCAN_MsgRAMConfig *msgRAMConfig)
     if ((0U != msgRAMConfig->txFIFOQSize) || (0U != msgRAMConfig->txBufNum))
     {
         regVal = 0U;
-        MCAN_SET_FIELD(regVal, MCAN_TXBC_TBSA, (msgRAMConfig->txBufStartAddr >> MCAN_START_ADDR_SHIFT));
+        MCAN_SET_FIELD(regVal, MCAN_TXBC_TBSA, (msgRAMConfig->txBufStartAddr >> 2U));
         MCAN_SET_FIELD(regVal, MCAN_TXBC_NDTB, msgRAMConfig->txBufNum);
         MCAN_SET_FIELD(regVal, MCAN_TXBC_TFQS, msgRAMConfig->txFIFOQSize);
         MCAN_SET_FIELD(regVal, MCAN_TXBC_TFQM, msgRAMConfig->txFIFOQMode);
@@ -725,7 +720,7 @@ static uint32_t MCAN_getTxBufAddr(uint32_t bufIdx)
 
     startAddr = MCAN_READ_FIELD(MCAN_TXBC, MCAN_TXBC_TBSA);
     /* Shift address field to correct position */
-    startAddr = (startAddr << MCAN_START_ADDR_SHIFT);
+    startAddr = (startAddr << 2U);
 
     elemSizeIdx = MCAN_READ_FIELD(MCAN_TXESC, MCAN_TXESC_TBDS);
     /* Get element size words and convert to bytes */
@@ -798,7 +793,7 @@ void MCAN_clearNewDataStatus(const MCAN_RxNewDataStatus *newDataStatus)
 /*
  *  ======== MCAN_readRxMsgNoCpy ========
  */
-void MCAN_readRxMsgNoCpy(MCAN_MemType memType, uint32_t num, MCAN_RxBufElementNoCpy *elem)
+void MCAN_readRxMsgNoCpy(uint32_t memType, uint32_t num, MCAN_RxBufElementNoCpy *elem)
 {
     uint32_t elemAddr;
     uint32_t elemSize;
@@ -814,7 +809,8 @@ void MCAN_readRxMsgNoCpy(MCAN_MemType memType, uint32_t num, MCAN_RxBufElementNo
         idx         = num;
         enableRead  = 1U;
     }
-    else /* (MCAN_MEM_TYPE_FIFO == memType) */
+
+    if (MCAN_MEM_TYPE_FIFO == memType)
     {
         switch (num)
         {
@@ -838,10 +834,10 @@ void MCAN_readRxMsgNoCpy(MCAN_MemType memType, uint32_t num, MCAN_RxBufElementNo
         }
     }
 
-    if (0U != enableRead)
+    if (1U == enableRead)
     {
         /* Shift address field to correct position */
-        startAddr = (startAddr << MCAN_START_ADDR_SHIFT);
+        startAddr = (startAddr << 2U);
         elemSize  = MCAN_elementSizeWords[elemSizeIdx] << 2U; /* convert to bytes */
         elemAddr  = startAddr + (elemSize * idx);
         elemAddr += MCAN_getMRAMOffset();
@@ -852,7 +848,7 @@ void MCAN_readRxMsgNoCpy(MCAN_MemType memType, uint32_t num, MCAN_RxBufElementNo
 /*
  *  ======== MCAN_readRxMsg ========
  */
-void MCAN_readRxMsg(MCAN_MemType memType, uint32_t num, MCAN_RxBufElement *elem)
+void MCAN_readRxMsg(uint32_t memType, uint32_t num, MCAN_RxBufElement *elem)
 {
     uint32_t elemAddr;
     uint32_t elemSize;
@@ -892,10 +888,10 @@ void MCAN_readRxMsg(MCAN_MemType memType, uint32_t num, MCAN_RxBufElement *elem)
         }
     }
 
-    if (0U != enableRead)
+    if (1U == enableRead)
     {
         /* Shift address field to correct position */
-        startAddr = (uint32_t)(startAddr << MCAN_START_ADDR_SHIFT);
+        startAddr = (uint32_t)(startAddr << 2U);
         elemSize  = MCAN_elementSizeWords[elemSizeIdx] << 2U; /* convert to bytes */
         elemAddr  = startAddr + (elemSize * idx);
         elemAddr += MCAN_getMRAMOffset();
@@ -919,7 +915,7 @@ void MCAN_readTxEventFIFO(MCAN_TxEventFIFOElement *txEventElem)
     idx       = MCAN_READ_FIELD(MCAN_TXEFS, MCAN_TXEFS_EFGI);
 
     /* Shift address field to correct position */
-    startAddr = (startAddr << MCAN_START_ADDR_SHIFT);
+    startAddr = (startAddr << 2U);
     elemSize *= 4U;
     elemAddr = startAddr + (elemSize * idx);
     elemAddr += MCAN_getMRAMOffset();
@@ -951,7 +947,7 @@ void MCAN_addStdMsgIDFilter(uint32_t filtNum, const MCAN_StdMsgIDFilterElement *
 
     startAddr = MCAN_READ_FIELD(MCAN_SIDFC, MCAN_SIDFC_FLSSA);
     /* Shift address field to correct position */
-    startAddr = (startAddr << MCAN_START_ADDR_SHIFT);
+    startAddr = (startAddr << 2U);
     elemAddr  = startAddr + (filtNum * MCAN_STD_ID_FILTER_ELEM_SIZE);
     elemAddr += MCAN_getMRAMOffset();
 
@@ -974,7 +970,7 @@ void MCAN_addExtMsgIDFilter(uint32_t filtNum, const MCAN_ExtMsgIDFilterElement *
 
     startAddr = MCAN_READ_FIELD(MCAN_XIDFC, MCAN_XIDFC_FLESA);
     /* Shift address field to correct position */
-    startAddr = (startAddr << MCAN_START_ADDR_SHIFT);
+    startAddr = (startAddr << 2U);
     elemAddr  = startAddr + (filtNum * MCAN_EXT_ID_FILTER_ELEM_SIZE);
     elemAddr += MCAN_getMRAMOffset();
 
@@ -993,7 +989,7 @@ void MCAN_addExtMsgIDFilter(uint32_t filtNum, const MCAN_ExtMsgIDFilterElement *
 /*
  *  ======== MCAN_enableLoopbackMode ========
  */
-void MCAN_enableLoopbackMode(MCAN_LpbkMode lpbkMode)
+void MCAN_enableLoopbackMode(uint32_t lpbkMode)
 {
     uint32_t regVal;
 
@@ -1070,102 +1066,91 @@ void MCAN_getProtocolStatus(MCAN_ProtocolStatus *protStatus)
 }
 
 /*
- *  ======== MCAN_enableInt ========
+ *  ======== MCAN_setIntrEnable ========
  */
-void MCAN_enableInt(uint32_t intMask)
+void MCAN_setIntrEnable(uint32_t intrMask, uint32_t enable)
 {
     uint32_t regVal = MCAN_readReg(MCAN_IE);
 
-    regVal |= intMask;
+    if (TRUE == enable)
+    {
+        regVal |= intrMask;
+    }
+    else
+    {
+        regVal &= ~intrMask;
+    }
 
     MCAN_writeReg(MCAN_IE, regVal);
 }
 
 /*
- *  ======== MCAN_disableInt ========
+ *  ======== MCAN_setIntrLineSel ========
  */
-void MCAN_disableInt(uint32_t intMask)
-{
-    uint32_t regVal = MCAN_readReg(MCAN_IE);
-
-    regVal &= (uint32_t)~intMask;
-
-    MCAN_writeReg(MCAN_IE, regVal);
-}
-
-/*
- *  ======== MCAN_setIntLineSel ========
- */
-void MCAN_setIntLineSel(uint32_t intMask, MCAN_IntLineNum lineNum)
+void MCAN_setIntrLineSel(uint32_t intrMask, uint32_t lineNum)
 {
     uint32_t regVal;
 
     regVal = MCAN_readReg(MCAN_ILS);
 
-    if (MCAN_INT_LINE_NUM_0 == lineNum)
+    if (MCAN_INTR_LINE_NUM_0 == lineNum)
     {
         /* 0 = Interrupt assigned to interrupt line 0 */
-        regVal &= (uint32_t)~intMask;
+        regVal &= ~intrMask;
     }
     else
     {
         /* 1 = Interrupt assigned to interrupt line 0 */
-        regVal |= intMask;
+        regVal |= intrMask;
     }
 
     MCAN_writeReg(MCAN_ILS, regVal);
 }
 
 /*
- *  ======== MCAN_enableIntLine ========
+ *  ======== MCAN_setIntrLineEnable ========
  */
-void MCAN_enableIntLine(MCAN_IntLineNum lineNum)
+void MCAN_setIntrLineEnable(uint32_t lineNum, uint32_t enable)
 {
     uint32_t mask   = ((uint32_t)1U << lineNum);
     uint32_t regVal = MCAN_readReg(MCAN_ILE);
 
-    regVal |= mask;
+    if (TRUE == enable)
+    {
+        regVal |= mask;
+    }
+    else
+    {
+        regVal &= ~mask;
+    }
 
     MCAN_writeReg(MCAN_ILE, regVal);
 }
 
 /*
- *  ======== MCAN_disableIntLine ========
+ *  ======== MCAN_getIntrStatus ========
  */
-void MCAN_disableIntLine(MCAN_IntLineNum lineNum)
-{
-    uint32_t mask   = ((uint32_t)1U << lineNum);
-    uint32_t regVal = MCAN_readReg(MCAN_ILE);
-
-    regVal &= (uint32_t)~mask;
-
-    MCAN_writeReg(MCAN_ILE, regVal);
-}
-
-/*
- *  ======== MCAN_getIntStatus ========
- */
-uint32_t MCAN_getIntStatus(void)
+uint32_t MCAN_getIntrStatus(void)
 {
     return (MCAN_readReg(MCAN_IR));
 }
 
 /*
- *  ======== MCAN_clearIntStatus ========
+ *  ======== MCAN_clearIntrStatus ========
  */
-void MCAN_clearIntStatus(uint32_t intMask)
+void MCAN_clearIntrStatus(uint32_t intrMask)
 {
-    MCAN_writeReg(MCAN_IR, intMask);
+    MCAN_writeReg(MCAN_IR, intrMask);
 }
 
 /*
  *  ======== MCAN_getRxFIFOStatus ========
  */
-void MCAN_getRxFIFOStatus(MCAN_RxFIFONum fifoNum, MCAN_RxFIFOStatus *fifoStatus)
+void MCAN_getRxFIFOStatus(uint32_t fifoNum, MCAN_RxFIFOStatus *fifoStatus)
 {
     uint32_t regVal;
 
-    if (MCAN_RX_FIFO_NUM_0 == fifoNum)
+    if (fifoNum == MCAN_RX_FIFO_NUM_0)
     {
         regVal = MCAN_readReg(MCAN_RXF0S);
     }
@@ -1187,7 +1172,7 @@ void MCAN_getRxFIFOStatus(MCAN_RxFIFONum fifoNum, MCAN_RxFIFOStatus *fifoStatus)
 /*
  *  ======== MCAN_setRxFIFOAck ========
  */
-int_fast16_t MCAN_setRxFIFOAck(MCAN_RxFIFONum fifoNum, uint32_t idx)
+int_fast16_t MCAN_setRxFIFOAck(uint32_t fifoNum, uint32_t idx)
 {
     int_fast16_t status = MCAN_STATUS_ERROR;
     uint32_t numElements;
@@ -1253,25 +1238,22 @@ uint32_t MCAN_getTxBufCancellationStatus(void)
 }
 
 /*
- *  ======== MCAN_enableTxBufTransInt ========
+ *  ======== MCAN_setTxBufTransIntrEnable ========
  */
-void MCAN_enableTxBufTransInt(uint32_t bufMask)
+void MCAN_setTxBufTransIntrEnable(uint32_t bufMask, uint32_t enable)
 {
-    uint32_t regVal = MCAN_readReg(MCAN_TXBTIE);
+    uint32_t regVal;
 
-    regVal |= bufMask;
+    regVal = MCAN_readReg(MCAN_TXBTIE);
 
-    MCAN_writeReg(MCAN_TXBTIE, regVal);
-}
-
-/*
- *  ======== MCAN_disableTxBufTransInt ========
- */
-void MCAN_disableTxBufTransInt(uint32_t bufMask)
-{
-    uint32_t regVal = MCAN_readReg(MCAN_TXBTIE);
-
-    regVal &= (uint32_t)~bufMask;
+    if (TRUE == enable)
+    {
+        regVal |= bufMask;
+    }
+    else
+    {
+        regVal &= ~bufMask;
+    }
 
     MCAN_writeReg(MCAN_TXBTIE, regVal);
 }

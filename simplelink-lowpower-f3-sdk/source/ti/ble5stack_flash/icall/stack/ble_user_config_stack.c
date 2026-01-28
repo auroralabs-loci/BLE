@@ -54,10 +54,8 @@
 #include "osal.h"
 #include "ll_user_config.h"
 #include "ble_user_config.h"
+#ifndef CC23X0
 #include "ti_radio_config.h"
-
-#ifdef SYSCFG
-#include "ti_ble_config.h"
 #endif
 
 #if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( CENTRAL_CFG | PERIPHERAL_CFG ) )
@@ -150,8 +148,13 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
 #ifndef CC23X0
     llUserConfig.maxNumCteBufs = stackConfig->maxNumCteBuffers;
 
-    // Point to the RF_mode Object
-    llUserConfig.rfMode = &RF_modeBle;
+#ifndef CC33xx
+    // Copy the RF_mode Object
+    memcpy(&rfMode, &RF_modeBle, sizeof(RF_Mode));
+#else
+    // Copy the RF_mode Object without RF patches
+    osal_memset(&rfMode, 0, sizeof(RF_Mode));
+#endif // !CC33xx
 #endif // !CC23X0
 
     // RF Front End Mode and Bias (based on package)
@@ -297,19 +300,6 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     // Extended stack settings
     llUserConfig.extStackSettings = stackConfig->extStackSettings;
 
-
-#ifdef USE_RCL
-    llUserConfig.lrfTxPowerTablePtr = &LRF_txPowerTable;
-    llUserConfig.lrfConfigPtr = &LRF_config;
-    llUserConfig.defaultTxPowerDbm = defaultTxPowerDbm;
-    llUserConfig.defaultTxPowerFraction = 0;
-    llUserConfig.rclPhyFeature1MBPS = RCL_PHY_FEATURE_SUB_PHY_1_MBPS;
-    llUserConfig.rclPhyFeature2MBPS = RCL_PHY_FEATURE_SUB_PHY_2_MBPS;
-    llUserConfig.rclPhyFeatureCoded = RCL_PHY_FEATURE_SUB_PHY_CODED;
-    llUserConfig.rclPhyFeatureCodedS8 = RCL_PHY_FEATURE_CODED_TX_RATE_S8;
-    llUserConfig.rclPhyFeatureCodedS2 = RCL_PHY_FEATURE_CODED_TX_RATE_S2;
-#endif
-
 #ifndef CC33xx
     // save off the application's assert handler
     halAssertInit( **userCfg->appServiceInfo->assertCback, HAL_ASSERT_LEGACY_MODE_ENABLED );
@@ -364,8 +354,8 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
     llUserConfig.numTxEntries  = userCfg->maxNumPDUs;
     llUserConfig.maxPduSize    = userCfg->maxPduSize;
 
-    // Point to the RF_mode Object
-    llUserConfig.rfMode = &RF_modeBle;
+    // Copy the RF_mode Object
+    memcpy(&rfMode, &RF_modeBle, sizeof(RF_Mode));
 
     // RF Front End Mode and Bias (based on package)
     llUserConfig.rfFeModeBias = userCfg->rfFeModeBias;
@@ -442,18 +432,6 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
 
     // BLE Stack Type
     llUserConfig.bleStackType = userCfg->bleStackType;
-
-#ifdef USE_RCL
-    llUserConfig.lrfTxPowerTablePtr = &LRF_txPowerTable;
-    llUserConfig.lrfConfigPtr = &LRF_config;
-    llUserConfig.defaultTxPowerDbm = defaultTxPowerDbm;
-    llUserConfig.defaultTxPowerFraction = 0;
-    llUserConfig.rclPhyFeature1MBPS = RCL_PHY_FEATURE_SUB_PHY_1_MBPS;
-    llUserConfig.rclPhyFeature2MBPS = RCL_PHY_FEATURE_SUB_PHY_2_MBPS;
-    llUserConfig.rclPhyFeatureCoded = RCL_PHY_FEATURE_SUB_PHY_CODED;
-    llUserConfig.rclPhyFeatureCodedS8 = RCL_PHY_FEATURE_CODED_TX_RATE_S8;
-    llUserConfig.rclPhyFeatureCodedS2 = RCL_PHY_FEATURE_CODED_TX_RATE_S2;
-#endif
 
 #ifndef CC33xx
     // save off the application's assert handler

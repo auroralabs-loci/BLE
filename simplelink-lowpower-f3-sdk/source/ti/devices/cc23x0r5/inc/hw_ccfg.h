@@ -42,7 +42,7 @@
  *  This structure should be allocated at the base of CCFG section defined in
  *  the linker file.
  */
-typedef struct {
+typedef const struct {
 
     // Bootloader/application configuration
     struct {    // [0]: length 16B
@@ -125,8 +125,12 @@ typedef struct {
         struct {
             // Sticky-0 bits written to VIMS.WEPRA (sectors 0-31, 1/bit)
             uint32_t mainSectors0_31;
-            // Sticky-0 bits written to VIMS.WEPRB(0) (sectors 32-255, 8/bit)
-            uint32_t mainSectors32_255;
+            union {
+                // Sticky-0 bits written to VIMS.WEPRB(0) (sectors 32-255, 8/bit)
+                uint32_t mainSectors32_255;
+                // Dummy symbol to allow code to remain the same across devices
+                uint32_t mainSectors256_511;
+            };
             // Sticky-0 bit written to VIMS.WEPRAUX
             union {
                 uint32_t auxSectors;
@@ -142,8 +146,12 @@ typedef struct {
         struct {
             // Set bits (sectors 0-31, 1/bit) define what a chip erase command can optionally retain
             uint32_t mainSectors0_31;
-            // Set bits (sectors 32-255, 8/bit) define what a chip erase command can optionally retain
-            uint32_t mainSectors32_255;
+            union {
+                // Set bits (sectors 32-255, 8/bit) define what a chip erase command can optionally retain
+                uint32_t mainSectors32_255;
+                // Dummy field to allow code to remain same across devices
+                uint32_t mainSectors256_511;
+            };
         } chipEraseRetain;
         // Reserved for future flash increases
         uint32_t res0[2];
@@ -177,14 +185,13 @@ typedef struct {
     // User record size is fixed at 128 B. Last word assumed to be CRC over first 124 B (optional)
     #define CCFG_USER_RECORD_SIZE  128
     union {    // [End-176]: length 128B
+        // Generic 32b record layout
+        uint32_t val32[(CCFG_USER_RECORD_SIZE/4)];
+        // Generic 8b record layout
+        uint8_t  val8[CCFG_USER_RECORD_SIZE];
+        // CRC field in last word
         struct {
-            union {
-                // Generic 32b record layout
-                uint32_t val32[(CCFG_USER_RECORD_SIZE/4)-1];
-                // Generic 8b record layout
-                uint8_t  val8[CCFG_USER_RECORD_SIZE-4];
-            };
-            // CRC field across first 124B of userRecord (supported by SACI verifyCcfg command)
+            uint32_t res0[CCFG_USER_RECORD_SIZE/4-1];
             uint32_t crc32;
         };
     } userRecord;

@@ -32,7 +32,7 @@
  */
 
 /*
- *  ======== CANCC23X0.syscfg.js ========
+ *  ======== CANCC23XX.syscfg.js ========
  */
 
 "use strict";
