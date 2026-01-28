@@ -58,10 +58,9 @@ extern "C"
  */
 
 #include "hal_types.h"
-#include <ti/devices/DeviceFamily.h>
-#include DeviceFamily_constructPath(inc/hw_types.h)
+#include <inc/hw_types.h>
 #ifndef CC23X0
-#include DeviceFamily_constructPath(driverlib/trng.h)
+#include <driverlib/trng.h>
 #endif
 /*******************************************************************************
  * MACROS

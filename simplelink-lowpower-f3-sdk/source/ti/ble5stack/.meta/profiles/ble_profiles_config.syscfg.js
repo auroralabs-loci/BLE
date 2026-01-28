@@ -52,22 +52,21 @@ const config =
     description: "Configure Profile Settings",
     config:[
         {
-            name: "hideBasicBLEGroup",
+            name: "hidebasicbleGroup",
             default: true,
             hidden: true
         },
         {
-            name: "deviceInfo",
+            name: "DeviceInfo",
             displayName: "Device Info",
-            legacyNames: ["DeviceInfo"],
-            longDescription: Docs.deviceInfoLongDescription,
+            longDescription: Docs.DeviceInfo,
             default: true,
             hidden: true
         },
         {
             name: "profiles",
             displayName: "Profile Selection",
-            longDescription: Docs.profileSelectionLongDescription,
+            longDescription: Docs.ProfileSelection,
             default: [],
             minSelections: 0,
             options: Common.profiles_list,
@@ -92,9 +91,9 @@ const config =
  */
 function onChangeProfile(inst,ui)
 {
- // UUID: 6152 - Glucose, UUID: 6175 - CGM, UUID: 6153 - HT
+ // UUID: 6152 - Glucose, UUID: 6175 - CGM
  // if one of this profiles was added, change PDU values to those number
- if(inst.profiles.includes("6152") || inst.profiles.includes("6175") || inst.profiles.includes("6153"))
+ if(inst.profiles.includes("6152") || inst.profiles.includes("6175"))
  {
     inst.maxPDUNum = 100;
     inst.deviceName = "Profiles";

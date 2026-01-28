@@ -5,10 +5,7 @@
 // This file is generated
 //
 // Tool name           SmartRF Studio 8
-// Tool version        0.6.0.316 INTERNAL
-// Created             2023-12-20 13:23:33.767
-// Computer            swtools
-// User                -
+// Tool version        0.6.0.263 INTERNAL
 //
 //
 // WORKSPACE INFORMATION
@@ -17,15 +14,10 @@
 // Device              CC2340R5
 //     Package         QFN40 5x5 RKP
 //     Revision(s)     B (2.0)
-// SDK                 SimpleLink LPF3 SDK 7.40.00.57
+// SDK                 SimpleLink CC23x0 SDK 7.20.00.00
 // Board               LP-EM-CC2340R5
 // PHY                 ADC Noise
 // PHY abbreviation    adc_noise
-//
-//
-// VALIDATION WARNINGS
-//
-// No warnings
 
 #include "rcl_settings_adc_noise.h"
 #include DeviceFamily_constructPath(rf_patches/lrf_rfe_binary_ble5.h)
@@ -54,7 +46,7 @@ static const uint32_t LRF_commonRegConfig[] =
     0x00000200,                          //         LRFDRFE.DCO                         LRFDRFE.ATSTREFH
     0x00000008,                          //         LRFDRFE.DIVLDO                      LRFDRFE.DIV
     0x00000000,                          //         LRFDRFE.DCOLDO0                     LRFDRFE.TDCLDO
-    0x07060000,                          //         LRFDRFE.PRE0                        LRFDRFE.DCOLDO1
+    0x0F0E0000,                          //         LRFDRFE.PRE0                        LRFDRFE.DCOLDO1
     0x06050000,                          //         LRFDRFE.PRE2                        LRFDRFE.PRE1
     0x40080603,                          //         LRFDRFE.CAL0                        LRFDRFE.PRE3
     0x00007F00,                          //         -                                   LRFDRFE.CAL1
@@ -64,9 +56,9 @@ static const uint32_t LRF_commonRegConfig[] =
     0x68046005,                          //     RAM 32-bit region (start address = 0x6804, count = 6)
     0x03000012,                          //         RFE_COMMON_RAM.TDCCAL0              RFE_COMMON_RAM.SYNTHCTL
     0x00100000,                          //         RFE_COMMON_RAM.TDCCAL2              RFE_COMMON_RAM.TDCCAL1
-    0x569B0400,                          //         RFE_COMMON_RAM.K1LSB                RFE_COMMON_RAM.TDCPLL
-    0x012D010A,                          //         RFE_COMMON_RAM.K2BL                 RFE_COMMON_RAM.K1MSB
-    0x132C0034,                          //         RFE_COMMON_RAM.K3BL                 RFE_COMMON_RAM.K2AL
+    0x569B0000,                          //         RFE_COMMON_RAM.K1LSB                RFE_COMMON_RAM.TDCPLL
+    0x02BE010A,                          //         RFE_COMMON_RAM.K2BL                 RFE_COMMON_RAM.K1MSB
+    0x132C0074,                          //         RFE_COMMON_RAM.K3BL                 RFE_COMMON_RAM.K2AL
     0x916F07AB,                          //         RFE_COMMON_RAM.K5                   RFE_COMMON_RAM.K3AL
     0x68206005,                          //     RAM 32-bit region (start address = 0x6820, count = 6)
     0x00000000,                          //         RFE_COMMON_RAM.RTRIMMIN             RFE_COMMON_RAM.RTRIMOFF

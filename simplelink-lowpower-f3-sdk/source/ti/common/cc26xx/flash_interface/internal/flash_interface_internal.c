@@ -52,11 +52,7 @@
 
 #include <ti/devices/DeviceFamily.h>
 #include DeviceFamily_constructPath(driverlib/flash.h)
-#ifdef DeviceFamily_CC23X0R2
-  #include DeviceFamily_constructPath(inc/hw_vims.h)
-#else
-  #include DeviceFamily_constructPath(driverlib/vims.h)
-#endif
+#include DeviceFamily_constructPath(driverlib/vims.h)
 #include "ti/common/cc26xx/flash_interface/flash_interface.h"
 
 

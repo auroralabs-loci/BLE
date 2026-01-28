@@ -314,9 +314,8 @@ uint8 *publicKeyY  //!< Local Public Key Y-Coordinate when ECC keys were request
 extern void SM_RegisterTask( uint8 taskID );
 
 /**
- * @brief  Get ECC private and public keys. Keys are returned through
- *         a SM_ECC_KEYS_EVENT event passed in the task the Security Manager
- *         has been registered into using SM_RegisterTask().
+ * @brief  Get ECC private and public keys.  Keys are returned through the
+ *         callback registered in SM_RegisterCb.
  *
  * @return @ref SUCCESS if processing
  * @return @ref FAILURE if SM is pairing
@@ -325,9 +324,9 @@ extern void SM_RegisterTask( uint8 taskID );
 extern bStatus_t SM_GetEccKeys( void );
 
 /**
- * @brief   Request a Diffie-Hellman key from the ECC engine. Key is returned through
- *          a SM_DH_KEY_EVENT event passed in the task the Security Manager
- *          has been registered into using SM_RegisterTask().
+ * @brief   Request a Diffie-Hellman key from the ECC engine. Key is returned
+ *          through the callback registered in SM_RegisterCb, in the first
+ *          parameter.
  *
  * @param   secretKey - the local private key
  * @param   publicKeyX - the remote public key, X-Coordinate.

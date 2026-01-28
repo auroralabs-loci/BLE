@@ -106,8 +106,7 @@ const config = {
                 },
                 {
                     displayName: "Guard Time",
-                    name: Common.getExtendedStackSettingsGuardTimeName(),
-                    legacyNames: Common.isFlashOnlyDevice() ? ["MASTER_GUARD_TIME_ENABLE"]: [""]
+                    name: Common.getExtendedStackSettingsGuardTimeName()
                 }
             ]
         },

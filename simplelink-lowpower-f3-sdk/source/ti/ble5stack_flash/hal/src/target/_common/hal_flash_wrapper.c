@@ -54,8 +54,7 @@
 #ifndef CC23X0
 #include <driverlib/flash.h>
 #endif
-#include <ti/devices/DeviceFamily.h>
-#include DeviceFamily_constructPath(inc/hw_memmap.h)
+#include <inc/hw_memmap.h>
 
 uint8* HalFlashGetAddress( uint8 pg, uint16 offset );
 /**************************************************************************************************

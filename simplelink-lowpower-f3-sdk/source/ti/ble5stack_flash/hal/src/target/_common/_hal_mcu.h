@@ -62,15 +62,12 @@
 #include <inc/hw_memmap.h>
 #include <inc/hw_ints.h>
 #include <inc/hw_gpio.h>
-
-#include <ti/devices/DeviceFamily.h>
-#include DeviceFamily_constructPath(driverlib/systick.h)
-#include DeviceFamily_constructPath(driverlib/interrupt.h)
-
+#include <driverlib/systick.h>
+#include <driverlib/interrupt.h>
 #ifndef CC33xx
-#include DeviceFamily_constructPath(driverlib/uart.h)
+#include <driverlib/uart.h>
 #endif //CC33xx
-#include DeviceFamily_constructPath(driverlib/flash.h)
+#include <driverlib/flash.h>
 
 /* ------------------------------------------------------------------------------------------------
  *                                        Target Defines

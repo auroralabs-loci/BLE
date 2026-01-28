@@ -4,30 +4,26 @@ include $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/imports.mak
 
 CC = "$(TICLANG_ARMCOMPILER)/bin/tiarmclang"
 LNK = "$(TICLANG_ARMCOMPILER)/bin/tiarmclang"
-HEX = "$(TICLANG_ARMCOMPILER)/bin/tiarmobjcopy"
 
 SYSCFG_CMD_STUB = $(SYSCONFIG_TOOL) --compiler ticlang --product $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/.metadata/product.json
 SYSCFG_FILES := $(shell $(SYSCFG_CMD_STUB) --listGeneratedFiles --listReferencedFiles --output . ../../tirtos7/project_zero.syscfg)
 
 SYSCFG_C_FILES = $(filter %.c,$(SYSCFG_FILES))
 SYSCFG_H_FILES = $(filter %.h,$(SYSCFG_FILES))
-SYSCFG_OPT_FILES = $(filter %.opt,$(SYSCFG_FILES))
 
-OBJECTS = Application_project_zero.obj Startup_osal_icall_ble.obj common_Util_util.obj Application_rcosc_calibration.obj Drivers_NV_crc.obj Drivers_NV_nvocmp.obj iCall_icall.obj iCall_icall_cc2650.obj iCall_icall_user_config.obj iCallBLE_ble_user_config.obj iCallBLE_ble_user_config_stack.obj iCallBLE_icall_api_lite.obj Startup_rom_init.obj Profiles_devinfoservice.obj Profiles_button_service.obj Profiles_data_service.obj Profiles_led_service.obj OAD_crc32.obj OAD_oad.obj OAD_oad_image_header_app.obj OAD_flash_interface_ext_rtos_NVS.obj Startup_UartLog.obj Startup_main.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
+OBJECTS = Application_project_zero.obj Startup_osal_icall_ble.obj Application_util.obj Application_rcosc_calibration.obj Drivers_NV_crc.obj Drivers_NV_nvocmp.obj iCall_icall.obj iCall_icall_cc2650.obj iCall_icall_user_config.obj iCallBLE_ble_user_config.obj iCallBLE_ble_user_config_stack.obj iCallBLE_icall_api_lite.obj Startup_rom_init.obj Profiles_devinfoservice.obj Profiles_button_service.obj Profiles_data_service.obj Profiles_led_service.obj OAD_crc32.obj OAD_oad.obj OAD_oad_image_header_app.obj OAD_flash_interface_ext_rtos_NVS.obj Startup_UartLog.obj Startup_main.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
 NAME = project_zero
 
-CFLAGS += -I../.. \
+CFLAGS = -I../.. \
     -I. \
-    $(addprefix @,$(SYSCFG_OPT_FILES)) \
-    -I../../Application \
+    -I${PROJECT_LOC}/Application \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/drivers/nvs/" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/common/cc26xx/oad/" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/profiles/oad/cc26xx" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti" \
-    -Duartlog_FILE="\"${InputFileName}\"" \
+    -Duartlog_FILE=&quot;\&quot;${InputFileName}\&quot;&quot; \
     -DSECURITY \
-    -DOAD_IMG_E=1 \
     -Oz \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/controller/cc26xx/inc" \
@@ -49,14 +45,15 @@ CFLAGS += -I../.. \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/common/nv" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/common/cc26xx" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/icall/src" \
-    "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/bleapp/profiles/health_thermometer" \
-    "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/bleapp/services/health_thermometer" \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/rcosc" \
+    @${PROJECT_LOC}/${ConfigName}/syscfg/ti_ble_app_config.opt \
+    @${PROJECT_LOC}/${ConfigName}/syscfg/ti_build_config.opt \
     "@$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/config/build_components.opt" \
     "@$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/config/factory_config.opt" \
     -mcpu=cortex-m4  \
     -std=gnu9x \
     -g \
+    -DDeviceFamily_CC26X1 \
     -DFLASH_ONLY_BUILD \
     -DNVOCMP_NWSAMEITEM=1 \
     "-I$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/devices/cc13x1_cc26x1" \
@@ -71,33 +68,30 @@ CFLAGS += -I../.. \
     -mfloat-abi=soft \
     -mfpu=none
 
-LFLAGS += -Wl,--diag_wrap=off \
-    -Wl,--define=OAD_IMG_E=1 \
-    -Wl,--define=SECURITY \
-    -Wl,--display_error_number \
-    -Wl,-x \
-    -Wl,--diag_suppress=16002-D \
-    -Wl,--diag_suppress=10247-D \
-    -Wl,--diag_suppress=10325-D \
-    -Wl,--diag_suppress=10229-D \
-    -Wl,--diag_suppress=16032-D \
-    -Wl,-c \
+LFLAGS = --diag_wrap=off \
+    --define=OAD_IMG_E=1 \
+    --define=SECURITY \
+    --display_error_number \
+    -x \
+    --diag_suppress=16002-D \
+    --diag_suppress=10247-D \
+    --diag_suppress=10325-D \
+    --diag_suppress=10229-D \
+    --diag_suppress=16032-D \
+    -c \
+    "CCS_LINK_PH$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/examples/rtos/LP_CC2651R3SIPA/ble5stack/project_zero/tirtos7/ticlang/cc13x1_cc26x1_app_tirtos7.cmd" \
     "-L$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source" \
     "-L$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/kernel/tirtos7/packages" \
-    -Wl,--define=FLASH_ONLY_BUILD=2 \
+    --define=FLASH_ONLY_BUILD=2 \
     ti_utils_build_linker.cmd.genlibs \
+    -lti/devices/cc13x1_cc26x1/driverlib/bin/ticlang/driverlib.lib \
     ../../tirtos7/ticlang/cc13x1_cc26x1_app_tirtos7.cmd \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \
     "-L$(TICLANG_ARMCOMPILER)/lib" \
     -llibc.a
-
-all: postbuild
-
-.PHONY: postbuild
-postbuild: $(NAME).hex
-	$(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/tools/common/oad/oad_image_tool --verbose ccs . 7 -hex1 ./$(NAME).hex -k $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/tools/common/oad/private.pem -o ./$(NAME)_oad
+all: $(NAME).out
 
 .INTERMEDIATE: syscfg
 $(SYSCFG_FILES): syscfg
@@ -123,7 +117,7 @@ Startup_osal_icall_ble.obj: ../../Startup/osal_icall_ble.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
 
-common_Util_util.obj: $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/util.c $(SYSCFG_H_FILES)
+Application_util.obj: $(SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR)/source/ti/ble5stack_flash/common/cc26xx/util.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
 
@@ -211,21 +205,9 @@ $(NAME).out: $(OBJECTS)
 	@ echo linking $@
 	@ $(LNK) -Wl,-u,_c_int00 $(OBJECTS)  $(LFLAGS) -o $(NAME).out
 
-$(NAME).hex: $(NAME).out
-	@ echo building $@
-	@ $(HEX) -O ihex $? $@
-
 clean:
 	@ echo Cleaning...
 	@ $(RM) $(OBJECTS) > $(DEVNULL) 2>&1
 	@ $(RM) $(NAME).out > $(DEVNULL) 2>&1
 	@ $(RM) $(NAME).map > $(DEVNULL) 2>&1
-# Possible intermediate files for hex generation
-	@ $(RM) $(NAME).a* > $(DEVNULL) 2>&1
-	@ $(RM) $(NAME).i* > $(DEVNULL) 2>&1
-	@ $(RM) $(NAME).m* > $(DEVNULL) 2>&1
-	@ $(RM) $(NAME).t* > $(DEVNULL) 2>&1
-	@ $(RM) $(NAME).x* > $(DEVNULL) 2>&1
-# End of intermediate files
-	@ $(RM) $(NAME).hex > $(DEVNULL) 2>&1
 	@ $(RM) $(SYSCFG_FILES)> $(DEVNULL) 2>&1
