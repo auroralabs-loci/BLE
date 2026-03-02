@@ -2898,6 +2898,283 @@ void LL_DirectTestEndDoneCback( uint16 numPackets,
 }
 #ifdef RTLS_CTE
 /*******************************************************************************
+ * @fn          LL_SetCteSamplesRawRf
+ *
+ * @brief       Handles the RAW_RF fast path for LL_SetCteSamples.
+ *              Copies samples directly without BT5.1 slot filtering.
+ *              sampleRate/sampleSize/slotDuration are forced to 4/2/1 in this mode.
+ *
+ * input parameters
+ *
+ * @param       sampleCount   - number of raw samples
+ * @param       samplesOffset - starting offset in src buffer
+ * @param       src           - source buffer (32-bit words, I/Q interleaved)
+ * @param       iqSamples     - destination buffer for IQ samples
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      updated samples offset
+ */
+static uint16 LL_SetCteSamplesRawRf( uint16  sampleCount,
+                                     uint16  samplesOffset,
+                                     uint32 *src,
+                                     int8   *iqSamples )
+{
+  int16  sample[2];
+  int16 *pIQ = (int16 *)iqSamples;
+  uint16 sampleNum;
+  uint16 sampleIdx;
+
+  // go over the antenna samples (divide count by 2 to compensate for 16-bit size)
+  for (sampleNum = 0; sampleNum < sampleCount / 2; sampleNum++)
+  {
+    // find sample index in src buffer without skipping
+    sampleIdx = sampleNum + samplesOffset;
+
+    // read 32-bit word containing one I and one Q sample
+    *(uint32 *)sample = src[sampleIdx];
+
+    pIQ[sampleNum * 2]     = sample[1];
+    pIQ[sampleNum * 2 + 1] = sample[0];
+  }
+
+  return (samplesOffset + sampleCount / 2);
+}
+
+/*******************************************************************************
+ * @fn          LL_CalcCteFirstSampleIndices
+ *
+ * @brief       Resolves the first reference-period and antenna-period sample
+ *              indices based on the configured sample rate and slot duration.
+ *
+ * input parameters
+ *
+ * @param       sampleRate       - HCI_CTE_SAMPLE_RATE_1MHZ .. HCI_CTE_SAMPLE_RATE_4MHZ
+ * @param       sampleSlot       - LL_CTE_SAMPLE_SLOT_1US or LL_CTE_SAMPLE_SLOT_2US
+ * @param       pFirstRefIdx     - output: index of first ref-period sample
+ * @param       pFirstIdx        - output: index of first antenna-period sample
+ *
+ * output parameters
+ *
+ * @param       pFirstRefIdx, pFirstIdx filled in.
+ *
+ * @return      None.
+ */
+static void LL_CalcCteFirstSampleIndices( uint8  sampleRate,
+                                          uint8  sampleSlot,
+                                          uint8 *pFirstRefIdx,
+                                          uint8 *pFirstIdx )
+{
+  if (sampleRate == HCI_CTE_SAMPLE_RATE_4MHZ)
+  {
+    *pFirstRefIdx = HCI_CTE_FIRST_SAMPLE_IDX_REF_PERIOD_4MHZ;
+    *pFirstIdx    = (sampleSlot == LL_CTE_SAMPLE_SLOT_1US) ?
+                     HCI_CTE_FIRST_SAMPLE_IDX_SLOT_1US_4MHZ :
+                     HCI_CTE_FIRST_SAMPLE_IDX_SLOT_2US_4MHZ;
+  }
+  else
+  {
+    *pFirstRefIdx = HCI_CTE_FIRST_SAMPLE_IDX_REF_PERIOD;
+    *pFirstIdx    = (sampleSlot == LL_CTE_SAMPLE_SLOT_1US) ?
+                     HCI_CTE_FIRST_SAMPLE_IDX_SLOT_1US :
+                     HCI_CTE_FIRST_SAMPLE_IDX_SLOT_2US;
+  }
+}
+
+/*******************************************************************************
+ * @fn          LL_CalcCteSampleIdx
+ *
+ * @brief       Computes the index into the src buffer for a given logical
+ *              antenna sample, taking into account the reference period layout
+ *              and the configured slot jump sizes.
+ *
+ * input parameters
+ *
+ * @param       sampleNum          - logical sample number (0-based)
+ * @param       samplesOffset      - base offset into the src buffer
+ * @param       sampleSlot         - LL_CTE_SAMPLE_SLOT_1US or LL_CTE_SAMPLE_SLOT_2US
+ * @param       firstSampleIndex   - first antenna-period index (from LL_CalcCteFirstSampleIndices)
+ * @param       firstRefSampleIndex- first ref-period index (from LL_CalcCteFirstSampleIndices)
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      index into src[] for this sample
+ */
+static uint16 LL_CalcCteSampleIdx( uint16 sampleNum,
+                                   uint16 samplesOffset,
+                                   uint8  sampleSlot,
+                                   uint8  firstSampleIndex,
+                                   uint8  firstRefSampleIndex )
+{
+  uint16 absNum = sampleNum + samplesOffset;
+
+  if (absNum < HCI_CTE_SAMPLES_COUNT_REF_PERIOD)
+  {
+    // reference period: evenly spaced by HCI_CTE_SAMPLE_JUMP_REF_PERIOD
+    return (absNum * HCI_CTE_SAMPLE_JUMP_REF_PERIOD) + firstRefSampleIndex;
+  }
+  else if (sampleSlot == LL_CTE_SAMPLE_SLOT_1US)
+  {
+    return ((absNum - HCI_CTE_SAMPLES_COUNT_REF_PERIOD) * HCI_CTE_SAMPLE_JUMP_SLOT_1US)
+           + firstSampleIndex;
+  }
+  else
+  {
+    return ((absNum - HCI_CTE_SAMPLES_COUNT_REF_PERIOD) * HCI_CTE_SAMPLE_JUMP_SLOT_2US)
+           + firstSampleIndex;
+  }
+}
+
+/*******************************************************************************
+ * @fn          LL_UpdateCteMaxVal
+ *
+ * @brief       Computes the absolute values of the I and Q components of a
+ *              raw CTE sample word and updates the running maximum.
+ *              Used during the first pass (8-bit mode) to determine the
+ *              normalization shift factor.
+ *
+ * input parameters
+ *
+ * @param       sample - two-element int16 array: [0]=Q, [1]=I (raw 16-bit values)
+ * @param       maxVal - current running maximum absolute value
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      updated maxVal
+ */
+static uint16 LL_UpdateCteMaxVal( int16 *sample, uint16 maxVal )
+{
+  int32 absValI = sample[1];
+  int32 absValQ = sample[0];
+
+  if (absValI < 0)
+  {
+    absValI = (-1) * absValI;
+  }
+  if (absValQ < 0)
+  {
+    absValQ = (-1) * absValQ;
+  }
+
+  if ((uint16)absValI > maxVal)
+  {
+    maxVal = (uint16)absValI;
+  }
+  if ((uint16)absValQ > maxVal)
+  {
+    maxVal = (uint16)absValQ;
+  }
+
+  return maxVal;
+}
+
+/*******************************************************************************
+ * @fn          LL_ComputeCteShift
+ *
+ * @brief       Derives the right-shift value needed to normalize 16-bit CTE
+ *              samples into the 8-bit output range, based on the maximum
+ *              absolute sample value found during the first pass.
+ *
+ * input parameters
+ *
+ * @param       maxVal - maximum absolute sample value from LL_UpdateCteMaxVal
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      shift amount (0 if maxVal < 0x80, otherwise 1..8)
+ */
+static uint8 LL_ComputeCteShift( uint16 maxVal )
+{
+  uint8 shift = 0;
+
+  if (maxVal >= 0x80)
+  {
+    shift = 8;
+    maxVal >>= 8;
+
+    if (maxVal < 0x08)
+    {
+      shift -= 4;
+    }
+    else
+    {
+      maxVal >>= 4;
+    }
+
+    if (maxVal < 0x02)
+    {
+      shift -= 2;
+    }
+    else
+    {
+      maxVal >>= 2;
+    }
+
+    if (maxVal < 0x01)
+    {
+      shift -= 1;
+    }
+  }
+
+  return shift;
+}
+
+/*******************************************************************************
+ * @fn          LL_WriteCteNormalizedSample
+ *
+ * @brief       Writes one sub-sample (I and Q) to the output IQ buffer.
+ *              For 8-bit sample size the values are right-shifted by `shift`
+ *              to fit into int8 range (BT5.1 spec normalization).
+ *              For 16-bit sample size the raw 16-bit values are written directly.
+ *
+ * input parameters
+ *
+ * @param       sample     - two-element int16 array: [0]=Q, [1]=I
+ * @param       sampleSize - LL_CTE_SAMPLE_SIZE_8BITS or 16-bit VS size
+ * @param       sampleNum  - logical antenna sample number (outer loop index)
+ * @param       sampleRate - sub-samples per antenna slot (inner loop bound)
+ * @param       j          - current sub-sample index within the slot
+ * @param       shift      - normalization shift (from LL_ComputeCteShift)
+ * @param       iqSamples  - destination IQ buffer
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      None.
+ */
+static void LL_WriteCteNormalizedSample( int16 *sample,
+                                         uint8  sampleSize,
+                                         uint16 sampleNum,
+                                         uint8  sampleRate,
+                                         uint8  j,
+                                         uint8  shift,
+                                         int8  *iqSamples )
+{
+  if (sampleSize == LL_CTE_SAMPLE_SIZE_8BITS)
+  {
+    // 8-bit output: normalize by right-shifting, then truncate to int8
+    iqSamples[(sampleNum * sampleRate * 2) + j + 1] = (int8)(sample[0] / (1 << shift));
+    iqSamples[(sampleNum * sampleRate * 2) + j]     = (int8)(sample[1] / (1 << shift));
+  }
+  else
+  {
+    // 16-bit VS output: copy raw values directly
+    int16 *pIQ = (int16 *)iqSamples;
+    pIQ[(sampleNum * sampleRate * 2) + (2 * j) + 1] = sample[0];
+    pIQ[(sampleNum * sampleRate * 2) + (2 * j)]     = sample[1];
+  }
+}
+
+/*******************************************************************************
  * @fn          LL_SetCteSamples
  *
  * @brief       This function is used to truncate and copy CTE samples
@@ -2933,40 +3210,22 @@ uint16 LL_SetCteSamples( uint16  sampleCount,
                         uint32 *src,
                         int8   *iqSamples)
 {
-  int16 sample[2];  //divide the sample for I sample and Q sample
+  int16  sample[2];
   uint16 maxVal = 0;
-  int32  absValQ = 0;
-  int32  absValI = 0;
-  uint16 sampleNum;  // antenna sample number
-  uint16 sampleIdx;  // sample index in the src buffer
+  uint16 sampleNum;
+  uint16 sampleIdx;
   uint8  shift = 0;
   uint8  firstSampleIndex;
   uint8  firstRefSampleIndex;
-  uint8  iterate,j;
+  uint8  iterate, j;
 
   /////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ///// RAW_RF mode - copy samples without filtering, sampleRate/sampleSize/slotDuration are forced to 4/2/1  /////
   /////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  // handle RF_RAW mode
   if (sampleCtrl & CTE_SAMPLING_CONTROL_RF_RAW_NO_FILTERING)
   {
-    int16 *pIQ = (int16 *)iqSamples;
-
-    // go over the antenna samples (divide count by 2 to compensate for 16bit size)
-    for (sampleNum = 0; sampleNum < sampleCount/2; sampleNum++)
-    {
-      // find sample index in src buffer according to the samples offset without skipping
-      sampleIdx = sampleNum + samplesOffset;
-
-      // find in which RAM the sample located and get it in 16 bits
-      *(uint32 *)sample = src[sampleIdx];
-
-      pIQ[sampleNum * 2] = sample[1];
-      pIQ[sampleNum  * 2 + 1] = sample[0];
-    }
-    // return updated samples offset
-    return (samplesOffset + sampleCount/2);
+    return LL_SetCteSamplesRawRf(sampleCount, samplesOffset, src, iqSamples);
   }
 
   ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2978,21 +3237,9 @@ uint16 LL_SetCteSamples( uint16  sampleCount,
   // sample count should be aligned to sample rate and sample size
   sampleCount /= (sampleRate * sampleSize);
 
-  //find the first sample index
-  if (sampleRate == HCI_CTE_SAMPLE_RATE_4MHZ)
-  {
-    firstRefSampleIndex = HCI_CTE_FIRST_SAMPLE_IDX_REF_PERIOD_4MHZ;
-    firstSampleIndex = (sampleSlot == LL_CTE_SAMPLE_SLOT_1US)?
-                        HCI_CTE_FIRST_SAMPLE_IDX_SLOT_1US_4MHZ:
-                        HCI_CTE_FIRST_SAMPLE_IDX_SLOT_2US_4MHZ;
-  }
-  else
-  {
-    firstRefSampleIndex = HCI_CTE_FIRST_SAMPLE_IDX_REF_PERIOD;
-    firstSampleIndex = (sampleSlot == LL_CTE_SAMPLE_SLOT_1US)?
-                        HCI_CTE_FIRST_SAMPLE_IDX_SLOT_1US:
-                        HCI_CTE_FIRST_SAMPLE_IDX_SLOT_2US;
-  }
+  // find the first sample indices based on sample rate and slot duration
+  LL_CalcCteFirstSampleIndices(sampleRate, sampleSlot,
+                                &firstRefSampleIndex, &firstSampleIndex);
 
   // in case sample size is 8 bits - execute the loop twice:
   // 1) find the max value
@@ -3001,124 +3248,39 @@ uint16 LL_SetCteSamples( uint16  sampleCount,
   for (iterate = (sampleSize - 1); iterate < 2; iterate++)
   {
     // go over the antenna samples
-    for (sampleNum = 0; sampleNum < sampleCount ; sampleNum++)
+    for (sampleNum = 0; sampleNum < sampleCount; sampleNum++)
     {
-      // find sample index in src buffer according to the samples offset
-      if ((sampleNum + samplesOffset) < HCI_CTE_SAMPLES_COUNT_REF_PERIOD)
-      {
-        sampleIdx = ((sampleNum + samplesOffset) * HCI_CTE_SAMPLE_JUMP_REF_PERIOD) + firstRefSampleIndex;
-      }
-      else
-      {
-        if (sampleSlot == LL_CTE_SAMPLE_SLOT_1US)
-        {
-          sampleIdx = (((sampleNum + samplesOffset) - HCI_CTE_SAMPLES_COUNT_REF_PERIOD) * HCI_CTE_SAMPLE_JUMP_SLOT_1US) + firstSampleIndex;
-        }
-        else
-        {
-          sampleIdx = (((sampleNum + samplesOffset) - HCI_CTE_SAMPLES_COUNT_REF_PERIOD) * HCI_CTE_SAMPLE_JUMP_SLOT_2US) + firstSampleIndex;
-        }
-      }
+      // compute src buffer index for this logical sample
+      sampleIdx = LL_CalcCteSampleIdx(sampleNum, samplesOffset, sampleSlot,
+                                       firstSampleIndex, firstRefSampleIndex);
 
-      // each antenna sample can consist of up to 4 samples - depend on the sample rate
+      // each antenna sample can consist of up to 4 sub-samples - depend on the sample rate
       for (j = 0; j < sampleRate; j++)
       {
-        // find in which RAM the sample located and get it in 16 bits
+        // read 32-bit word containing I and Q
         *(uint32 *)sample = src[sampleIdx + j];
 
-        // first iteration - find the max value
-        // relevant only when sample size is 8 bits
         if (iterate == 0)
         {
-          // Get abs of Q
-          absValQ = sample[0];
-
-          if (absValQ < 0)
-          {
-            absValQ = (-1)*absValQ;
-          }
-
-          // Get abs of I
-          absValI = sample[1];
-
-          if (absValI < 0)
-          {
-            absValI = (-1)*absValI;
-          }
-
-          // Check if abs of I is bigger than the max value we found
-          if (absValI > maxVal)
-          {
-            maxVal = absValI;
-          }
-
-          // Check if abs of Q is bigger than the max value we found
-          if (absValQ > maxVal)
-          {
-            maxVal = absValQ;
-          }
+          // first pass: track the maximum absolute value for normalization
+          maxVal = LL_UpdateCteMaxVal(sample, maxVal);
         }
-        else // normalize the sample and copy it
+        else
         {
-          // case of 8 bits sample size as 5.1 spec definition
-          if (sampleSize == LL_CTE_SAMPLE_SIZE_8BITS)
-          {
-            // copy the Q sample
-            iqSamples[(sampleNum * sampleRate * 2) + j + 1] = (int8)(sample[0] / (1<<shift));
-
-            // copy the I sample
-            iqSamples[(sampleNum * sampleRate * 2) + j] = (int8)(sample[1] / (1<<shift));
-          }
-          else // case of 16 bits sample size as defined by VS command
-          {
-            int16 *pIQ = (int16 *)iqSamples;
-
-            // copy Q sample
-            pIQ[(sampleNum * sampleRate * 2) + (2 * j) + 1] = sample[0];
-
-            // copy I sample
-            pIQ[(sampleNum * sampleRate * 2) + (2 * j)] = sample[1];
-          }
+          // second pass: normalize and write sample to output buffer
+          LL_WriteCteNormalizedSample(sample, sampleSize, sampleNum,
+                                      sampleRate, j, shift, iqSamples);
         }
       }
     }
 
-    // first iteration - find the shift value
-    // relevant only when sample size is 8 bits
+    // after first pass: compute the shift factor from the collected max value
     if (iterate == 0)
     {
-      // find shifting value according to the max value sample
-      if (maxVal < 0x80)
-      {
-        shift = 0;
-      }
-      else
-      {
-        shift = 8;
-        maxVal >>= 8;
-        if (maxVal < 0x08)
-        {
-          shift -= 4;
-        }
-        else
-        {
-          maxVal >>= 4;
-        }
-        if (maxVal < 0x02)
-        {
-          shift -= 2;
-        }
-        else
-        {
-          maxVal >>= 2;
-        }
-        if (maxVal < 0x01)
-        {
-          shift -= 1;
-        }
-      }
+      shift = LL_ComputeCteShift(maxVal);
     }
   }
+
   // return updated samples offset
   return (samplesOffset + sampleCount);
 }
