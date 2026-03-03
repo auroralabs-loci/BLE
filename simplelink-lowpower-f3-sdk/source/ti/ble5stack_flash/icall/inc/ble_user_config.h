@@ -72,7 +72,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2014-2023, Texas Instruments Incorporated
+ Copyright (c) 2014-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -120,14 +120,11 @@ extern "C"
 
 #ifdef ICALL_JT
 #include "icall_user_config.h"
-#ifndef USE_RCL
-#include <ti/drivers/rf/RF.h>
-#include "rf_hal.h"
-#endif
 #endif /* ICALL_JT */
 
 #include "ble_dispatch.h"
 #include "hal_assert.h"
+#include "bcomdef.h"
 
 /*******************************************************************************
  * MACROS
@@ -168,9 +165,9 @@ extern "C"
 //       is only defined for the Application project
 #if defined(ICALL_STACK0_ADDR)
 
-#ifndef CC33xx
+#ifndef CONFIG_ZEPHYR
 #include <ti_drivers_config.h>
-#endif // CC33xx
+#endif // CONFIG_ZEPHYR
 
 // RF Front End Settings
 // Note: The use of these values completely depends on how the PCB is laid out.
@@ -203,6 +200,64 @@ extern "C"
   #define MAX_NUM_BLE_CONNS             1
 #endif
 
+#ifdef SDAA_ENABLE
+/********* SDAA *********/
+
+// if default value is not yet defined, use default values
+#ifndef SDAA_MAX_THRESHOLD
+#define SDAA_MAX_THRESHOLD 10
+// raise error if values not in the correct boundaries (value in %)
+#elif(SDAA_MAX_THRESHOLD < 0 || SDAA_MAX_THRESHOLD > 100)
+#error "SDAA_MAX_THRESHOLD value should be between 1 and 100"
+#endif
+
+// if default value is not yet defined, use default values
+#ifndef SDAA_RX_WINDOW_DURATION
+#define SDAA_RX_WINDOW_DURATION 10
+// raise error if values not in the correct boundaries (value in 10us jump)
+#elif (SDAA_RX_WINDOW_DURATION < 10 || SDAA_RX_WINDOW_DURATION > 100)
+#error "SDAA_RX_WINDOW_DURATION should be between 10 and 100"
+#endif
+
+#ifndef SDAA_RSSI_THRESHOLD
+#define SDAA_RSSI_THRESHOLD        -70   // RSSI threshold.
+#elif (SDAA_RSSI_THRESHOLD < -90 || SDAA_RSSI_THRESHOLD > -40)
+#error "SDAA_RSSI_THRESHOLD should be between -90 and -40"
+#endif
+
+#ifndef SDAA_MAX_ALLOWED_NOISY_SAMPLES
+#define SDAA_MAX_ALLOWED_NOISY_SAMPLES    1  //number of noisy samples needed before channel defined as noisy
+#elif (SDAA_MAX_ALLOWED_NOISY_SAMPLES < 1 || SDAA_MAX_ALLOWED_NOISY_SAMPLES > 5)
+#error "SDAA_MAX_ALLOWED_NOISY_SAMPLES should be between 1 and 5"
+#endif
+
+#ifndef SDAA_MAX_BLOCKED_CHANNEL_TIME
+#define SDAA_MAX_BLOCKED_CHANNEL_TIME    1 //1sec
+#elif (SDAA_MAX_BLOCKED_CHANNEL_TIME < 0 || SDAA_MAX_BLOCKED_CHANNEL_TIME > 255)
+#error "SDAA_MAX_BLOCKED_CHANNEL_TIME should be between 0 and 255"
+#endif
+
+#ifndef SDAA_CONST_OBSERV_TIME
+#define SDAA_CONST_OBSERV_TIME    true  // true or false value that determine if the SDAA will use fixed observation time or a changing one.
+#elif (SDAA_CONST_OBSERV_TIME != 0 && SDAA_CONST_OBSERV_TIME != 1)
+#error "SDAA_CONST_OBSERV_TIME should be true or false"
+#endif
+
+#ifndef SDAA_OBSERVATION_TIME
+#define SDAA_OBSERVATION_TIME    1  // (100ms)
+#elif (SDAA_OBSERVATION_TIME < 1 || SDAA_OBSERVATION_TIME > 3000)
+#error "SDAA_CONST_OBSERV_TIME should be between 1 and 3000 (100ms to 5min )"
+#endif
+#endif //SDAA_ENABLE
+/************************************/
+
+// Specifies whether LFOSC (RCOSC) was configured in CCFG module by the user
+#define SRC_CLK_IS_LFOSC                0
+
+// User configurable extra PPM for peripheral RX window widening
+// This only applies if SRC_CLK_IS_LFOSC is set to 1, default value will be 1500PPM
+#define USER_CFG_LFOSC_EXTRA_PPM        1500
+
 // bitmask of extended stack settings
 #ifndef EXTENDED_STACK_SETTINGS
 #define EXTENDED_STACK_SETTINGS         0x00
@@ -234,13 +289,28 @@ extern "C"
   #define L2CAP_NUM_CO_CHANNELS         8
 #endif
 
-#ifndef MAX_NUM_AL_ENTRIES
-#ifdef CC23X0
+// Use dynamic filter list when the device role is advertiser only and number of bond is greater than 5
+#ifndef USE_DFL
+#if defined(DeviceFamily_CC27XX) || defined(DeviceFamily_CC23X0R5)
+#if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG)) && !(CTRL_CONFIG & (SCAN_CFG | INIT_CFG)) // (If the device role is advertiser only)
+#if defined(GAP_BOND_MGR) && (GAP_BONDINGS_MAX > 5) // If number of bondings greater than 5
+    #define USE_DFL
+#endif // (advertiser only)
+#endif // (number of bondings greater than 5)
+#endif // (supported devices)
+#endif // !USE_DFL
+
+#ifndef MAX_NUM_AL_ENTRIES // MAX_NUM_AL_ENTRIES
+#ifdef CC23X0 // CC23X0
+#if defined(USE_DFL) && defined(GAP_BOND_MGR) // (Radio core using dynamic filter list)
+#define MAX_NUM_AL_ENTRIES             GAP_BONDINGS_MAX
+#else // !(Radio core using dynamic filter list)
 #define MAX_NUM_AL_ENTRIES             5
+#endif // (Radio core using dynamic filter list)
 #else
 #define MAX_NUM_AL_ENTRIES             16  // at 8 bytes per AL entry
 #endif // CC23X0
-#endif
+#endif// MAX_NUM_AL_ENTRIES
 
 #ifndef CFG_MAX_NUM_RL_ENTRIES
 #ifdef GAP_BOND_MGR
@@ -532,6 +602,7 @@ typedef struct
   uint8                       maxNumCteBuffers;
 #endif
   uint8                       advReportIncChannel;
+  uint8                       useDFL;
 } stackSpecific_t;
 
 #else /* !(ICALL_JT) */
@@ -615,6 +686,16 @@ typedef struct
 } bleUserCfg_t;
 #endif /* ICALL_JT */
 
+typedef struct
+{
+  const uint8             rxWindowDuration;      //10us jump
+  const uint8             txUsageTresh;          // (%)
+  const int8              rssithreshold;         // dBm
+  const uint8             numberofnoisysamples;
+  const uint8             blockingchanneltime;   //100ms jump
+  const uint8             constobservtime;
+  const uint16            observationtime;       //100ms jump
+} sdaaUsrCfg_t;
 /*******************************************************************************
  * LOCAL VARIABLES
  */
@@ -636,6 +717,12 @@ extern regOverride_t pOverridesTxStd[];
 #endif
 
 extern txPwrTbl_t    appTxPwrTbl;
+
+#ifdef CC23X0
+// The Tx Power value
+extern int8 defaultTxPowerDbm;
+#endif
+
 #ifndef CC23X0
 extern rfDrvTblPtr_t rfDriverTable[];
 
@@ -650,6 +737,11 @@ extern pfnBMFree_t  pfnBMFree;
 
 extern uint16_t bleUserCfg_maxPduSize;
 extern uint16_t llUserConfig_maxPduSize;
+
+extern sdaaUsrCfg_t sdaaCfgTable;
+
+extern uint8  userCfgClockType;
+extern uint16 userCfgAdditionalPPM;
 
 #ifdef ICALL_JT
 #ifndef CC23X0

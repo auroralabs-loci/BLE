@@ -4,7 +4,7 @@
  *  Description:    Defines and prototypes for the CPU instruction wrapper
  *                  functions.
  *
- *  Copyright (c) 2022 Texas Instruments Incorporated
+ *  Copyright (c) 2022-2023 Texas Instruments Incorporated
  *
  *  Redistribution and use in source and binary forms, with or without
  *  modification, are permitted provided that the following conditions are met:
@@ -69,31 +69,25 @@ extern "C" {
 //
 //! \brief Provide a small non-zero delay using a simple loop counter.
 //!
-//! This function provides means for generating a constant length delay. It
-//! is written in assembly to keep the delay consistent across tool chains,
+//! This function provides means for generating a constant length delay. It is
+//! written in assembly to keep the delay consistent across tool chains,
 //! avoiding the need to tune the delay based on the tool chain in use.
 //!
-//! \note It is not recommended using this function for long delays.
-//!
-//! Notice that interrupts can affect the delay if not manually disabled in advance.
-//!
-//! The delay depends on where code resides and the path for code fetching:
-//! - Code in flash, cache enabled, prefetch enabled  : 4 cycles per loop (Default)
-//! - Code in flash, cache enabled, prefetch disabled : 5 cycles per loop
-//! - Code in flash, cache disabled                   : 7 cycles per loop
-//! - Code in SRAM                                    : 6 cycles per loop
-//! - Code in GPRAM                                   : 3 cycles per loop
+//! \note It is not recommended using this function for long delays. For longer
+//! delays, consider using ROM function \ref HapiWaitUs().
 //!
 //! \note If using an RTOS, consider using RTOS provided delay functions because
 //! these will not block task scheduling and will potentially save power.
 //!
-//! Calculate delay count based on the wanted delay in microseconds (us):
-//! - count = [delay in us] * [CPU clock in MHz] / [cycles per loop]
+//! \note Interrupts can affect the delay if not manually disabled in advance.
 //!
-//! Example: 250 us delay with code in flash and with cache and prefetch enabled:
-//! - count = 250 * 48 / 4 = 3000
+//! \note The delay depends on where code resides and the path for code
+//! fetching, consider using ROM function \ref HapiWaitUs().
 //!
-//! \param count is the number of delay loop iterations to perform. Number must be greater than zero.
+//! \param count is the number of delay loop iterations to perform. Number must
+//! be greater than zero.
+//!
+//! \sa HapiWaitUs()
 //!
 //! \return None
 //

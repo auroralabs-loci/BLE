@@ -1,0 +1,27 @@
+{
+  "CC2340R5": [
+    "Proprietary",
+    "BLE",
+    "IEEE"
+  ],
+  "CC2340R53": [
+    "Proprietary",
+    "BLE",
+    "IEEE"
+  ],
+  "CC2340R22": [
+    "Proprietary",
+    "BLE",
+    "IEEE"
+  ],
+  "CC2340R5Q1": [
+    "BLE"
+  ],
+  "CC2340R2": [
+    "BLE",
+    "IEEE"
+  ],
+  "CC2745P10Q1": [
+    "BLE"
+  ]
+}

@@ -13,7 +13,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -77,7 +77,6 @@
 /*********************************************************************
  * INCLUDES
  */
-#ifdef USE_RCL
 
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +93,7 @@
 #include <ti/drivers/rcl/RCL_Buffer.h>
 #include <ti/drivers/rcl/LRFCC23X0.h>
 
+#include <drivers/dpl/HwiP.h>
 /*********************************************************************
  * MACROS
  */
@@ -117,6 +117,8 @@
 #define ULL_MONITOR_MODE_START          1
 #define ULL_MONITOR_MODE_RESCHEDULE     2
 
+/* RCL command start time ramp up */
+#define ULL_RX_RAMPUP_TIME_RAT          800
 /*********************************************************************
  * TYPEDEFS
  */
@@ -129,7 +131,7 @@
  * EXTERNAL FUNCTIONS
  */
 extern bStatus_t uble_buildAndPostEvt(ubleEvtDst_t evtDst, ubleEvt_t evt,
-                                      char *pMsg, uint16 len);
+                                      uint8 *pMsg, uint16 len);
 
 /*********************************************************************
  * EXTERNAL VARIABLES
@@ -173,8 +175,8 @@ typedef struct
   uint8         monitorRxStatus;
   // Queue to handle CM RX Data
   rxDataQ_t     queue;
-  // Buffer to hold processed Packet info
-  uint8         pktInfo[ ULL_SUFFIX_MAX_SIZE ];
+  // number of the rx entry done in the current session
+  uint8         numRxSuccess;
 } ull_CmData_t;
 
 static ull_CmData_t gull_CmData =
@@ -182,7 +184,7 @@ static ull_CmData_t gull_CmData =
   .state            = ULL_STATE_STANDBY,
   .monitorRxStatus  = ULL_MONITOR_RX_SCHEDULED,
   .queue            = {0},
-  .pktInfo          = {0},
+  .numRxSuccess     = 0,
 };
 
 #endif /* FEATURE_MONITOR */
@@ -222,7 +224,7 @@ void ull_setupMonitorDataEntryQueue( void )
   // set the Scan receive buffers
   for (uint8 i = 0; i < ULL_NUM_RX_MONITOR_ENTRIES; i++)
   {
-    port_key_t key;
+    volatile port_key_t key;
 
     key = port_enterCS_HW();
     gull_CmData.queue.dataBuffers[i] = (RCL_MultiBuffer *) malloc( gull_CmData.queue.length );
@@ -287,7 +289,7 @@ void ull_ClearRxDataEntry( rxDataQ_t *pQueue)
  *              data entry queue as Pending so that the radio can once again
  *              use all available data entry queue. It should be called after
  *              the user has processed after the Rx buffer full is reported.
- *              NOTE: this assumes a ring buffer is used.
+ *              NOTE: This function should not be used by the application.
  *
  * input parameters
  *
@@ -299,7 +301,7 @@ void ull_ClearRxDataEntry( rxDataQ_t *pQueue)
  *
  * @return      None.
  */
-void ull_flushAllDataEntry( rxDataQ_t *pQueue )
+static void ull_flushAllDataEntry( rxDataQ_t *pQueue )
 {
 
   while (RCL_MultiBuffer_RxEntry_get(&pQueue->multiBuffers, &pQueue->finishedBuffers) != NULL)
@@ -345,6 +347,7 @@ void ull_monitorDoneCb(RCL_Command *cmd, LRF_Events lrfEvents, RCL_Events rclEve
     {
       /* Radio has received a packet. Process it and eventually post the result to the monitor app task */
       uble_buildAndPostEvt(UBLE_EVTDST_LL, ULL_EVT_MONITOR_RX_SUCCESS, NULL, 0);
+      gull_CmData.numRxSuccess++;
     }
   }
 
@@ -360,8 +363,12 @@ void ull_monitorDoneCb(RCL_Command *cmd, LRF_Events lrfEvents, RCL_Events rclEve
         case RCL_CommandStatus_RxTimeout:
         case RCL_CommandStatus_NoSync:
         case RCL_CommandStatus_RxErr:
-        case RCL_CommandStatus_HardStop:
-        case RCL_CommandStatus_GracefulStop:
+        case RCL_CommandStatus_HardStopApi:
+        case RCL_CommandStatus_HardStopTimeout:
+        case RCL_CommandStatus_HardStopScheduling:
+        case RCL_CommandStatus_GracefulStopApi:
+        case RCL_CommandStatus_GracefulStopTimeout:
+        case RCL_CommandStatus_GracefulStopScheduling:
         case RCL_CommandStatus_Error_StartTooLate:
         case RCL_CommandStatus_Error_AlreadySubmitted:
           /* Operation finished normally or past start trigger.
@@ -464,6 +471,8 @@ void ull_monitorRegisterCB(pfnMonitorIndCB_t pfnMonitorIndicationCB,
 bStatus_t ull_monitorSchedule(uint8 mode)
 {
   RCL_StopType stopType = RCL_StopType_Graceful;
+  ull_flushAllDataEntry( &gull_CmData.queue );
+  gull_CmData.numRxSuccess = 0;
 
   if (mode == ULL_MONITOR_MODE_START)
   {
@@ -525,7 +534,17 @@ bStatus_t ull_monitorSchedule(uint8 mode)
                                                            RCL_EventRxEntryAvail.value |
                                                            RCL_EventRxBufferFinished.value |
                                                            RCL_EventGracefulStop.value |
-                                                           RCL_EventHardStop.value;
+                                                           RCL_EventHardStop.value |
+                                                           RCL_EventStartRejected.value;
+
+  // Check if the start time requested is too close to the current time or it is in the past,
+  // if it meet the condition => ask the stack to schedule the next request
+  // NOTE - if we didn't take into consideration the ULL_RX_RAMPUP_TIME_RAT, the RCL_Command_submit will return error code.
+  if (uble_timeCompare(ull_getCurrentTime(), ubleParams.startTime - ULL_RX_RAMPUP_TIME_RAT))
+  {
+     uble_buildAndPostEvt(UBLE_EVTDST_LL, ULL_EVT_MONITOR_CONTINUE, NULL, 0);
+     return FAILURE;
+  }
 
   // post the command
   urcliGenericRxHandle = RCL_Command_submit(urcliHandle, (RCL_Command_Handle)&urcliGenericRxCmd);
@@ -533,6 +552,11 @@ bStatus_t ull_monitorSchedule(uint8 mode)
   if (stopType != RCL_StopType_Graceful)
   {
     RCL_Command_stop(&urcliGenericRxCmd, stopType);
+  }
+
+  if(urcliGenericRxHandle > RCL_CommandStatus_Error)
+  {
+    uble_buildAndPostEvt(UBLE_EVTDST_LL, ULL_EVT_MONITOR_CONTINUE, NULL, 0);
   }
 
   /* Save local session Id */
@@ -586,13 +610,8 @@ void ull_monitorStop(void)
     /* Cancel or stop generic Rx command */
     if (RCL_CommandStatus_Idle != urcliGenericRxHandle)
     {
-      /* flush RF commands */
-      RCL_Command_stop(&urcliGenericRxCmd, RCL_StopType_Hard);
-
-      /* flush RX queue data entries */
-      ull_flushAllDataEntry( &gull_CmData.queue);
-
-      urcliGenericRxHandle = URCLI_CMD_HANDLE_INVALID;
+        /* flush RF commands */
+        RCL_Command_stop(&urcliGenericRxCmd, RCL_StopType_Graceful);
     }
   }
 }
@@ -609,11 +628,11 @@ void ull_monitorStop(void)
  * output parameters
  *
  * @param       len      - Pointer to payload length.
- * @param       payload  - Pointer to payload.
+ * @param       pPayload  - Pointer to payload.
  *
  * @return      None.
  */
-void ull_getPDU( uint8 *len, uint8 *payload, RCL_Buffer_DataEntry *pDataEntry )
+void ull_getPDU( uint8 *len, uint8 *pPayload, RCL_Buffer_DataEntry *pDataEntry )
 {
   int8_t rssi = RCL_BLE5_getRxRssi(pDataEntry);
   uint32_t timestamp = RCL_BLE5_getRxTimestamp(pDataEntry);
@@ -628,8 +647,8 @@ void ull_getPDU( uint8 *len, uint8 *payload, RCL_Buffer_DataEntry *pDataEntry )
    */
 
   /* The memcpy is used here to avoid memory alignment issues (ie in FREERTOS) */
-  memcpy(payload, &rssi, ULL_SUFFIX_RSSI_SIZE);
-  memcpy(payload + ULL_SUFFIX_RSSI_SIZE + DUMMY_PAYLOAD_SIZE, &timestamp, ULL_SUFFIX_TIMESTAMP_SIZE);
+  memcpy(pPayload, &rssi, ULL_SUFFIX_RSSI_SIZE);
+  memcpy(pPayload + ULL_SUFFIX_RSSI_SIZE + DUMMY_PAYLOAD_SIZE, &timestamp, ULL_SUFFIX_TIMESTAMP_SIZE);
 }
 
 /*********************************************************************
@@ -644,36 +663,57 @@ void ull_getPDU( uint8 *len, uint8 *payload, RCL_Buffer_DataEntry *pDataEntry )
 void ull_rxEntryDoneCback(void)
 {
   uint8 dataLen;
-  bool isEmpty = RCL_MultiBuffer_RxEntry_isEmpty(&gull_CmData.queue.multiBuffers);
+  volatile uint32_t keyHwi;
 
+  keyHwi = HwiP_disable();
+  bool isEmpty = RCL_MultiBuffer_RxEntry_isEmpty(&gull_CmData.queue.multiBuffers);
+  HwiP_restore(keyHwi);
   if (isEmpty)
   {
     /* nothing to do here */
     return;
   }
-  RCL_Buffer_DataEntry *pDataEntry;
+
+  RCL_Buffer_DataEntry *pDataEntry = NULL;
+  keyHwi = HwiP_disable();
+  uint8 *pktInfo = malloc( ULL_SUFFIX_MAX_SIZE);
+  HwiP_restore(keyHwi);
+
+  if (NULL == pktInfo)
+  {
+      return;
+  }
 
   /* get pointer to packet */
-  while ((pDataEntry = RCL_MultiBuffer_RxEntry_get(&gull_CmData.queue.multiBuffers, &gull_CmData.queue.finishedBuffers)) != NULL)
+  keyHwi = HwiP_disable();
+  pDataEntry = RCL_MultiBuffer_RxEntry_get(&gull_CmData.queue.multiBuffers, &gull_CmData.queue.finishedBuffers);
+  HwiP_restore(keyHwi);
+
+  if ( NULL != pDataEntry)
   {
     /* process RX FIFO data */
-    ull_getPDU( &dataLen, gull_CmData.pktInfo, pDataEntry);
+    ull_getPDU( &dataLen, pktInfo, pDataEntry);
     if (dataLen != 0)
     {
       if (ull_notifyMonitorIndication)
       {
-        ull_notifyMonitorIndication( SUCCESS, gull_CmData.sessionId, dataLen, gull_CmData.pktInfo );
+
+        ull_notifyMonitorIndication( SUCCESS, gull_CmData.sessionId, dataLen, pktInfo );
       }
     }
+    else
+    {
+      keyHwi = HwiP_disable();
+      free(pktInfo);
+      HwiP_restore(keyHwi);
+    }
   }
-  /* in all cases, mark the RX queue data entry as free
-   * Note: Even if there isn't any heap to copy to, this packet is considered
-   *       lost, and the queue entry is marked free for radio use.
-   */
-  ull_ClearRxDataEntry( &gull_CmData.queue );
-
-  urcliCtxGenericRx.rxBuffers.head = gull_CmData.queue.multiBuffers.head;
-  urcliCtxGenericRx.rxBuffers.tail = gull_CmData.queue.multiBuffers.tail;
+  else
+  {
+    keyHwi = HwiP_disable();
+    free(pktInfo);
+    HwiP_restore(keyHwi);
+  }
 
   return;
 }
@@ -726,14 +766,17 @@ void uble_processLLMsg(ubleEvtMsg_t *pEvtMsg)
 
   case ULL_EVT_MONITOR_RX_WINDOW_COMPLETE:
   {
-    /* Flush the data queue, we don't need whatever is there at this point
-     * since all packets should have been processed by now */
-    ull_flushAllDataEntry( &gull_CmData.queue );
-
     /* Monitoring scan rx window complete. */
     if (ull_notifyMonitorComplete)
     {
-      ull_notifyMonitorComplete(SUCCESS, gull_CmData.sessionId);
+      if (gull_CmData.numRxSuccess == 2)
+      {
+        ull_notifyMonitorComplete(MONITOR_SUCCESS, gull_CmData.sessionId);
+      }
+      else
+      {
+        ull_notifyMonitorComplete(MONITOR_UNSTABLE, gull_CmData.sessionId);
+      }
     }
   }
   break;
@@ -746,8 +789,18 @@ void uble_processLLMsg(ubleEvtMsg_t *pEvtMsg)
     break;
 
   case ULL_EVT_MONITOR_RX_STARTED:
+      gull_CmData.monitorRxStatus = ULL_MONITOR_RX_SCHEDULED;
       ull_monitorSchedule(ULL_MONITOR_MODE_START);
     break;
+
+  case ULL_EVT_MONITOR_CONTINUE:
+  {
+    if (ull_notifyMonitorComplete)
+    {
+      ull_notifyMonitorComplete(MONITOR_CONTINUE, gull_CmData.sessionId);
+    }
+  }
+      break;
 #endif /* FEATURE_MONITOR */
 
   default:
@@ -767,4 +820,3 @@ uint32_t ull_convertRatTicksToUs(uint32_t time)
 
 /*********************************************************************
 *********************************************************************/
-#endif //USE_RCL

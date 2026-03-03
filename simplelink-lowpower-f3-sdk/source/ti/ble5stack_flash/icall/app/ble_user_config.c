@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -55,26 +55,9 @@
 #include <ti/drivers/cryptoutils/cryptokey/CryptoKeyPlaintext.h>
 #include <ti/drivers/utils/Random.h>
 
-#ifdef CC33xx
-#include "hci.h"
-#endif // CC33xx
-
-#if !defined(CC23X0) && !defined(CC33xx)
-#include "ble_overrides.h"
-#include "ecc/ECCROMCC26XX.h"
-#endif // !defined(CC23X0) && !defined(CC33xx)
-
-#ifndef CC23X0
-#include "ti_radio_config.h"
-#include <ti/drivers/rf/RF.h>
-#include <ti/drivers/aesccm/AESCCMCC26XX.h>
-#include <ti/drivers/aesecb/AESECBCC26XX.h>
-#include <ti/drivers/TRNG.h>
-#else
 #include <ti/drivers/aesccm/AESCCMLPF3.h>
 #include <ti/drivers/aesecb/AESECBLPF3.h>
 #include <ti/drivers/RNG.h>
-#endif // CC23X0
 
 #ifdef SYSCFG
 #include "ti_ble_config.h"
@@ -84,21 +67,16 @@
 #endif // CONTROLLER_ONLY
 #endif // SYSCFG
 
-#if defined(FREERTOS) || defined(CC33xx)
 #define Swi_restore SwiP_restore
 #define Swi_disable SwiP_disable
 #include <ti/drivers/dpl/SwiP.h>
-#else
-#include <ti/sysbios/knl/Swi.h>
-#include <ti/sysbios/BIOS.h>
-#endif // FREERTOS || CC33xx
 
 #ifndef CC23X0
 #if !defined(DeviceFamily_CC26X1)
 #include <driverlib/pka.h>
-#if !defined(DeviceFamily_CC13X4)
+#if !defined(DeviceFamily_CC13X4) && !defined(DeviceFamily_CC26X4)
 #include <driverlib/rf_bt5_coex.h>
-#endif // !defined(DeviceFamily_CC13X4)
+#endif // !defined(DeviceFamily_CC13X4) && !defined(DeviceFamily_CC26X4)
 #else
 #include <driverlib/rom_ecc.h>
 #endif // !defined(DeviceFamily_CC26X1)
@@ -112,16 +90,18 @@
  * CONSTANTS
  */
 
-// Tx Power
-#define NUM_TX_POWER_VALUES (RF_BLE_TX_POWER_TABLE_SIZE - 1)
-
 #ifndef SYSCFG
+#ifdef CC23X0
+// Default Tx Power dBm value
+#define DEFAULT_TX_POWER               0
+#else
 // Default Tx Power Index
 #define DEFAULT_TX_POWER               HCI_EXT_TX_POWER_0_DBM
+#endif // CC23X0
 #endif // SYSCFG
 
-// Override NOP
-#define OVERRIDE_NOP                   0xC0000001
+// Tx Power
+#define NUM_TX_POWER_VALUES (RF_BLE_TX_POWER_TABLE_SIZE - 1)
 
 
 /*******************************************************************************
@@ -148,6 +128,9 @@ txPwrTbl_t appTxPwrTbl = {
                            (txPwrVal_t*)RF_BLE_txPowerTable,
                            NUM_TX_POWER_VALUES,  // max
                            DEFAULT_TX_POWER};    // default
+#else
+// The Tx Power value
+int8 defaultTxPowerDbm = DEFAULT_TX_POWER;
 #endif
 
 #if defined(CC13X2P) && defined(CC13X2P_2_LAUNCHXL)
@@ -381,7 +364,12 @@ const stackSpecific_t bleStackConfig =
 #ifndef CC23X0
   .maxNumCteBuffers                     = MAX_NUM_CTE_BUFS,
 #endif
-  .advReportIncChannel                  = ADV_RPT_INC_CHANNEL
+  .advReportIncChannel                  = ADV_RPT_INC_CHANNEL,
+#ifdef USE_DFL
+  .useDFL                               = TRUE
+#else
+  .useDFL                               = FALSE
+#endif
 };
 
 uint16_t bleUserCfg_maxPduSize = MAX_PDU_SIZE;
@@ -396,6 +384,19 @@ const extflashDrvTblPtr_t extflashDriverTable[] =
   (uint32) ExtFlash_erase
 };
 #endif // OSAL_SNV_EXTFLASH
+
+#ifdef SDAA_ENABLE
+sdaaUsrCfg_t sdaaCfgTable =
+{
+  .rxWindowDuration        = SDAA_RX_WINDOW_DURATION,
+  .txUsageTresh            = SDAA_MAX_THRESHOLD,
+  .rssithreshold           = SDAA_RSSI_THRESHOLD,
+  .numberofnoisysamples    = SDAA_MAX_ALLOWED_NOISY_SAMPLES,
+  .blockingchanneltime     = SDAA_MAX_BLOCKED_CHANNEL_TIME,
+  .constobservtime         = SDAA_CONST_OBSERV_TIME,
+  .observationtime         = SDAA_OBSERVATION_TIME
+};
+#endif //SDAA_ENABLE
 
 #ifndef CC23X0
 // Table for Driver can be found in icall_user_config.c
@@ -444,7 +445,7 @@ const boardConfig_t boardConfig =
   .txPwrTbl      = &appTxPwrTbl,
   /* The define EM_CC1354P10_1_LP is needed since it is High PA device for
      other stacks (not for BLE) and thus needed to be defined */
-#if defined(CC13X2P) || defined(EM_CC1354P10_1_LP)
+#if defined(CC13X2P) || defined(EM_CC1354P10_1_LP) || defined(CC2674R10_RGZ_LP) || defined(CC2674P10_RGZ_LP)
 #if defined(CC13X2P_2_LAUNCHXL)
   .txPwrBackoffTbl = &appTxPwrBackoffTbl,
 #else
@@ -452,14 +453,14 @@ const boardConfig_t boardConfig =
 #endif // defined(CC13X2P_2_LAUNCHXL)
 /* The define EM_CC1354P10_1_LP is needed since it is High PA device for
    other stacks (not for BLE) and thus needed to be defined */
-#if defined(EM_CC1354P10_1_LP) || defined(CC33xx)
+#if defined(EM_CC1354P10_1_LP) || defined(CC33xx) || defined(CC2674R10_RGZ_LP)
   .rfRegOverrideTxStdTblptr  = NULL,
   .rfRegOverrideTx20TblPtr   = NULL,
 #else
   .rfRegOverrideTxStdTblptr  = (regOverride_t*)pOverrides_bleTxStd,   // Default PA
   .rfRegOverrideTx20TblPtr   = (regOverride_t*)pOverrides_bleTx20   ,// High power PA
-#endif // EM_CC1354P10_1_LP
-#endif // defined(CC13X2P) || defined(EM_CC1354P10_1_LP)
+#endif // EM_CC1354P10_1_LP || CC2674R10_RGZ_LP
+#endif // defined(CC13X2P) || defined(EM_CC1354P10_1_LP) || defined(CC2674R10_RGZ_LP) || defined(CC2674P10_RGZ_LP)
 #if defined(RTLS_CTE)
   .rfRegOverrideCtePtr = (regOverride_t*)(pOverrides_bleCommon + BLE_STACK_OVERRIDES_OFFSET + CTE_OVERRIDES_OFFSET),
   .cteAntennaPropPtr   = &appCTEAntProp,
@@ -641,7 +642,7 @@ void driverTable_fnSpinlock(void)
  *
  * @return      None.
  */
-void DefaultAssertCback(uint8 assertCause, uint8 assertSubcause)
+void DefaultAssertCback(uint8 assertCause, uint8 assertSubCause)
 {
 #ifdef HAL_ASSERT_SPIN
   driverTable_fnSpinlock();

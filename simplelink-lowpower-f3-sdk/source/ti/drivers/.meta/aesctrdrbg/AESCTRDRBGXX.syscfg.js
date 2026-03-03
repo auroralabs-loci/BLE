@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2023, Texas Instruments Incorporated
+ * Copyright (c) 2019-2024, Texas Instruments Incorporated
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -40,14 +40,33 @@
 /* get Common /ti/drivers utility functions */
 let Common = system.getScript("/ti/drivers/Common.js");
 
-/* get /ti/drivers family name from device object */
-let family = Common.device2Family(system.deviceData, "Board");
+/* get device ID */
+let deviceId = system.deviceData.deviceId;
 
 /* Interrupt Priority for internal AESCTR instance */
 let intPriority = Common.newIntPri()[0];
 intPriority.name = "interruptPriority";
 intPriority.displayName = "Interrupt Priority";
 intPriority.description = "Crypto peripheral interrupt priority";
+
+/*
+ *  ======== getLibs ========
+ *  Argument to the /ti/utils/build/GenLibs.cmd.xdt template
+ */
+function getLibs(mod)
+{
+    /* Get device information from GenLibs */
+    let GenLibs = system.getScript("/ti/utils/build/GenLibs");
+
+    let libGroup = {
+        name: "/third_party/hsmddk",
+        deps: [],
+        libs: [GenLibs.libPath("third_party/hsmddk", "hsmddk.a")],
+        allowDuplicates: true
+    };
+
+    return (libGroup);
+}
 
 /*
  *  ======== devSpecific ========
@@ -58,8 +77,6 @@ let devSpecific = {
         intPriority
     ],
 
-    filterHardware: filterHardware,
-
     /* override device-specific templates */
     templates: {
         boardh: "/ti/drivers/aesctrdrbg/AESCTRDRBG.Board.h.xdt",
@@ -67,8 +84,9 @@ let devSpecific = {
     },
 
     modules: (inst) => {
-        if (family.match(/CC23|CC27/))
+        if (deviceId.match(/CC23|CC27/))
         {
+            /* LAES uses DMA */
             return Common.autoForceModules(["Board", "Power", "DMA"])();
         }
         else
@@ -77,27 +95,6 @@ let devSpecific = {
         }
     }
 };
-
-/*
- *  ========= filterHardware ========
- *  Check 'component' signals for compatibility with AESCTRDRBG
- *
- *  param component - hardware object describing signals and
- *                    resources they're attached to
- *  returns Boolean indicating whether or not to allow the component to
- *           be assigned to an instance's $hardware config
- */
-function filterHardware(component)
-{
-    for (let sig in component.signals) {
-        let type = component.signals[sig].type;
-        if (Common.typeMatches(type, ["AESCTRDRBG"])) {
-            return (true);
-        }
-    }
-
-    return (false);
-}
 
 /*
  *  ======== extend ========
@@ -114,6 +111,10 @@ function extend(base)
 
     /* merge and overwrite base module attributes */
     let result = Object.assign({}, base, devSpecific);
+
+    if (deviceId.match(/CC27../)) {
+        devSpecific["templates"]["/ti/utils/build/GenLibs.cmd.xdt"] = {modName: "/ti/drivers/AESCTRDRBG", getLibs: getLibs};
+    }
 
     /* concatenate device-specific configs */
     result.config = base.config.concat(devSpecific.config);

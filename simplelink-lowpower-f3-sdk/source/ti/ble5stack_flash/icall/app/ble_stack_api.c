@@ -9,7 +9,7 @@ Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2013-2023, Texas Instruments Incorporated
+ Copyright (c) 2013-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -78,7 +78,7 @@ static bleStk_pfnGapScanCB_t remote_bleApp_ScanCb = NULL;
  * @param   selfEntity - return self entity id from the ICALL
  * @param   appCallback- The callback
  *
- * @return  SUCCESS ot FAILURE.
+ * @return  SUCCESS or FAILURE.
  */
 bleStack_errno_t bleStack_register(uint8_t *selfEntity, appCallback_t appCallback)
 {

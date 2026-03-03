@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023, Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -42,6 +42,7 @@ var dplFiles = [
     "dpl/AppHooks_freertos.c",
     "dpl/DebugP_freertos.c",
     "dpl/EventP_freertos.c",
+    "dpl/MessageQueueP_freertos.c",
     "dpl/MutexP_freertos.c",
     "dpl/QueueP_freertos.c",
     "dpl/SemaphoreP_freertos.c",
@@ -57,13 +58,6 @@ var cc13xxcc26xxDeviceFiles = [
     "dpl/PowerCC26X2_freertos.c",
     "dpl/TimerPCC26XX_freertos.c",
     "dpl/TimestampPCC26XX_freertos.c"
-];
-
-var cc32xxDeviceFiles = [
-    "dpl/ClockP_freertos.c",
-    "dpl/HwiPCC32XX_freertos.c",
-    "dpl/PowerCC32XX_freertos.c",
-    "dpl/TimestampPCC32XX_freertos.c"
 ];
 
 var cc23x0r5DeviceFiles = [
@@ -88,9 +82,10 @@ var cc27xxDeviceFiles = [
 ];
 
 var cc35xxDeviceFiles = [
-    "dpl/ClockP_freertos.c",
+    "dpl/ClockPWFF3_freertos.c",
     "dpl/HwiPWFF3_freertos.c",
-    "dpl/PowerWFF3_freertos.c"
+    "dpl/PowerWFF3_freertos.c",
+    "dpl/TimestampPWFF3_freertos.c"
 ];
 
 function getStartupFiles(family)
@@ -98,14 +93,14 @@ function getStartupFiles(family)
     var startupFile;
     if (system.modules["/ti/utils/TrustZone"]) {
         // TFM-enabled startup files have the suffix "_ns"
-        startupFile = `startup/startup_${family}_${system.compiler}_ns.c`
+        startupFile = `startup/startup_${family}_${system.compiler}_ns.c`;
     }
     else {
-        startupFile = `startup/startup_${family}_${system.compiler}.c`
+        startupFile = `startup/startup_${family}_${system.compiler}.c`;
     }
     return [
         startupFile
-    ]
+    ];
 }
 
 function getCFiles(kernel)
@@ -114,8 +109,9 @@ function getCFiles(kernel)
         return dplFiles.concat(cc13xxcc26xxDeviceFiles, getStartupFiles("cc13x2_cc26x2"));
     } else if (system.deviceData.deviceId.match(/CC(13|26).[34]/)) {
         return dplFiles.concat(cc13xxcc26xxDeviceFiles, getStartupFiles("cc13x4_cc26x4"));
-    } else if (system.deviceData.deviceId.match(/CC32../)) {
-        return dplFiles.concat(cc32xxDeviceFiles, getStartupFiles("cc32xx"));
+    } else if (system.deviceData.deviceId.match(/CC23.0R22/)) {
+        // cc2340r22 uses cc2340r5 driverlib
+        return dplFiles.concat(cc23x0r5DeviceFiles, getStartupFiles("cc23x0r5"));
     } else if (system.deviceData.deviceId.match(/CC23.0R2/)) {
         return dplFiles.concat(cc23x0r2DeviceFiles, getStartupFiles("cc23x0r2"));
     } else if (system.deviceData.deviceId.match(/CC23.0R5/)) {
@@ -135,10 +131,15 @@ exports = {
     getCFiles: getCFiles,
     templates: {
         "/ti/utils/rov/syscfg_c.rov.xs.xdt": [
-            "/kernel/freertos/rov/clock.rov.js",
-            "/kernel/freertos/rov/exception.rov.js",
-            "/kernel/freertos/rov/hwi.rov.js",
-            "/kernel/freertos/rov/nvic.rov.js"
+            "crov:/kernel/freertos/rov/clock.rov.js",
+            "crov:/kernel/freertos/rov/exception.rov.js",
+            "crov:/kernel/freertos/rov/hwi.rov.js",
+            "crov:/kernel/freertos/rov/nvic.rov.js",
+            "objView:/kernel/freertos/rov_theia/clock.rov.js",
+            "objView:/kernel/freertos/rov_theia/exception.rov.js",
+            "objView:/kernel/freertos/rov_theia/hwi.rov.js",
+            "objView:/kernel/freertos/rov_theia/nvic.rov.js"
+
         ]
     }
 };

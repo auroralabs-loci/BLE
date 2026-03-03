@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2014-2023, Texas Instruments Incorporated
+ Copyright (c) 2014-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -54,8 +54,15 @@
 #include "osal.h"
 #include "ll_user_config.h"
 #include "ble_user_config.h"
-#ifndef CC23X0
+
+#ifdef CONFIG_ZEPHYR
+#include "rcl_settings_ble.h"
+#else
 #include "ti_radio_config.h"
+#endif // CONFIG_ZEPHYR
+
+#ifdef SYSCFG
+#include "ti_ble_config.h"
 #endif
 
 #if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( CENTRAL_CFG | PERIPHERAL_CFG ) )
@@ -64,6 +71,7 @@
 #include "l2cap.h"
 
 #endif // ( CENTRAL_CFG | PERIPHERAL_CFG )
+
 
 /*******************************************************************************
  * GLOBAL VARIABLES
@@ -145,16 +153,13 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     llUserConfig.maxAlElems    = stackConfig->maxAcceptListElems;
     llUserConfig.maxRlElems    = stackConfig->maxResolvListElems;
     llUserConfig.advReportIncChannel = stackConfig->advReportIncChannel;
+    // Set useDFL to false initially
+    llUserConfig.useDFL = stackConfig->useDFL;
 #ifndef CC23X0
     llUserConfig.maxNumCteBufs = stackConfig->maxNumCteBuffers;
 
-#ifndef CC33xx
-    // Copy the RF_mode Object
-    memcpy(&rfMode, &RF_modeBle, sizeof(RF_Mode));
-#else
-    // Copy the RF_mode Object without RF patches
-    osal_memset(&rfMode, 0, sizeof(RF_Mode));
-#endif // !CC33xx
+    // Point to the RF_mode Object
+    llUserConfig.rfMode = &RF_modeBle;
 #endif // !CC23X0
 
     // RF Front End Mode and Bias (based on package)
@@ -181,7 +186,11 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     llUserConfig.cteAntProp          = userCfg->boardConfig->cteAntennaPropPtr;     // CTE antenna properties
     llUserConfig.rfRegOverrideCtePtr = userCfg->boardConfig->rfRegOverrideCtePtr;   // CTE overrides
     llUserConfig.coexUseCaseConfig   = userCfg->boardConfig->coexUseCaseConfigPtr;  // Coex Configuration
-
+#ifdef SDAA_ENABLE
+    llUserConfig.sdaaCfgPtr = &sdaaCfgTable; // SDAA module configuration
+#else
+    llUserConfig.sdaaCfgPtr = NULL;
+#endif
 // The BLE stack is using "RF_BLE_txPowerTable" that is generated via the SysConfig tool
 // and can be found in "ti_radio_config.c".
 // The RF_TxPowerTable_Entry struct type is incompetiable with the txPwrVal_t struct type, which is the type that the
@@ -300,6 +309,20 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
     // Extended stack settings
     llUserConfig.extStackSettings = stackConfig->extStackSettings;
 
+
+    llUserConfig.lrfTxPowerTablePtr = &LRF_txPowerTable;
+    llUserConfig.lrfConfigPtr = &LRF_config;
+#ifdef CHANNEL_SOUNDING
+    llUserConfig.lrfConfigCsPtr = &LRF_configBleCsHp;
+#endif
+    llUserConfig.defaultTxPowerDbm = defaultTxPowerDbm;
+    llUserConfig.defaultTxPowerFraction = 0;
+    llUserConfig.rclPhyFeature1MBPS = RCL_PHY_FEATURE_SUB_PHY_1_MBPS;
+    llUserConfig.rclPhyFeature2MBPS = RCL_PHY_FEATURE_SUB_PHY_2_MBPS;
+    llUserConfig.rclPhyFeatureCoded = RCL_PHY_FEATURE_SUB_PHY_CODED;
+    llUserConfig.rclPhyFeatureCodedS8 = RCL_PHY_FEATURE_CODED_TX_RATE_S8;
+    llUserConfig.rclPhyFeatureCodedS2 = RCL_PHY_FEATURE_CODED_TX_RATE_S2;
+
 #ifndef CC33xx
     // save off the application's assert handler
     halAssertInit( **userCfg->appServiceInfo->assertCback, HAL_ASSERT_LEGACY_MODE_ENABLED );
@@ -321,6 +344,28 @@ void setBleUserConfig( icall_userCfg_t *userCfg )
   {
       LL_ASSERT( FALSE );
   }
+
+  llUserConfig.useSrcClkLFOSC = SRC_CLK_IS_LFOSC;
+  llUserConfig.cfgLFOSCExtraPPM = USER_CFG_LFOSC_EXTRA_PPM;
+
+#ifdef USE_AE
+  llUserConfig.useAE = TRUE;
+#else
+  llUserConfig.useAE = FALSE;
+#endif
+
+  // Set useDFL to false initially
+  llUserConfig.useDFL = FALSE;
+
+
+  // Use dynamic filter list when the device role is advertiser only and number of bond is greater than 5.
+  #if defined(DeviceFamily_CC27XX) || defined(DeviceFamily_CC23X0R5)
+  #if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG)) && !(CTRL_CONFIG & (SCAN_CFG | INIT_CFG)) // (If the device role is advertiser only)
+  #if defined(GAP_BOND_MGR) && (GAP_BONDINGS_MAX > 5) // If number of bondings greater than 5
+  llUserConfig.useDFL = TRUE;
+  #endif // (advertiser only)
+  #endif // (number of bondings greater than 5)
+  #endif // (supported devices)
 
   return;
 }
@@ -354,8 +399,8 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
     llUserConfig.numTxEntries  = userCfg->maxNumPDUs;
     llUserConfig.maxPduSize    = userCfg->maxPduSize;
 
-    // Copy the RF_mode Object
-    memcpy(&rfMode, &RF_modeBle, sizeof(RF_Mode));
+    // Point to the RF_mode Object
+    llUserConfig.rfMode = &RF_modeBle;
 
     // RF Front End Mode and Bias (based on package)
     llUserConfig.rfFeModeBias = userCfg->rfFeModeBias;
@@ -377,7 +422,11 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
 
     llUserConfig.rfRegOverrideCtePtr = userCfg->boardConfig->rfRegOverrideCtePtr;   // CTE overrides
     llUserConfig.coexUseCaseConfig   = userCfg->boardConfig->coexUseCaseConfigPtr;  // Coex Configuration
-
+#ifdef SDAA_ENABLE
+    llUserConfig.sdaaCfgPtr = &sdaaCfgTable; // SDAA module configuration
+#else
+    llUserConfig.sdaaCfgPtr = NULL;
+#endif
 // The BLE stack is using "RF_BLE_txPowerTable" that is generated via the SysConfig tool
 // and can be found in "ti_radio_config.c".
 // The RF_TxPowerTable_Entry struct type is incompetiable with the txPwrVal_t struct type, which is the type that the
@@ -433,11 +482,33 @@ void setBleUserConfig( bleUserCfg_t *userCfg )
     // BLE Stack Type
     llUserConfig.bleStackType = userCfg->bleStackType;
 
+    llUserConfig.lrfTxPowerTablePtr = &LRF_txPowerTable;
+    llUserConfig.lrfConfigPtr = &LRF_config;
+#ifdef CHANNEL_SOUNDING
+    llUserConfig.lrfConfigCsPtr = &LRF_configBleCsHp;
+#endif
+    llUserConfig.defaultTxPowerDbm = defaultTxPowerDbm;
+    llUserConfig.defaultTxPowerFraction = 0;
+    llUserConfig.rclPhyFeature1MBPS = RCL_PHY_FEATURE_SUB_PHY_1_MBPS;
+    llUserConfig.rclPhyFeature2MBPS = RCL_PHY_FEATURE_SUB_PHY_2_MBPS;
+    llUserConfig.rclPhyFeatureCoded = RCL_PHY_FEATURE_SUB_PHY_CODED;
+    llUserConfig.rclPhyFeatureCodedS8 = RCL_PHY_FEATURE_CODED_TX_RATE_S8;
+    llUserConfig.rclPhyFeatureCodedS2 = RCL_PHY_FEATURE_CODED_TX_RATE_S2;
+
 #ifndef CC33xx
     // save off the application's assert handler
     halAssertInit( **userCfg->assertCback, HAL_ASSERT_LEGACY_MODE_DISABLED );
 #endif // CC33xx
   }
+
+#ifdef USE_AE
+  llUserConfig.useAE = TRUE;
+#else
+  llUserConfig.useAE = FALSE;
+#endif
+
+  llUserConfig.useSrcClkLFOSC = SRC_CLK_IS_LFOSC;
+  llUserConfig.cfgLFOSCExtraPPM = USER_CFG_LFOSC_EXTRA_PPM;
 
   return;
 }

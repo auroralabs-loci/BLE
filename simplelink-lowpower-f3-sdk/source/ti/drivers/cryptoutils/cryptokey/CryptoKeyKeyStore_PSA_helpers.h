@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023, Texas Instruments Incorporated
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -53,9 +53,9 @@
 
 #include <ti/drivers/dpl/SemaphoreP.h>
 
-#include <third_party/mbedcrypto/library/psa_crypto_core.h>
-#include <third_party/mbedcrypto/library/psa_crypto_slot_management.h>
-#include <third_party/mbedcrypto/library/psa_crypto_storage.h>
+#include <third_party/mbedtls/library/psa_crypto_core.h>
+#include <third_party/mbedtls/library/psa_crypto_slot_management.h>
+#include <third_party/mbedtls/library/psa_crypto_storage.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -64,7 +64,7 @@ extern "C" {
 /** KeyStore driver semaphore used to synchronize accesses to the keyStore
  *
  * isAcquired: used by openKey() and purgeKey() to check if the KeyStore semaphore is acquired by
- * other KeyStore functions before opening and closing key handles passed to mbedcrypto functions.
+ * other KeyStore functions before opening and closing key handles passed to mbedTLS functions.
  */
 typedef struct
 {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023, Texas Instruments Incorporated
+ * Copyright (c) 2021-2024, Texas Instruments Incorporated
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -45,18 +45,23 @@
 #include <ti/drivers/rcl/RCL_Profiling.h>
 #include <ti/drivers/rcl/RCL_Tracer.h>
 #include <ti/drivers/rcl/RCL_Debug.h>
+#include <ti/drivers/rcl/RCL_Version.h>
 
 #include <ti/drivers/dpl/SemaphoreP.h>
 #include <ti/drivers/dpl/HwiP.h>
 
 #include <ti/log/Log.h>
 
+
+/* Globals */
+static bool isInitialized = 0;
 RCL rclState;
 
 static void rclCommandHwi(void);
 static void rclDispatchHwi(void);
 static void rclSchedulerHwi(void);
 static void rclPowerNotify(RCL_PowerEvent eventType);
+static RCL_CommandStatus rclStop(RCL_Command_Handle c, RCL_StopType stopType, RCL_SchedulerStopReason stopReason);
 
 /* Hooks */
 
@@ -112,7 +117,7 @@ static void rclCommandHwi(void)
     rclSchedulerState.postedRclEvents = RCL_EventNone;
 
     /* 1b. Hardware LRF events */
-    LRF_Events lrfEvents = {.value = hal_get_ifg_reg()};
+    LRF_Events lrfEvents = {.value = hal_get_command_ifg_reg()};
 
     /* 1c. Timer events mapped to RCL events */
     HalTimerEvent timerEvt = hal_check_clear_timer_compare();
@@ -127,6 +132,9 @@ static void rclCommandHwi(void)
         case HAL_TIMER_EVT_HARD_STOP:
             rclEventsIn.hardStop = 1;
             break;
+        case HAL_TIMER_EVT_PACKET_TIMEOUT:
+            rclEventsIn.packetTimeout = 1;
+            break;
         case HAL_TIMER_EVT_GRACEFUL_STOP:
             rclEventsIn.gracefulStop = 1;
             break;
@@ -134,7 +142,7 @@ static void rclCommandHwi(void)
             break;
     }
 
-    Log_printf(RclCore, Log_INFO2, "Command input events RCL: %08X; LRF: %08X", rclEventsIn.value, lrfEvents.value);
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclCommandHwi: Command input events RCL: 0x%08X; LRF: 0x%08X", rclEventsIn.value, lrfEvents.value);
 
     /*** 2. Handle stop or setup event (either from timer or posted SW event) */
     /* Hardstop immediately, graceful is up to the handler */
@@ -145,7 +153,24 @@ static void rclCommandHwi(void)
         if (cmd->status == RCL_CommandStatus_Scheduled)
         {
             hal_cancel_start_time();
-            cmd->status = RCL_CommandStatus_Descheduled;
+            if (rclEventsIn.hardStop)
+            {
+                rclSchedulerState.descheduleReason = rclSchedulerState.hardStopInfo.stopReason;
+            }
+            else if (rclEventsIn.gracefulStop)
+            {
+                rclSchedulerState.descheduleReason = rclSchedulerState.gracefulStopInfo.stopReason;
+            }
+            else
+            {
+                /* The event is descheduleStop - source already set */
+            }
+            cmd->status = RCL_Scheduler_findStopStatus(RCL_StopType_DescheduleOnly);
+            /* This codepath skips the handler call below which is normally responsible for setting
+             * this (see comment above). These eventsOut are stored into deferredEvents and eventually
+             * trigger a callback to the client telling them about the requested stop on this command.
+             */
+            rclEventsOut.lastCmdDone = 1;
         }
         else /* Command started, handle hardStop here */
         {
@@ -171,7 +196,7 @@ static void rclCommandHwi(void)
         LRF_SetupResult result = LRF_setupRadio(rclState.lrfConfig, cmd->phyFeatures, lrfState);
         if (result != SetupResult_Ok)
         {
-            Log_printf(RclCoreShort, Log_ERROR, "Setup failed with code %1d", result);
+            Log_printf(LogModule_RCL, Log_ERROR, "rclCommandHwi: Setup failed with code %1d", result);
             cmd->status = RCL_CommandStatus_Error_Setup;
             rclEventsOut.lastCmdDone = 1;
             rclState.lrfState = RadioState_Down;
@@ -194,7 +219,7 @@ static void rclCommandHwi(void)
     {
         rclEventsOut = cmd->runtime.handler(cmd, lrfEvents, rclEventsIn);
     }
-    Log_printf(RclCore, Log_INFO2, "RCL out: %08X", rclEventsOut.value);
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclCommandHwi: RCL out: 0x%08X", rclEventsOut.value);
 
     /*** 4. If the command was caused to start now, configure end timeouts */
     if (rclEventsOut.cmdStarted)
@@ -202,11 +227,32 @@ static void rclCommandHwi(void)
         RCL_StopType immediateStop = RCL_Scheduler_setStopTimes();
         if (immediateStop != RCL_StopType_None)
         {
-            RCL_Command_stop(rclSchedulerState.currCmd, immediateStop);
+            rclStop(rclSchedulerState.currCmd, immediateStop, RCL_SchedulerStopReason_Timeout);
         }
     }
+    /*** 5. If the command raises an event indicating the need for partial radio setup, do it */
+    if (rclEventsOut.partialSetup)
+    {
+        /* Rerun the radio setup */
+        LRF_RadioState lrfState = rclState.lrfState;
 
-    /*** 5. If stop did not happen, queued event might be delayed */
+        LRF_SetupResult result = LRF_setupRadio(rclState.lrfConfig, rclSchedulerState.requestedPhyFeatures, lrfState);
+        if (result != SetupResult_Ok)
+        {
+            Log_printf(LogModule_RCL, Log_ERROR, "rclCommandHwi: Setup failed with code %1d", result);
+            cmd->status = RCL_CommandStatus_Error_Setup;
+            rclEventsOut.lastCmdDone = 1;
+            rclState.lrfState = RadioState_Down;
+        }
+        else
+        {
+            rclState.lrfState = RadioState_Configured;
+        }
+        /* Invoke command handler again to resume the ongoing operation */
+        RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventHandlerCmdUpdate);
+    }
+
+    /*** 6. If stop did not happen, queued event might be delayed */
     if (rclEventsIn.gracefulStop && cmd->status < RCL_CommandStatus_Finished)
     {
         rclEventsOut.stopDelayed = 1;
@@ -223,18 +269,17 @@ static void rclCommandHwi(void)
     rclEventMask.stopDelayed = 1;
     rclEventMask.stopRejected = 1;
 
-    /*** 6. Filter events, pass stop-rejected to setup, to alert nextCmd */
-    client->deferredLrfEvents.value |= cmd->runtime.lrfCallbackMask.value & lrfEvents.value;
+    /*** 7. Filter events, pass stop-rejected to setup, to alert nextCmd */
     client->deferredRclEvents.value |= rclEventMask.value & rclEventsOut.value;
 
-    /*** 7. If finished or have events, invoke setup */
-    if (cmd->status >= RCL_CommandStatus_Finished || client->deferredLrfEvents.value || client->deferredRclEvents.value)
+    /*** 8. If finished or have events, invoke setup */
+    if (cmd->status >= RCL_CommandStatus_Finished || client->deferredRclEvents.value)
     {
         if (cmd->status >= RCL_CommandStatus_Finished)
         {
             hal_cancel_graceful_stop_time();
             hal_cancel_hard_stop_time();
-            hal_disable_radio_interrupts();
+            hal_disable_all_command_radio_interrupts();
 
             /* It's now safe to go into standby */
             if (rclState.powerState != RCL_standbyAllow)
@@ -260,19 +305,22 @@ static void rclDispatchHwi(void)
     RCL_Client *currClient = currCmd->runtime.client;
     RCL_Debug_assert(currClient != NULL);
 
+    /* Get hardware LRF events that should produce callback */
+    LRF_Events lrfEvents = { .value = hal_get_dispatch_ifg_reg() };
+
     /* If command completed, take out of circulation for possible reuse and
         * trigger scheduler in any case to tear down / start next.
         */
     if (currCmd->status >= RCL_CommandStatus_Finished)
     {
         /* It's done or failed */
-        Log_printf(RclCore, Log_INFO2, "Finished; Clearing currCmd, calling scheduleHwi");
+        Log_printf(LogModule_RCL, Log_VERBOSE, "rclDispatchHwi: Finished; Clearing currCmd, calling scheduleHwi");
         RCL_Command *doneCmd = rclSchedulerState.currCmd;
         rclSchedulerState.currCmd = NULL;
 
         if (doneCmd->runtime.client->pendCmd == doneCmd)
         {
-            Log_printf(RclCore, Log_INFO4, "Unpending client: %08X", doneCmd->runtime.client);
+            Log_printf(LogModule_RCL, Log_VERBOSE, "rclDispatchHwi: Unpending client: 0x%08X", doneCmd->runtime.client);
             doneCmd->runtime.client->pendCmd = NULL;
             SemaphoreP_post(&doneCmd->runtime.client->pendSem);
         }
@@ -280,18 +328,18 @@ static void rclDispatchHwi(void)
         /* See if more waiting, schedule-fsm runs after this hwi */
         hal_trigger_scheduler_fsm();
         /* Now rclSchedulerState.currCmd is free in case client needs to queue something new before scheduler */
+        /* Disable the radio HW interrupts for dispatch */
+        hal_disable_all_dispatch_radio_interrupts();
     }
 
     /* Atomically retrieve what is supposed to get done since higher priority
      * interrupt sets these
      */
     uintptr_t key = HwiP_disable();
-    LRF_Events lrfEvents = currClient->deferredLrfEvents;
     RCL_Events rclEvents = { .value = currClient->deferredRclEvents.value & currCmd->runtime.rclCallbackMask.value };
     RCL_Events stopEvents = { .value = currClient->deferredRclEvents.value &  ((RCL_Events){.stopDelayed = 1, .stopRejected = 1}).value };
     RCL_Callback callback = currCmd->runtime.callback;
 
-    currClient->deferredLrfEvents = LRF_EventNone;
     currClient->deferredRclEvents = RCL_EventNone;
     HwiP_restore(key);
 
@@ -300,7 +348,7 @@ static void rclDispatchHwi(void)
         RCL_Command *nextCmd = rclState.nextCmd;
         if (nextCmd && !nextCmd->allowDelay && rclSchedulerState.nextWantsStop)
         {
-            Log_printf(RclCore, Log_INFO2, "Command deplanned due to rejected start: %08X", nextCmd);
+            Log_printf(LogModule_RCL, Log_VERBOSE, "rclDispatchHwi: Command deplanned due to rejected start: 0x%08X", nextCmd);
 
             /* Next command does not allow delay, and stop did not take immediate effect */
             rclState.nextCmd = NULL;
@@ -324,7 +372,7 @@ static void rclDispatchHwi(void)
     }
 
     /* Notify owner about events */
-    Log_printf(RclCore, Log_INFO4, "Client callback: LRF: %08X, RCL: %08X", lrfEvents.value, rclEvents.value);
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclDispatchHwi: Client callback: LRF: 0x%08X, RCL: 0x%08X", lrfEvents.value, rclEvents.value);
     if ((lrfEvents.value || rclEvents.value) && callback)
     {
         callback(currCmd, lrfEvents, rclEvents);
@@ -379,12 +427,12 @@ __attribute__((weak)) void scheduleHook(RCL_SchedulerState *rclSchedulerState, R
         rclSchedulerState->nextWantsStop = true;
         if (cmd->scheduling == RCL_Schedule_Now || urgent)
         {
-            Log_printf(RclCore, Log_INFO3, "Stopping old command immediately, urgent=%d", urgent);
-            RCL_Command_stop(rclSchedulerState->currCmd, stopType);
+            Log_printf(LogModule_RCL, Log_VERBOSE, "scheduleHook: Stopping old command immediately, urgent=%d", urgent);
+            rclStop(rclSchedulerState->currCmd, stopType, RCL_SchedulerStopReason_Scheduling);
         }
         else
         {
-            Log_printf(RclCore, Log_INFO3, "Setting running command stop-time to %08X", then);
+            Log_printf(LogModule_RCL, Log_VERBOSE, "scheduleHook: <Setting running command stop-time to 0x%08X", then);
             RCL_SchedulerStopInfo *stopInfo;
             switch (stopType)
             {
@@ -406,7 +454,7 @@ __attribute__((weak)) void scheduleHook(RCL_SchedulerState *rclSchedulerState, R
                 /* Stop now if new stop time is in the past */
                 if (immediateStop != RCL_StopType_None)
                 {
-                    RCL_Command_stop(rclSchedulerState->currCmd, immediateStop);
+                    rclStop(rclSchedulerState->currCmd, immediateStop, RCL_SchedulerStopReason_Scheduling);
                 }
             }
         }
@@ -419,7 +467,7 @@ static void rclSchedulerHwi(void)
     /* Find next command */
     /* TODO: See RCL-344 */
     RCL_Command *nextCmd = rclState.nextCmd;
-    Log_printf(RclCore, Log_INFO3, "SchedulerHwi nextCmd: %08X", nextCmd);
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclSchedulerHwi: SchedulerHwi nextCmd: 0x%08X", nextCmd);
 
     /* If nothing is pending, pack up */
     if (NULL == nextCmd)
@@ -447,7 +495,7 @@ static void rclSchedulerHwi(void)
         /* If there is a current command, we will be triggered again after it is
          * finished.
          */
-        Log_printf(RclCore, Log_INFO3, "Could not promote; command %08X running, status %02X",
+        Log_printf(LogModule_RCL, Log_VERBOSE, "rclSchedulerHwi: Could not promote; command 0x%08X running, status 0x%02X",
                                 rclSchedulerState.currCmd,
                                 rclSchedulerState.currCmd->status);
         /* A finished command should not be the current command */
@@ -459,13 +507,15 @@ static void rclSchedulerHwi(void)
     rclState.nextCmd = NULL;
     memset((void *)&rclSchedulerState, 0, sizeof(rclSchedulerState));
     rclSchedulerState.currCmd = nextCmd;
+    /* Set up callback interrupts */
+    hal_init_dispatch_radio_interrupts(nextCmd->runtime.lrfCallbackMask.value);
 
     /* Next command may need different PHY applied; prepare this */
     phyHook(&rclState, nextCmd->runtime.client, rclSchedulerState.currCmd);
 
     if (deltaTime <= (int32_t)RCL_SCHEDULER_SLEEP_CUTOFF)
     {
-        Log_printf(RclCore, Log_INFO2, "Calling setup immediately, %d µs until event", deltaTime >> 2);
+        Log_printf(LogModule_RCL, Log_VERBOSE, "rclSchedulerHwi: Calling setup immediately, %d µs until event", deltaTime >> 2);
 
         /* Command handler does last mile config and trigger */
         RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventSetup);
@@ -488,11 +538,8 @@ static void rclSchedulerHwi(void)
         /* Use LRF:systim0 (SYSTIM:CH2) as wakeup source */
         hal_setup_setup_time(rclSchedulerState.currCmd->timing.absStartTime - margin);
 
-        /* Set LRF:systim0 IMASK so that the power driver can keep track of the wakeup source */
-        hal_set_systim_imask();
-
         /* SetupFSM triggers command handler due to timer */
-        Log_printf(RclCore, Log_INFO2, "Wakeup scheduled at %08X (.25µs) with margin subtracted from deltaTime: %d µs", rclSchedulerState.currCmd->timing.absStartTime, deltaTime >> 2);
+        Log_printf(LogModule_RCL, Log_VERBOSE, "rclSchedulerHwi: Wakeup scheduled at 0x%08X (.25µs) with margin subtracted from deltaTime: %d µs", rclSchedulerState.currCmd->timing.absStartTime, deltaTime >> 2);
     }
 }
 
@@ -502,32 +549,40 @@ static void rclPowerNotify(RCL_PowerEvent eventType)
     if (eventType == RCL_POWER_STANDBY_AWAKE)
     {
         /*
-        * Executed everytime the device exits the standby sleep state.
+        * Executed every time the device exits the standby sleep state.
         */
         /* Reinitialize the tracer */
-        RCL_Tracer_enable();
+        RCL_Tracer_wakeup();
 
-        /* Mark radio as not configured */
-        if (rclState.lrfState > RadioState_ImagesLoaded)
+        /* The rest is only done if at least one client is open */
+        if (rclState.numClients > 0)
         {
-            rclState.lrfState = RadioState_ImagesLoaded;
+            RCL_GPIO_enable();
+
+            /* Mark radio as not configured */
+            if (rclState.lrfState > RadioState_ImagesLoaded)
+            {
+                rclState.lrfState = RadioState_ImagesLoaded;
+            }
+            RCL_Profiling_eventHook(RCL_ProfilingEvent_PreprocStart);
+            /* Check if there is an active command at the time of wakeup */
+            /* If so, enable start timer interrupt */
+            if (rclSchedulerState.currCmd != NULL)
+            {
+                /* Restore the DBELL interrupt masks */
+                hal_enable_setup_time_irq();
+                /* Set up callback interrupts */
+                hal_init_dispatch_radio_interrupts(rclSchedulerState.currCmd->runtime.lrfCallbackMask.value);
+            }
         }
-        RCL_Profiling_eventHook(RCL_ProfilingEvent_PreprocStart);
     }
-    else if (eventType == RCL_POWER_XTAL_AVAILABLE)
+    else if (eventType == RCL_POWER_STANDBY_ENTER)
     {
-        /*
-        * Executed everytime the high frequency (HF) crystal oscillator is available
-        * for use by the digital domain.
-        */
-        /* Temporary solution: Enable all needed clocks here */
-        LRF_rclEnableRadioClocks();
-        /* Check if there is an active command at the time of wakeup */
-        /* If so, enable start timer interrupt */
-        if (rclSchedulerState.currCmd != NULL)
+        RCL_Tracer_standby();
+        /* The rest is only done if at least one client is open */
+        if (rclState.numClients > 0)
         {
-            /* Restore the DBELL interrupt mask */
-            hal_enable_setup_time_irq();
+            RCL_GPIO_disable();
         }
     }
     else
@@ -539,18 +594,52 @@ static void rclPowerNotify(RCL_PowerEvent eventType)
 /*
  *  ======== RCL_init ========
  */
-int RCL_init(void)
+void RCL_init(void)
 {
-    /* Initialize state  */
-    rclState = (RCL){
-        .numClients = 0,
-        .lrfState = RadioState_Down,
-        .lrfConfig = NULL,
-    };
+    if (!isInitialized)
+    {
+        /* Initialize state  */
+        rclState = (RCL){
+            .numClients = 0,
+            .powerNotifyEnableCount = 0,
+            .lrfState = RadioState_Down,
+            .lrfConfig = NULL,
+        };
+        hal_init_fsm(rclDispatchHwi, rclSchedulerHwi, rclCommandHwi);
+        /* Ensure temperature compensation of TX output power and RF Trims */
+        hal_temperature_init();
+        isInitialized = true;
+        /* Initialize the RF Tracer */
+        RCL_Tracer_enable();
+    }
+}
 
-    hal_init_fsm(rclDispatchHwi, rclSchedulerHwi, rclCommandHwi);
+/*
+ *  ======== RCL_openPowerNotifications ========
+ */
+void RCL_openPowerNotifications(void)
+{
+    if (rclState.powerNotifyEnableCount == 0)
+    {
+        hal_power_open(&rclPowerNotify);
+    }
+    rclState.powerNotifyEnableCount++;
+    /* Check for overflow */
+    RCL_Debug_assert(rclState.powerNotifyEnableCount > 0);
+}
 
-    return 0;
+/*
+ *  ======== RCL_closePowerNotifications ========
+ */
+void RCL_closePowerNotifications(void)
+{
+    /* Check for underflow */
+    RCL_Debug_assert(rclState.powerNotifyEnableCount > 0);
+    rclState.powerNotifyEnableCount--;
+    if (rclState.powerNotifyEnableCount == 0)
+    {
+        hal_power_close();
+    }
 }
 
 /*
@@ -568,18 +657,22 @@ RCL_Handle RCL_open(RCL_Client *c, const LRF_Config *lrfConfig)
     if (rclState.numClients == 0)
     {
         /* Do the operations below if no client was open prior to this one */
-        hal_power_open(&rclPowerNotify);
-
-        /* Initialize the tracer */
-        RCL_Tracer_enable();
+        RCL_openPowerNotifications();
 
         /* Temporary solution: Enable all needed clocks here */
         LRF_rclEnableRadioClocks();
+
+        /* Initialize the RCL GPIOs */
+        RCL_GPIO_enable();
 
         /* Temporary solution: Enable the high performance clock buffer.
          * This could be done together with synth REFSYS at the start and end of the command */
         hal_enable_clk_buffer();
     }
+
+    Log_printf(LogModule_RCL, Log_VERBOSE,"RCL_open: Git SHA:  %08x%08x", (uint32_t) (RCL_VERSION_SHA >> 32),  RCL_VERSION_SHA);
+    Log_printf(LogModule_RCL, Log_VERBOSE,"RCL_open: RCL Version: %08x, Channel number: %x", RCL_VERSION, RCL_VERSION_CHANNEL_NUMBER);
+
     rclState.numClients += 1;
     c->lrfConfig = lrfConfig;
 
@@ -602,11 +695,13 @@ void RCL_close(RCL_Handle h)
 
     if (rclState.numClients == 0)
     {
+        /* Disable RCL GPIO pins*/
+        RCL_GPIO_disable();
+
         /* Temporary solution: Disable clocks here */
         LRF_rclDisableRadioClocks();
-        /* Disable RF tracer */
-        RCL_Tracer_disable();
-        hal_power_close();
+
+        RCL_closePowerNotifications();
     }
 
     return;
@@ -621,7 +716,7 @@ __attribute__((weak)) bool submitHook(RCL *rclState, RCL_Handle h, RCL_Command *
     /* Reject if already pending, can't be bothered with list  */
     if (rclState->nextCmd != NULL)
     {
-        c->status = RCL_CommandStatus_Error;
+        c->status = RCL_CommandStatus_Error_CommandQueueFull;
         return false;
     }
 
@@ -698,6 +793,14 @@ RCL_CommandStatus RCL_Command_pend(RCL_Command_Handle c)
  */
 RCL_CommandStatus RCL_Command_stop(RCL_Command_Handle c, RCL_StopType stopType)
 {
+    return rclStop(c, stopType, RCL_SchedulerStopReason_Api);
+}
+
+/*
+ *  ======== rclStop ========
+ */
+static RCL_CommandStatus rclStop(RCL_Command_Handle c, RCL_StopType stopType, RCL_SchedulerStopReason stopReason)
+{
     RCL_Command *cmd = (RCL_Command *)c;
 
     /* Check if command is already finished or no stop is done*/
@@ -705,14 +808,47 @@ RCL_CommandStatus RCL_Command_stop(RCL_Command_Handle c, RCL_StopType stopType)
     if (cmd->status < RCL_CommandStatus_Queued || cmd->status >= RCL_CommandStatus_Finished || stopType == RCL_StopType_None)
     {
         HwiP_restore(key);
-        Log_printf(RclCoreShort, Log_INFO2, "Stop called with type: %d, resulting status: %02X", stopType, cmd->status);
+        Log_printf(LogModule_RCL, Log_VERBOSE, "rclStop: Stop called with type: %d, resulting status: 0x%02X", stopType, cmd->status);
         return cmd->status;
     }
 
     if (cmd->status == RCL_CommandStatus_Queued)
     {
         rclState.nextCmd = NULL;
-        cmd->status = RCL_CommandStatus_Descheduled;
+        cmd->status = RCL_Scheduler_findStopStatus(RCL_StopType_DescheduleOnly);
+        /* Cancel scheduler stop of current command */
+        RCL_StopType stopType;
+        /* In the unlikely case that the cmd stop time was very shortly after the canceled sched stop time,
+        the event could be missed and needs to be handled */
+        stopType = RCL_Scheduler_cancelSchedStopTime(&rclSchedulerState.hardStopInfo);
+        if (stopType == RCL_StopType_Hard && rclSchedulerState.currCmd != NULL)
+        {
+            /* Stop currently running command (not the one being canceled) immediately,
+             * as command stop time must have been passed */
+            if (rclSchedulerState.hardStopInfo.apiStopEnabled == 0)
+            {
+                LRF_sendHardStop();
+                rclSchedulerState.hardStopInfo.apiStopEnabled = 1;
+            }
+            RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventHardStop);
+        }
+        else
+        {
+            stopType = RCL_Scheduler_cancelSchedStopTime(&rclSchedulerState.gracefulStopInfo);
+            if (stopType == RCL_StopType_Graceful && rclSchedulerState.currCmd != NULL)
+            {
+                /* Stop currently running command (not the one being canceled) gracefully now,
+                 * as command stop time must have been passed */
+                /* Do not send graceful stop if any stop is already sent */
+                if (rclSchedulerState.gracefulStopInfo.apiStopEnabled == 0 &&
+                    rclSchedulerState.hardStopInfo.apiStopEnabled == 0)
+                {
+                    LRF_sendGracefulStop();
+                    rclSchedulerState.gracefulStopInfo.apiStopEnabled = 1;
+                }
+                RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventGracefulStop);
+            }
+        }
     }
     else
     {
@@ -720,10 +856,12 @@ RCL_CommandStatus RCL_Command_stop(RCL_Command_Handle c, RCL_StopType stopType)
         switch (stopType)
         {
             case RCL_StopType_DescheduleOnly:
+                rclSchedulerState.descheduleReason = stopReason;
                 rclEvent.descheduleStop = 1;
                 break;
             case RCL_StopType_Graceful:
                 rclEvent.gracefulStop = 1;
+                rclSchedulerState.gracefulStopInfo.stopReason = stopReason;
                 /* Do not send graceful stop if any stop is already sent */
                 if (rclSchedulerState.gracefulStopInfo.apiStopEnabled == 0 &&
                     rclSchedulerState.hardStopInfo.apiStopEnabled == 0)
@@ -735,6 +873,7 @@ RCL_CommandStatus RCL_Command_stop(RCL_Command_Handle c, RCL_StopType stopType)
             case RCL_StopType_Hard:
                 /* Do not send hard stop if already sent (but send if graceful stop is sent) */
                 rclEvent.hardStop = 1;
+                rclSchedulerState.hardStopInfo.stopReason = stopReason;
                 if (rclSchedulerState.hardStopInfo.apiStopEnabled == 0)
                 {
                     LRF_sendHardStop();
@@ -750,7 +889,7 @@ RCL_CommandStatus RCL_Command_stop(RCL_Command_Handle c, RCL_StopType stopType)
     }
     HwiP_restore(key);
 
-    Log_printf(RclCoreShort, Log_INFO2, "Stop called with type: %d, resulting status: %02X", stopType, cmd->status);
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclStop: Stop called with type: %d, resulting status: 0x%02X", stopType, cmd->status);
     return cmd->status;
 }
 

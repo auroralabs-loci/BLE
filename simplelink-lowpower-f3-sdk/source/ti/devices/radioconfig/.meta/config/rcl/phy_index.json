@@ -1,0 +1,104 @@
+{
+  "prop169": [],
+  "prop433": [],
+  "prop868": [],
+  "ble": [
+    {
+      "file8": {
+        "cc23xx": "adc_noise_bt5_cc23xx.json",
+        "cc27xx": "adc_noise_bt5_cc27xx.json"
+      },
+      "name": "adc_noise",
+      "label": "ADC Noise",
+      "protocol": "ADC Noise, BLE based"
+    },
+    {
+      "file8": {
+        "cc23xx": "ble_bt5_1m_2m_coded_cc23xx.json",
+        "cc27xx": "ble_bt5_1m_2m_coded_cc27xx.json"
+      },
+      "name": "ble",
+      "label": "1 Mbps / 2 Mbps / Coded",
+      "protocol": "Bluetooth 5, LE",
+      "usage": "stack"
+    },
+    {
+      "file8": {
+        "cc23xx": "ble_bt5_generic_cc23xx.json",
+        "cc27xx": "ble_bt5_generic_cc27xx.json"
+      },
+      "name": "ble_gen",
+      "label": "Generic 1 Mbps / 2 Mbps / Coded",
+      "protocol": "Bluetooth 5, LE",
+      "usage": "generic"
+    },
+    {
+      "file8": {
+        "cc23xx": "ble_bt6_cs_hp_cc23xx.json",
+        "cc27xx": "ble_bt6_cs_hp_cc27xx.json"
+      },
+      "name": "ble_cs_hp",
+      "label": "Channel Sounding High Performance",
+      "protocol": "Bluetooth 6, LE",
+      "usage": "stack"
+    }
+  ],
+  "ieee": [
+    {
+      "file8": {
+        "cc23xx": "ieee_802_15_4_oqpsk_250k_cc23xx.json"
+      },
+      "name": "ieee_802_15_4",
+      "label": "250 kbps, O-QPSK",
+      "protocol": "IEEE 802.15.4",
+      "usage": "stack"
+    },
+    {
+      "file8": {
+        "cc23xx": "ieee_802_15_4_oqpsk_250k_generic_cc23xx.json"
+      },
+      "name": "ieee_802_15_4_gen",
+      "label": "Generic 250 kbps, O-QPSK",
+      "protocol": "IEEE 802.15.4",
+      "usage": "generic"
+    }
+  ],
+  "prop2400": [
+    {
+      "file8": {
+        "cc23xx": "gfsk_2m_cc23xx.json"
+      },
+      "name": "gfsk_2_mbps",
+      "label": "2 Mbps, 320 kHz dev, GFSK",
+      "protocol": "Proprietary",
+      "usage": "stack"
+    },
+    {
+      "file8": {
+        "cc23xx": "msk_250k_cc23xx.json"
+      },
+      "name": "msk_250_kbps",
+      "label": "250 kbps, MSK",
+      "protocol": "Proprietary",
+      "usage": "stack"
+    },
+    {
+      "file8": {
+        "cc23xx": "msk_250k_fec_cc23xx.json"
+      },
+      "name": "msk_250_kbps_fec",
+      "label": "250 kbps, MSK, FEC",
+      "protocol": "Proprietary",
+      "usage": "stack"
+    },
+    {
+      "file8": {
+        "cc23xx": "nesb_1m_2m_cc23xx.json"
+      },
+      "name": "nesb",
+      "label": "1 Mbps / 2 Mbps",
+      "protocol": "NESB",
+      "usage": "stack"
+    }
+  ]
+}

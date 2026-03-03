@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -141,6 +141,7 @@
 #define IDX_GAP_SendPeripheralSecurityRequest         GAP_SendPeripheralSecurityRequest
 #define IDX_GAP_Signable                              GAP_Signable
 #define IDX_GAP_Bond                                  GAP_Bond
+#define IDX_Gap_ReplyToLTKReq                         Gap_ReplyToLTKReq
 
 /* RTLS Services API */
 /*********************/
@@ -178,6 +179,7 @@
 #define IDX_HCI_LE_AddAcceptListCmd                   HCI_LE_AddAcceptListCmd
 #define IDX_HCI_LE_RemoveAcceptListCmd                HCI_LE_RemoveAcceptListCmd
 #define IDX_HCI_LE_SetHostChanClassificationCmd       HCI_LE_SetHostChanClassificationCmd
+#define IDX_HCI_LE_SetHostFeature                     HCI_LE_SetHostFeature
 #define IDX_HCI_LE_ReadChannelMapCmd                  HCI_LE_ReadChannelMapCmd
 #define IDX_HCI_LE_ReadRemoteUsedFeaturesCmd          HCI_LE_ReadRemoteUsedFeaturesCmd
 #define IDX_HCI_LE_EncryptCmd                         HCI_LE_EncryptCmd
@@ -217,7 +219,6 @@
 
 /* HCI Extended API */
 /********************/
-#define IDX_HCI_EXT_SetTxPowerCmd                        HCI_EXT_SetTxPowerCmd
 #define IDX_HCI_EXT_SetTxPowerDbmCmd                     HCI_EXT_SetTxPowerDbmCmd
 #define IDX_HCI_EXT_OnePktPerEvtCmd                      HCI_EXT_OnePktPerEvtCmd
 #define IDX_HCI_EXT_DecryptCmd                           HCI_EXT_DecryptCmd
@@ -234,7 +235,6 @@
 #define IDX_HCI_EXT_SetBDADDRCmd                         HCI_EXT_SetBDADDRCmd
 #define IDX_HCI_EXT_SetSCACmd                            HCI_EXT_SetSCACmd
 #define IDX_HCI_EXT_EnablePTMCmd                         HCI_EXT_EnablePTMCmd
-#define IDX_HCI_EXT_SetMaxDtmTxPowerCmd                  HCI_EXT_SetMaxDtmTxPowerCmd
 #define IDX_HCI_EXT_SetMaxDtmTxPowerDbmCmd               HCI_EXT_SetMaxDtmTxPowerDbmCmd
 #define IDX_HCI_EXT_DisconnectImmedCmd                   HCI_EXT_DisconnectImmedCmd
 #define IDX_HCI_EXT_PacketErrorRateCmd                   HCI_EXT_PacketErrorRateCmd
@@ -248,6 +248,9 @@
 #define IDX_HCI_EXT_SetDtmTxPktCntCmd                    HCI_EXT_SetDtmTxPktCntCmd
 #define IDX_HCI_EXT_SetHostDefChanClassificationCmd      HCI_EXT_SetHostDefChanClassificationCmd
 #define IDX_HCI_EXT_SetHostConnChanClassificationCmd     HCI_EXT_SetHostConnChanClassificationCmd
+#define IDX_HCI_EXT_GetRxStatisticsCmd                   HCI_EXT_GetRxStatisticsCmd
+#define IDX_HCI_EXT_GetTxStatisticsCmd                   HCI_EXT_GetTxStatisticsCmd
+#define IDX_HCI_EXT_GetCoexStatisticsCmd                 HCI_EXT_GetCoexStatisticsCmd
 #define IDX_HCI_TL_getCmdResponderID                     HCI_TL_getCmdResponderID
 #define IDX_HCI_LE_RandCmd                               HCI_LE_RandCmd
 #define IDX_HCI_LE_ReadBufSizeCmd                        HCI_LE_ReadBufSizeCmd
@@ -271,6 +274,7 @@
 #define IDX_HCI_LE_SetPrivacyModeCmd                     HCI_LE_SetPrivacyModeCmd
 #define IDX_HCI_LE_ReadLocalP256PublicKeyCmd             HCI_LE_ReadLocalP256PublicKeyCmd
 #define IDX_HCI_LE_GenerateDHKeyCmd                      HCI_LE_GenerateDHKeyCmd
+#define IDX_HCI_LE_GenerateDHKeyV2Cmd                    HCI_LE_GenerateDHKeyV2Cmd
 #define IDX_HCI_LE_SetAdvParamCmd                        HCI_LE_SetAdvParamCmd
 #define IDX_HCI_LE_SetAdvDataCmd                         HCI_LE_SetAdvDataCmd
 #define IDX_HCI_LE_SetScanRspDataCmd                     HCI_LE_SetScanRspDataCmd
@@ -298,6 +302,7 @@
 #define IDX_HCI_CommandStatusEvent                       HCI_CommandStatusEvent
 #define IDX_HCI_CommandCompleteEvent                     HCI_CommandCompleteEvent
 #define IDX_HCI_bm_alloc                                 HCI_bm_alloc
+#define IDX_HCI_bm_free                                  HCI_bm_free
 #define IDX_HCI_LE_ReadPhyCmd                            HCI_LE_ReadPhyCmd
 #define IDX_HCI_LE_SetDefaultPhyCmd                      HCI_LE_SetDefaultPhyCmd
 #define IDX_HCI_LE_SetPhyCmd                             HCI_LE_SetPhyCmd
@@ -456,6 +461,23 @@
 /************/
 #define IDX_NPI_RegisterTask                          NPI_RegisterTask
 #define IDX_buildRevision                             buildRevision
+
+/* CS HCI API */
+/**************/
+#define IDX_HCI_LE_CS_ReadLocalSupportedCapabilities        HCI_LE_CS_ReadLocalSupportedCapabilities
+#define IDX_HCI_LE_CS_ReadRemoteSupportedCapabilities       HCI_LE_CS_ReadRemoteSupportedCapabilities
+#define IDX_HCI_LE_CS_CreateConfig                          HCI_LE_CS_CreateConfig
+#define IDX_HCI_LE_CS_SecurityEnable                        HCI_LE_CS_SecurityEnable
+#define IDX_HCI_LE_CS_SetDefaultSettings                    HCI_LE_CS_SetDefaultSettings
+#define IDX_HCI_LE_CS_ReadLocalFAETable                     HCI_LE_CS_ReadLocalFAETable
+#define IDX_HCI_LE_CS_ReadRemoteFAETable                    HCI_LE_CS_ReadRemoteFAETable
+#define IDX_HCI_LE_CS_WriteRemoteFAETable                   HCI_LE_CS_WriteRemoteFAETable
+#define IDX_HCI_LE_CS_RemoveConfig                          HCI_LE_CS_RemoveConfig
+#define IDX_HCI_LE_CS_SetChannelClassification              HCI_LE_CS_SetChannelClassification
+#define IDX_HCI_LE_CS_SetProcedureParameters                HCI_LE_CS_SetProcedureParameters
+#define IDX_HCI_LE_CS_ProcedureEnable                       HCI_LE_CS_ProcedureEnable
+#define IDX_HCI_LE_CS_Test                                  HCI_LE_CS_Test
+#define IDX_HCI_LE_CS_TestEnd                               HCI_LE_CS_TestEnd
 
 #endif /* !STACK_LIBRARY */
 

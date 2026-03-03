@@ -5,7 +5,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -337,20 +337,12 @@
  *   <td>HCI Extension Set Max Data Length</td>
  * </tr>
  * <tr>
- *   <td>@ref HCI_EXT_SetMaxDtmTxPowerCmd</td>
- *   <td>HCI Extension Set Max DTM Transmitter Power</td>
- * </tr>
- * <tr>
  *   <td>@ref HCI_EXT_SetRxGainCmd</td>
  *   <td>HCI Extension Set Receiver Gain</td>
  * </tr>
  * <tr>
  *   <td>@ref HCI_EXT_SetSCACmd</td>
  *   <td>HCI Extension Set SCA</td>
- * </tr>
- * <tr>
- *   <td>@ref HCI_EXT_SetTxPowerCmd</td>
- *   <td>HCI Extension Set Transmitter Power</td>
  * </tr>
  * <tr>
  *   <td>@ref HCI_EXT_SetTxPowerDbmCmd</td>
@@ -394,16 +386,6 @@ extern "C"
 /*
  * MACROS
  */
-
- // Update the connection handle (Mandatory for CC33xx with power management enabled. Optional for other devices)
- // This is done in order to distinguished between CMD to ACL packets when received under autonomous UART mode
- // Note this change is applied regardless of the current autonomous UART state as it changes dynamically
- #ifndef CONN_HANDLE_HCI_MASK
- #define CONN_HANDLE_HCI_MASK 0
- #endif
-
- #define CONN_HANDLE_HOST_TO_CTRL_CONVERT(connHandle)    (uint16_t)((connHandle) & ~CONN_HANDLE_HCI_MASK)
- #define CONN_HANDLE_CTRL_TO_HOST_CONVERT(connHandle)    (uint16_t)((connHandle) | CONN_HANDLE_HCI_MASK)
 
 /*
  * CONSTANTS
@@ -918,6 +900,15 @@ extern "C"
 #define HCI_EXT_RF_SETUP_CODED_S2_PHY                 LL_EXT_RF_SETUP_CODED_S2_PHY  //!< Coded-S2
 /** @} End RF_Setup_Phy_Params */
 
+ /**
+  * @defgroup STATS_Cmd Get statistics Command
+  * @{
+  */
+ #define HCI_EXT_STATS_RESET                          LL_EXT_STATS_RESET     //!< Reset
+ #define HCI_EXT_STATS_READ                           LL_EXT_STATS_READ      //!< Read
+ /** @} End STATS_Cmd */
+
+
 /** @} End HCI_Constants */
 
 /*
@@ -1389,6 +1380,7 @@ typedef struct
   uint8_t   nextChan;                            //! next data channel
   uint8_t   chanMap[LL_NUM_BYTES_FOR_CHAN_MAP];  //! bitmap of used BLE channels
   uint8_t   crcInit[LL_PKT_CRC_LEN];             //! connection CRC initialization value (24 bits)
+  uint8_t   ownAddrType;                         //! the own address type when the connection established
 }hciActiveConnInfo_t;
 
 #if defined( CC26XX ) || defined( CC13XX ) || defined( CC23X0 )
@@ -1426,6 +1418,18 @@ typedef struct
  * @return Pointer to buffer, or NULL.
  */
 extern void *HCI_bm_alloc( uint16 size );
+
+/**
+ * Free memory using buffer management.
+ *
+ * @note This function should never be called by the application. It is only
+ * used by HCI and L2CAP_bm_alloc.
+ *
+ * @param pBuf Number of bytes to free from the heap.
+ *
+ * @return None.
+ */
+extern void HCI_bm_free( uint8* pBuf );
 
 /**
  * Checks that the connection time parameter ranges are valid
@@ -2621,6 +2625,27 @@ extern hciStatus_t HCI_LE_ReadLocalP256PublicKeyCmd( void );
  */
 extern hciStatus_t HCI_LE_GenerateDHKeyCmd( uint8 *publicKey );
 
+
+/**
+ * Generate Diffie-Hellman Key with debug keys or regular
+ * as HCI_LE_GenerateDHKeyCmd function.
+ * case keytpe = 0: Use the generated private key
+ * case keytype = 1: Use the debug private key
+ * O.W : error, invalid parameters
+ *
+ * * @par Corresponding Events
+ * @ref hciEvt_CommandStatus_t with cmdOpcode @ref HCI_LE_GENERATE_DHKEY <br>
+ * @ref hciEvt_BLEGenDHKeyComplete_t
+ *
+ * @param publicKey: The remote P-256 public key (X-Y format), keyType: 0/1.
+ *
+* @return @ref HCI_SUCCESS,
+*              HCI_ERROR_CODE_INVALID_HCI_CMD_PARAMS,
+*              HCI_ERROR_CODE_MEM_CAP_EXCEEDED,
+*              HCI_ERROR_CODE_CONTROLLER_BUSY
+ */
+extern hciStatus_t HCI_LE_GenerateDHKeyV2Cmd( uint8 *publicKey, uint8 keyType );
+
 // V5.0 2M and Coded PHY
 
 /**
@@ -3153,6 +3178,19 @@ extern hciStatus_t HCI_LE_ClearPeriodicAdvListCmd( void );
 extern hciStatus_t HCI_LE_ReadPeriodicAdvListSizeCmd( void );
 
 /**
+ * HCI_LE_SetHostFeature
+ *
+ * Enable/Disable the Host feature bit
+ *
+ * @param       bitNumber - Bit position in the FeatureSet
+ * @param       bitValue - The Host feature bit enable or disable
+ *
+ * @return  HCI status
+ *
+ */
+extern hciStatus_t HCI_LE_SetHostFeature( uint8, uint8  );
+
+/**
  * HCI_LE_SetPeriodicAdvReceiveEnableCmd
  *
  * Used a scanner to enable or disable reports for the periodic
@@ -3214,26 +3252,6 @@ extern hciStatus_t HCI_LE_SetConnectionlessIqSamplingEnableCmd( uint16 syncHandl
  * @return @ref HCI_SUCCESS
  */
 extern hciStatus_t HCI_EXT_SetRxGainCmd( uint8 rxGain );
-
-
-/**
- * Set the transmit power.
- *
- * The 'txPower' input parameter should be an index from @ref TX_Power_Index.
- *
- * The default system value for this feature is @ref HCI_EXT_TX_POWER_0_DBM
- *
- * @note For the CC254x platform, a setting of 4dBm is only allowed for the
- * CC2540.
- *
- * @par Corresponding Events
- * @ref hciEvt_VSCmdComplete_t with cmdOpcode @ref HCI_EXT_SET_TX_POWER
- *
- * @param txPower @ref TX_Power_Index
- *
- * @return @ref HCI_SUCCESS
- */
-extern hciStatus_t HCI_EXT_SetTxPowerCmd( uint8 txPower );
 
 /**
  * Set the transmit power in dBm.
@@ -3673,28 +3691,6 @@ extern hciStatus_t HCI_EXT_SetFreqTuneCmd( uint8 step );
  * @return @ref HCI_SUCCESS
  */
 extern hciStatus_t HCI_EXT_SaveFreqTuneCmd( void );
-
-/**
- * Set the maximum transmit output power for DTM.
- *
- * This command is used to override the RF transmitter output power used by the
- * Direct Test Mode (DTM). Normally, the maximum transmitter output power
- * setting used by DTM is the maximum transmitter output power setting for the
- * device (i.e. 4 dBm for the CC2540; 0 dBm for the CC2541; 5 dBm for the
- * CC264x). This command will change the value used by DTM.
- *
- * @note When DTM is ended by a call to @ref HCI_LE_TestEndCmd, or a
- * @ref HCI_ResetCmd is used, the transmitter output power setting is restored
- * to the default value of @ref HCI_EXT_TX_POWER_0_DBM
- *
- * @par Corresponding Events
- * @ref hciEvt_VSCmdComplete_t with cmdOpcode @ref HCI_EXT_SET_MAX_DTM_TX_POWER
- *
- * @param txPower @ref TX_Power_Index
- *
- * @return @ref HCI_SUCCESS
- */
-extern hciStatus_t HCI_EXT_SetMaxDtmTxPowerCmd( uint8 txPower );
 
 /**
  * Set the maximum transmit output power for DTM (in dBm).
@@ -4440,6 +4436,283 @@ extern hciStatus_t HCI_EXT_SetQOSDefaultParameters(uint32 paramDefaultVal,
  * @return @ref HCI_SUCCESS
  */
 extern hciStatus_t HCI_EXT_CoexEnableCmd( uint8 enable );
+
+/**
+ * @brief       This API is used to get RX statistics.
+ *
+ * @par connHandle
+ * @par command
+ *
+ * @return @ref HCI_SUCCESS
+ */
+extern hciStatus_t HCI_EXT_GetRxStatisticsCmd( uint16 connHandle, uint8 command );
+
+/**
+ * @brief       This API is used to get TX statistics.
+ *
+ * @par connHandle
+ * @par command
+ *
+ * @return @ref HCI_SUCCESS
+ */
+extern hciStatus_t HCI_EXT_GetTxStatisticsCmd( uint16 connHandle, uint8 command );
+
+/**
+ * @brief       This API is used to get COEX statistics.
+ *
+ * @par command
+ *
+ * @return @ref HCI_SUCCESS
+ */
+extern hciStatus_t HCI_EXT_GetCoexStatisticsCmd( uint8 command );
+ /**
+ * Read local CS capabilities
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref  hciEvt_CmdComplete_t with cmdOpcode
+ *       @ref HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES
+ *
+ * @param None
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_ReadLocalSupportedCapabilities( void );
+
+/**
+ * Read CS remote Supported Capabilities.
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES
+ *
+ * @param connHandle connection handle
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_ReadRemoteSupportedCapabilities( uint16 connHandle );
+
+/**
+ * start or restart the CS security procedure
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_SECURITY_ENABLE
+ *
+ * @param connHandle connection handle
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_SecurityEnable( uint16 connHandle );
+
+/**
+ * set default CS settings in the local contoller
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_SET_DEFAULT_SETTINGS
+ *
+ * @param connHandle connection handle
+ * @param roleEnable which role is enabled?
+ * @param csSyncAntenna - antennas for CS sync
+ * @param maxTxPower - The maximum transmit power level
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_SetDefaultSettings( uint16 connHandle,
+                                          uint8 roleEnable,
+                                          uint8 csSyncAntennaSelection,
+                                          int8  maxTxPower);
+
+/**
+ *  read the per-channel Mode 0 Frequency
+ *  Actuation Error table of the local Controller
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_READ_LOCAL_FAE_TABLE
+ *
+ * @param none
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_ReadLocalFAETable( void );
+
+/**
+ *  read the per-channel Mode 0 Frequency
+ *  Actuation Error table of the remote Controller
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_EMOTE_LOCAL_FAE_TABLE
+ *
+ * @param connHandle
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_ReadRemoteFAETable(uint16 connHandle);
+
+/**
+ *  write the per-channel Mode 0 Frequency
+ *  Actuation Error table of the remote Controller
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_WRITE_REMOTE_FAE_TABLE
+ *
+ * @param connHandle
+ * @param reflectorFaeTable
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_WriteRemoteFAETable( uint16 ConnHandle, void* reflectorFaeTable);
+
+/**
+ * create a new CS configuration in the local and remote
+ * controller.
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_CREATE_CONFIG
+ *
+ * @param  connHandle,
+ * @param  configID,
+ * @param  createContext,
+ * @param  pBufConfig,
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_CreateConfig( uint16 connHandle,
+                                    uint8 configID,
+                                    uint8 createContext,
+                                    uint8* pBufConfig );
+/**
+ * remove a CS configuration from the local controller.
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_REMOVE_CONFIG
+ *
+ * @param connHandle
+ * @param configId
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_RemoveConfig( uint16 connHandle, uint8 configID );
+
+/**
+ * update the channel classification based on its
+ * local information. This channel classification persists until overwritten
+ * with a subsequent HCI_LE_CS_Set_CS_Channel_Classification  command or until
+ * the Controller is reset. The Controller may combine the channel
+ * classification information provided by the Host along with local channel
+ * classification information to send an updated CS channel map to the remote
+ * Controller.
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_SET_CHANNEL_CLASSIFICATION
+ *
+ * @param channelClassification
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_SetChannelClassification( uint8* channelClassification );
+
+/**
+ * set the parameters for the scheduling of one or more
+ * CS procedures by the local Controller with the remote device.
+ *
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_SET_PROCEDURE_PARAMS
+ *
+ * @param  connHandle,
+ * @param  configID,
+ * @param  maxProcedureDur,
+ * @param  minProcedureInterva
+ * @param  maxProcedureInterva
+ * @param  maxProcedureCount,
+ * @param  minSubEventLen,
+ * @param  maxSubEventLen,
+ * @param  toneAntennaConfigSel
+ * @param  phy,
+ * @param  txPwrDelta,
+ * @param  preferredPeerAntenna
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_SetProcedureParameters( uint16 connHandle,
+                                              uint8 configID,
+                                              uint8* pParams );
+
+/**
+ * enable or disable the scheduling of CS procedures
+ * by the local Controller with the remote device
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_PROCEDURE_ENABLE
+ *
+ * @param  connHandle
+ * @param  enable
+ * @param  configID
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_ProcedureEnable( uint16 connHandle,
+                                        uint8 configID,
+                                        uint8 enable );
+/**
+ * Start a CS test where the DUT (Device Under Test) is
+ * placed in the role of either the initiator or reflector
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_TEST
+ *
+ * @param  none
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_Test( uint8* pParams );
+
+/**
+ * Stop any CS test that is in
+ * progress.
+ *
+ * @design      BLE_LOKI-506
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_CS_TEST_END`
+ *
+ * @param  none
+ *
+ * @return @ref HCI_SUCCESS
+ */
+hciStatus_t HCI_LE_CS_TestEnd(void);
 
 #ifdef __cplusplus
 }

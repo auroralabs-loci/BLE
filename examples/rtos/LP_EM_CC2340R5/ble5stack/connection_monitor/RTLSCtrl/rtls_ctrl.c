@@ -5,13 +5,43 @@
  @brief This file contains all functions and definitions related to RTLS Control
 
  Group: WCS, BTS
- $Target Device: DEVICES $
+ Target Device: cc23xx
 
  ******************************************************************************
- $License: BSD3 2018 $
+ 
+ Copyright (c) 2018-2024, Texas Instruments Incorporated
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ *  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+ *  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ *  Neither the name of Texas Instruments Incorporated nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
  ******************************************************************************
- $Release Name: PACKAGE NAME $
- $Release Date: PACKAGE RELEASE DATE $
+ 
+ 
  *****************************************************************************/
 
 /*********************************************************************
@@ -30,7 +60,6 @@
 #ifdef RTLS_CTE
 #include "rtls_ctrl_aoa.h"
 #endif /* RTLS_CTE */
-
 /*********************************************************************
  * MACROS
  */
@@ -442,17 +471,23 @@ void RTLSCtrl_connResultEvt(uint16_t connHandle, uint8_t status)
 
   // If connection handle is valid we can take care of it
   // If it's not valid then we just output the status to the host
-  if (connHandle != RTLS_CONNHANDLE_ALL || connHandle != RTLS_CONNHANDLE_INVALID)
+  if (connHandle != RTLS_CONNHANDLE_ALL && connHandle != RTLS_CONNHANDLE_INVALID)
   {
     if (status == RTLS_SUCCESS)
     {
-      gRtlsData.connStateBm[connHandle] |= RTLS_STATE_CONNECTED;
-      gRtlsData.numActiveConns++;
-
+      if ((gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONNECTED) != RTLS_STATE_CONNECTED)
+      {
+        gRtlsData.connStateBm[connHandle] |= RTLS_STATE_CONNECTED;
+        gRtlsData.numActiveConns++;
+      }
     }
     else if (status == RTLS_LINK_TERMINATED)
     {
-      gRtlsData.numActiveConns--;
+      if(gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONNECTED)
+      {
+        gRtlsData.numActiveConns--;
+
+      }
       // We were disconnected, if AOA is enabled we should disable it
       if (gRtlsData.connStateBm[connHandle] & RTLS_STATE_AOA_ENABLED ||
           gRtlsData.connStateBm[connHandle] & RTLS_STATE_CONN_INFO_ENABLED)
@@ -463,7 +498,6 @@ void RTLSCtrl_connResultEvt(uint16_t connHandle, uint8_t status)
       gRtlsData.connStateBm[connHandle] = (rtlsConnState_e)0;
     }
   }
-
   RTLSHost_sendMsg(RTLS_CMD_CONNECT, HOST_ASYNC_RSP, (uint8_t *)&connStatus, sizeof(rtlsConnStatusEvt_t));
 }
 
@@ -548,7 +582,6 @@ void RTLSCtrl_dataSentEvt(uint16_t connHandle, uint8_t status)
 rtlsStatus_e RTLSCtrl_processSyncEvent(uint8_t *pMsg)
 {
   rtlsRunEvt_t *runEvt = (rtlsRunEvt_t *)pMsg;
-
   // Sanity check
   if (pMsg == NULL)
   {

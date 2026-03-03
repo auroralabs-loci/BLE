@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2023, Texas Instruments Incorporated
+ Copyright (c) 2023-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -73,14 +73,12 @@
 #ifndef URFI_H
 #define URFI_H
 
-#ifdef USE_RCL
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include <rcl_settings_ble.h>
 #include <ll_common.h>
 #include <ti/drivers/rcl/RCL.h>
 #include <ti/drivers/rcl/commands/ble5.h>
@@ -130,5 +128,4 @@ extern RCL_CommandStatus urcliGenericRxHandle;
 }
 #endif
 
-#endif
 #endif /* URFI_H */

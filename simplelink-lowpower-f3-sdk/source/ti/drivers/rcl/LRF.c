@@ -73,6 +73,10 @@ LRF_SetupResult LRF_loadImage(const LRF_TOPsmImage *image, uint32_t destinationA
                 i++;
             }
             /* Load most of the image using aligned 128-bit reads */
+#ifdef DeviceFamily_CC27XX
+            /* We don't need to use HWREG_READ_LRF every time, as the loop only writes to RAM without registers inbetween, but we should protect the first write */
+            ASM_4_NOPS();
+#endif //DeviceFamily_CC27XX
             while (i < length - 3)
             {
 #ifdef NO_INLINE_ASM
@@ -163,7 +167,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
             }
 
 #ifdef LRF_DEBUG_TRACE
-            Log_printf(RclCoreShort, Log_INFO5, "New compound configration, length is %d", totalLength);
+            Log_printf(LogModule_RCL, Log_INFO, "LRF_initSettingsState: New compound configration, length is %d", totalLength);
 #endif
 
             /* Get subsegment length from next word */
@@ -174,7 +178,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
         {
             totalLength += 1; /* Simulate a compound header */
 #ifdef LRF_DEBUG_TRACE
-            Log_printf(RclCoreShort, Log_INFO5, "New configration, length is %d", totalLength);
+            Log_printf(LogModule_RCL, Log_INFO, "LRF_initSettingsState: New configration, length is %d", totalLength);
 #endif
         }
 
@@ -214,7 +218,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
             }
         }
 #ifdef LRF_DEBUG_TRACE
-        Log_printf(RclCoreShort, Log_INFO5, "Resuming, totalLength:%d, segmentLength:%d address:%04X", totalLength, segmentLength, address & 0xffff);
+        Log_printf(LogModule_Short_RCL, Log_VERBOSE, "LRF_initSettingsState: Resuming, totalLength:%d, segmentLength:%d address:0x%04X", totalLength, segmentLength, address & 0xffff);
 #endif
     }
 #endif
@@ -240,7 +244,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
             {
                 /* We skip it */
 #ifdef LRF_DEBUG_TRACE
-                Log_printf(RclCoreShort, Log_INFO5, "Skipping segment length %d because invertedFeatureMask = %1d, phyFeatures is %04X and segment's featureMask is %04X", curWord.segment.length, curWord.segment.invertedFeatureMask, state->phyFeatures, featureMask);
+                Log_printf(LogModule_Short_RCL, Log_VERBOSE, "LRF_initSettingsState: Skipping segment length %1d because invertedFeatureMask = %1d, phyFeatures is 0x%04X and segment's featureMask is 0x%04X", curWord.segment.length, curWord.segment.invertedFeatureMask, state->phyFeatures, featureMask);
 #endif
 #ifdef BUFFER_SPLIT_SUPPORT
                 uint32_t skipSegmentLength = curWord.segment.length;
@@ -268,7 +272,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
             {
                 segmentLength = curWord.segment.length;
 #ifdef LRF_DEBUG_TRACE
-                Log_printf(RclCoreShort, Log_INFO5, "New segment, segmentLength:%d", segmentLength);
+                Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: New segment, segmentLength:%d", segmentLength);
 #endif
 
 #ifdef BUFFER_SPLIT_SUPPORT
@@ -340,7 +344,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                     address  = LRF_BASE_ADDR + regionStart;
                 }
 #ifdef LRF_DEBUG_TRACE
-                Log_printf(RclCoreShort, Log_INFO5, "New region, regionLength:%d address:%04X, operation:%d", regionLength, address & 0xffff, operation);
+                Log_printf(LogModule_Short_RCL, Log_VERBOSE, "LRF_initSettingsState: New region, regionLength:%d address:0x%04X, operation:%d", regionLength, address & 0xffff, operation);
 #endif
             }
 
@@ -358,7 +362,11 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                         volatile uint32_t *clear32 = (uint32_t *) address;
                         for (uint32_t i = 0; i < regionLength; i++)
                         {
+#ifdef DeviceFamily_CC27XX
+                            HWREG_WRITE_LRF(clear32++) = 0;
+#else
                             *clear32++ = 0;
+#endif //DeviceFamily_CC27XX
                         }
                         regionLength = 0;
                         numWords = 0;
@@ -374,7 +382,11 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                         volatile uint16_t *clear16 = (uint16_t *) address;
                         for (uint32_t i = 0; i < regionLength; i++)
                         {
+#ifdef DeviceFamily_CC27XX
+                            HWREGH_WRITE_LRF(clear16++) = 0;
+#else
                             *clear16++ = 0;
+#endif //DeviceFamily_CC27XX
                         }
                         regionLength = 0;
                         numWords = 0;
@@ -439,10 +451,16 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                                 LRF_ConfigWord curWord;
                                 curWord.value32 = *curEntry++;
 #ifdef LRF_DEBUG_TRACE
-                                Log_printf(RclCore, Log_INFO1, "HW_Write_16bit: %04X = %08X, ", dst32&0xFFFF, curWord.value32);
+                                Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: HW_Write_16bit: %04X = %08X, ", dst32&0xFFFF, curWord.value32);
 #endif
+
+#ifdef DeviceFamily_CC27XX
+                                HWREG_WRITE_LRF(dst32++) = curWord.value16[0];
+                                HWREG_WRITE_LRF(dst32++) = curWord.value16[1];
+#else
                                 *dst32++ = curWord.value16[0];
                                 *dst32++ = curWord.value16[1];
+#endif //DeviceFamily_CC27XX
                             }
                             regionLength -= 2 * numWords;
                             address = (uintptr_t) dst32;
@@ -457,20 +475,29 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                                 LRF_ConfigWord curWord;
                                 curWord.value32 = *curEntry++;
 #ifdef LRF_DEBUG_TRACE
-                                Log_printf(RclCoreShort, Log_INFO1, "HW_Write_16bit_Masked: %04X: mask %04X value %04X, ",
+                                Log_printf(LogModule_Short_RCL, Log_VERBOSE, "LRF_initSettingsState: <HW_Write_16bit_Masked: %04X: mask %04X value %04X, ",
                                     dst32&0xFFFF, curWord.masked.mask16, curWord.masked.value16);
 #endif
                                 /* On full setup, do not apply mask, as the register is assumed to start at 0 */
                                 if (state->includeBase)
                                 {
+#ifdef DeviceFamily_CC27XX
+                                    HWREG_WRITE_LRF(dst32++) = curWord.masked.value16;
+#else
                                     *dst32++ = curWord.masked.value16;
+#endif //DeviceFamily_CC27XX
                                 }
                                 else
                                 {
                                     /* The type is intended for 16-bit registers with 32-bit aperture */
                                     /* If used on a true 32-bit register, the 16 most significant bits will not be changed */
+#ifdef DeviceFamily_CC27XX
+                                    uint32_t oldValue = HWREG_READ_LRF(dst32);
+                                    HWREG_WRITE_LRF(dst32++) = (oldValue & ~curWord.masked.mask16) | curWord.masked.value16;
+#else
                                     uint32_t oldValue = *dst32;
                                     *dst32++ = (oldValue & ~curWord.masked.mask16) | curWord.masked.value16;
+#endif //DeviceFamily_CC27XX
                                 }
                             }
                             regionLength -= numWords;
@@ -486,10 +513,16 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                                 LRF_ConfigWord curWord;
                                 curWord.value32 = *curEntry++;
 #ifdef LRF_DEBUG_TRACE
-                                Log_printf(RclCore, Log_INFO1, "SW_Write_16bit: %04X = %08X, ", dst16&0xFFFF, curWord.value32);
+                                Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: SW_Write_16bit: %04X = %08X, ", dst16&0xFFFF, curWord.value32);
 #endif
+
+#ifdef DeviceFamily_CC27XX
+                                HWREGH_WRITE_LRF(dst16++) = curWord.value16[0];
+                                HWREGH_WRITE_LRF(dst16++) = curWord.value16[1];
+#else
                                 *dst16++ = curWord.value16[0];
                                 *dst16++ = curWord.value16[1];
+#endif //DeviceFamily_CC27XX
                             }
                             regionLength -= 2 * numWords;
                             address = (uintptr_t) dst16;
@@ -507,19 +540,23 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                                 switch(operation)
                                 {
                                     case HW_Write_32bit:
-                                        Log_printf(RclCore, Log_INFO1, "HW_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
+                                        Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: HW_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
                                         break;
                                     case SW_Write_32bit:
-                                        Log_printf(RclCore, Log_INFO1, "SW_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
+                                        Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: SW_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
                                         break;
                                     case Par_Write_32bit:
-                                        Log_printf(RclCore, Log_INFO1, "Par_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
+                                        Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: Par_Write_32bit: %04X = %08X", dst32&0xffff, *curEntry);
                                         break;
                                     default:
                                         break;
                                 }
 #endif
+#ifdef DeviceFamily_CC27XX
+                                HWREG_WRITE_LRF(dst32++) = *curEntry++;
+#else
                                 *dst32++ = *curEntry++;
+#endif //DeviceFamily_CC27XX
                             }
                             regionLength -= numWords;
                             address = (uintptr_t) dst32;
@@ -540,7 +577,7 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                             regionLength -= numWords;
                             curEntry += numWords;
 #ifdef LRF_DEBUG_TRACE
-                            Log_printf(RclCore, Log_INFO1, "Par_Reference_32bit: %04X = %08X", address, *dst32);
+                            Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: Par_Reference_32bit: %04X = %08X", address, *dst32);
 #endif
                         }
                         break;
@@ -555,20 +592,28 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                             {
                                 /* Word aligned access to hardware */
                                 uint32_t *dst32 = (uint32_t *)(address + curAddress);
+#ifdef DeviceFamily_CC27XX
+                                HWREG_WRITE_LRF(dst32) = curWord.sparse.value16;
+#else
                                 *dst32          = curWord.sparse.value16;
+#endif //DeviceFamily_CC27XX
                             }
                             else if ((curAddress & 1) == 0)
                             {
                                 /* Halfword aligned */
                                 uint16_t *dst16 = (uint16_t *)(address + curAddress);
+#ifdef DeviceFamily_CC27XX
+                                HWREGH_WRITE_LRF(dst16) = curWord.sparse.value16;
+#else
                                 *dst16          = curWord.sparse.value16;
+#endif //DeviceFamily_CC27XX
                             }
                             else
                             {
                                 return SetupResult_ErrorElemAddrAlign;
                             }
 #ifdef LRF_DEBUG_TRACE
-                            Log_printf(RclCoreShort, Log_INFO5, "HW_Write_16bit_sparse: %04X = %04X", curAddress, curWord.sparse.value16);
+                            Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: HW_Write_16bit_sparse: 0x%04X = 0x%04X", curAddress, curWord.sparse.value16);
 #endif
                         }
                         regionLength -= numWords;
@@ -583,14 +628,18 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                             {
                                 /* Word aligned 16 bit access  */
                                 uint16_t *dst16 = (uint16_t *)(address + curWord.sparse.address);
+#ifdef DeviceFamily_CC27XX
+                                HWREGH_WRITE_LRF(dst16) = curWord.sparse.value16;
+#else
                                 *dst16          = curWord.sparse.value16;
+#endif
                             }
                             else
                             {
                                 return SetupResult_ErrorElemAddrAlign;
                             }
 #ifdef LRF_DEBUG_TRACE
-                            Log_printf(RclCoreShort, Log_INFO5, "SW_Write_16bit_sparse: %04X = %04X", curWord.sparse.address, curWord.sparse.value16);
+                            Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: SW_Write_16bit_sparse: 0x%04X = 0x%04X", curWord.sparse.address, curWord.sparse.value16);
 #endif
                         }
                         regionLength -= numWords;
@@ -620,9 +669,13 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                     volatile uint16_t *dst16 = (volatile uint16_t *) address;
                     LRF_ConfigWord curWord;
                     curWord.value32 = *curEntry++;
+#ifdef DeviceFamily_CC27XX
+                    HWREGH_WRITE_LRF(dst16) = curWord.value16[0];
+#else
                     *dst16 = curWord.value16[0];
+#endif //DeviceFamily_CC27XX
 #ifdef LRF_DEBUG_TRACE
-                    Log_printf(RclCoreShort, Log_INFO5, "SW_Write_16bit: %04X = %04X, ", dst16&0xFFFF, curWord.value16[0]);
+                    Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: SW_Write_16bit: 0x%04X = 0x%04X, ", dst16&0xFFFF, curWord.value16[0]);
 #endif
                 }
                 else
@@ -630,9 +683,13 @@ LRF_SetupResult LRF_applySettings(LRF_ConfigWord         *config,
                     volatile uint32_t *dst32 = (volatile uint32_t *) address;
                     LRF_ConfigWord curWord;
                     curWord.value32 = *curEntry++;
+#ifdef DeviceFamily_CC27XX
+                    HWREG_WRITE_LRF(dst32) = curWord.value16[0];
+#else
                     *dst32 = curWord.value16[0];
+#endif //DeviceFamily_CC27XX
 #ifdef LRF_DEBUG_TRACE
-                    Log_printf(RclCoreShort, Log_INFO5, "HW_Write_16bit: %04X = %04X, ", dst32&0xFFFF, curWord.value16[0]);
+                    Log_printf(LogModule_RCL, Log_VERBOSE, "LRF_initSettingsState: HW_Write_16bit: 0x%04X = 0x%04X, ", dst32&0xFFFF, curWord.value16[0]);
 #endif
                 }
                 regionLength -= 1;
@@ -678,20 +735,20 @@ LRF_TxPowerTable_Entry LRF_TxPowerTable_findValue(const LRF_TxPowerTable *table,
         if (powerLevel.rawValue == LRF_TxPower_Use_Min.rawValue)
         {
             /* Handle special input argument - return lowest possible tx power. */
-            Log_printf(RclCore, Log_INFO5, "Tx table search: lowest possible");
+            Log_printf(LogModule_RCL, Log_INFO, "LRF_TxPowerTable_findValue: Tx table search: lowest possible");
             return table->powerTable[0];
         }
         else if (powerLevel.rawValue == LRF_TxPower_Use_Max.rawValue)
         {
             /* Handle special input argument - return highest possible tx power. */
-            Log_printf(RclCore, Log_INFO5, "Tx table search: highest possible");
+            Log_printf(LogModule_RCL, Log_INFO, "LRF_TxPowerTable_findValue: Tx table search: highest possible");
             return table->powerTable[table->numEntries - 1];
         }
         else if (table->powerTable[0].power.rawValue > powerLevel.rawValue)
         {
             /* If the first entry is already larger, then the requested
             power level is invalid. */
-            Log_printf(RclCore, Log_INFO5, "Tx table search: %d too low", powerLevel.rawValue);
+            Log_printf(LogModule_RCL, Log_INFO, "LRF_TxPowerTable_findValue: Tx table search: %d too low", powerLevel.rawValue);
             return LRF_TxPowerEntry_INVALID_VALUE;
         }
         else
@@ -714,7 +771,7 @@ LRF_TxPowerTable_Entry LRF_TxPowerTable_findValue(const LRF_TxPowerTable *table,
             {
                 /* If no entries are larger than target power level, then the requested
                 power level is invalid. */
-                Log_printf(RclCore, Log_INFO5, "Tx table search: %d too high", powerLevel.rawValue);
+                Log_printf(LogModule_RCL, Log_INFO, "LRF_TxPowerTable_findValue: Tx table search: %d too high", powerLevel.rawValue);
                 return LRF_TxPowerEntry_INVALID_VALUE;
             }
         }

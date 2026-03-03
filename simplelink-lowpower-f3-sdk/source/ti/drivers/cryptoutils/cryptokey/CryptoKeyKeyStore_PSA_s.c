@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -37,10 +37,10 @@
 #include <ti/drivers/cryptoutils/cryptokey/CryptoKeyKeyStore_PSA_helpers.h>
 #include <ti/drivers/cryptoutils/cryptokey/CryptoKeyKeyStore_PSA_s.h>
 
-#include <third_party/tfm/interface/include/tfm_api.h>
+#include <third_party/tfm/secure_fw/spm/core/spm.h>
 #include <third_party/tfm/interface/include/psa/error.h>
 #include <third_party/tfm/interface/include/psa/service.h>
-#include <third_party/tfm/secure_fw/spm/include/tfm_memory_utils.h>
+#include <third_party/tfm/secure_fw/spm/include/utilities.h>
 
 #include <third_party/tfm/platform/ext/target/ti/cc26x4/cmse.h> /* TI CMSE helper functions */
 #include "ti_drivers_config.h"                                  /* Sysconfig generated header */
@@ -60,15 +60,15 @@ psa_status_t KeyStore_s_copyKeyAttributesFromClient(struct psa_client_key_attrib
     *keyAttributes = psa_key_attributes_init();
 
     /* Copy core key attributes from the client core key attributes */
-    keyAttributes->core.type         = clientKeyAttr->type;
-    keyAttributes->core.lifetime     = clientKeyAttr->lifetime;
-    keyAttributes->core.policy.usage = clientKeyAttr->usage;
-    keyAttributes->core.policy.alg   = clientKeyAttr->alg;
-    keyAttributes->core.bits         = clientKeyAttr->bits;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(type)                          = clientKeyAttr->type;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(lifetime)                      = clientKeyAttr->lifetime;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(policy).MBEDTLS_PRIVATE(usage) = clientKeyAttr->usage;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(policy).MBEDTLS_PRIVATE(alg)   = clientKeyAttr->alg;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(bits)                          = clientKeyAttr->bits;
 
     /* Use the client key id as the key_id and its partition id as the owner */
-    keyAttributes->core.id.key_id = clientKeyAttr->id;
-    keyAttributes->core.id.owner  = clientId;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(id).MBEDTLS_PRIVATE(key_id) = clientKeyAttr->id;
+    keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(id).MBEDTLS_PRIVATE(owner)  = clientId;
 
     return PSA_SUCCESS;
 }
@@ -98,14 +98,14 @@ static psa_status_t KeyStore_s_copyKeyAttributesToClient(const psa_key_attribute
     *clientKeyAttr                       = v;
 
     /* Copy core key attributes from the client core key attributes */
-    clientKeyAttr->type     = keyAttributes->core.type;
-    clientKeyAttr->lifetime = keyAttributes->core.lifetime;
-    clientKeyAttr->usage    = keyAttributes->core.policy.usage;
-    clientKeyAttr->alg      = keyAttributes->core.policy.alg;
-    clientKeyAttr->bits     = keyAttributes->core.bits;
+    clientKeyAttr->type     = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(type);
+    clientKeyAttr->lifetime = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(lifetime);
+    clientKeyAttr->usage    = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(policy).MBEDTLS_PRIVATE(usage);
+    clientKeyAttr->alg      = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(policy).MBEDTLS_PRIVATE(alg);
+    clientKeyAttr->bits     = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(bits);
 
     /* Return the key_id as the client key id, do not return the owner */
-    clientKeyAttr->id = keyAttributes->core.id.key_id;
+    clientKeyAttr->id = keyAttributes->MBEDTLS_PRIVATE(core).MBEDTLS_PRIVATE(id).MBEDTLS_PRIVATE(key_id);
 
     return PSA_SUCCESS;
 }
@@ -124,7 +124,7 @@ static psa_status_t KeyStore_s_copyKeyAttributesToClient(const psa_key_attribute
 static void KeyStore_s_copyKeyIDtoClient(KeyStore_PSA_KeyFileId *keyID, uint32_t *clientKeyID)
 {
     /* Copy the keyID output from the KeyStore driver to client keyID */
-    *clientKeyID = keyID->key_id;
+    *clientKeyID = keyID->MBEDTLS_PRIVATE(key_id);
 }
 
 /*
@@ -133,8 +133,8 @@ static void KeyStore_s_copyKeyIDtoClient(KeyStore_PSA_KeyFileId *keyID, uint32_t
 void KeyStore_s_copyKeyIDFromClient(KeyStore_PSA_KeyFileId *keyID, int32_t clientId, uint32_t *clientKeyID)
 {
     /* Copy keyID from client to KeyStore driver and set the owner to the caller's ID */
-    keyID->key_id = *clientKeyID;
-    keyID->owner  = clientId;
+    keyID->MBEDTLS_PRIVATE(key_id) = *clientKeyID;
+    keyID->MBEDTLS_PRIVATE(owner)  = clientId;
 }
 
 /*
@@ -231,60 +231,11 @@ psa_status_t KeyStore_s_importKey(psa_msg_t *msg)
 }
 
 /*
- *  ======== KeyStore_s_importCertificate ========
+ *  ======== KeyStore_s_destroyPurgeKey ========
  */
-psa_status_t KeyStore_s_importCertificate(psa_msg_t *msg)
+psa_status_t KeyStore_s_destroyPurgeKey(psa_msg_t *msg, int32_t msgType)
 {
-    KeyStore_s_ImportCertificateMsg importCertificateMsg;
-    int_fast16_t ret                         = KEYSTORE_PSA_STATUS_RESOURCE_UNAVAILABLE;
-    KeyStore_PSA_KeyAttributes keyAttributes = KEYSTORE_PSA_KEY_ATTRIBUTES_INIT;
-    KeyStore_PSA_KeyFileId keyID;
-
-    if ((msg->in_size[0] != sizeof(importCertificateMsg)) || (msg->out_size[0] != sizeof(ret)))
-    {
-        return PSA_ERROR_PROGRAMMER_ERROR;
-    }
-
-    psa_read(msg->handle, 0, &importCertificateMsg, sizeof(importCertificateMsg));
-
-    if (TFM_CLIENT_ID_IS_NS(msg->client_id))
-    {
-        /* Validate input address range */
-        if ((cmse_has_unpriv_nonsecure_rw_access(importCertificateMsg.key, sizeof(KeyStore_PSA_KeyFileId)) == NULL) ||
-            (cmse_has_unpriv_nonsecure_read_access(importCertificateMsg.attributes,
-                                                   sizeof(KeyStore_PSA_KeyAttributes)) == NULL) ||
-            (cmse_has_unpriv_nonsecure_read_access(importCertificateMsg.data, importCertificateMsg.dataLength) == NULL))
-        {
-            return PSA_ERROR_PROGRAMMER_ERROR;
-        }
-    }
-
-    /* Copy keyID from application for certificates */
-    KeyStore_s_copyKeyIDFromClient(&keyID, msg->client_id, importCertificateMsg.key);
-
-    ret = KeyStore_s_copyKeyAttributesFromClient((struct psa_client_key_attributes_s *)importCertificateMsg.attributes,
-                                                 msg->client_id,
-                                                 &keyAttributes);
-
-    if (ret == PSA_SUCCESS)
-    {
-        ret = KeyStore_PSA_importCertificate(&keyAttributes,
-                                             &keyID,
-                                             importCertificateMsg.data,
-                                             importCertificateMsg.dataLength);
-    }
-
-    psa_write(msg->handle, 0, &ret, sizeof(ret));
-
-    return PSA_SUCCESS;
-}
-
-/*
- *  ======== KeyStore_s_destroyCertificateKey ========
- */
-psa_status_t KeyStore_s_destroyCertificateKey(psa_msg_t *msg, int32_t msgType)
-{
-    KeyStore_s_DestroyPurgeKeyCertificateMsg destroyMsg;
+    KeyStore_s_DestroyPurgeKeyMsg destroyMsg;
     int_fast16_t ret = PSA_ERROR_PROGRAMMER_ERROR;
     KeyStore_PSA_KeyFileId keyID;
 
@@ -297,11 +248,7 @@ psa_status_t KeyStore_s_destroyCertificateKey(psa_msg_t *msg, int32_t msgType)
 
     KeyStore_s_copyKeyIDFromClient(&keyID, msg->client_id, &destroyMsg.key);
 
-    if (msgType == KEYSTORE_PSA_S_MSG_TYPE_DESTROY_CERTIFICATE)
-    {
-        ret = KeyStore_PSA_destroyCertificate(keyID);
-    }
-    else if (msgType == KEYSTORE_PSA_S_MSG_TYPE_DESTROY_KEY)
+    if (msgType == KEYSTORE_PSA_S_MSG_TYPE_DESTROY_KEY)
     {
         ret = KeyStore_PSA_destroyKey(keyID);
     }
@@ -316,9 +263,9 @@ psa_status_t KeyStore_s_destroyCertificateKey(psa_msg_t *msg, int32_t msgType)
 }
 
 /*
- *  ======== KeyStore_s_exportCertificateKey ========
+ *  ======== KeyStore_s_exportKey ========
  */
-psa_status_t KeyStore_s_exportCertificateKey(psa_msg_t *msg, int32_t msgType)
+psa_status_t KeyStore_s_exportKey(psa_msg_t *msg, int32_t msgType)
 {
     KeyStore_s_ExportMsg exportMsg;
     int_fast16_t ret = PSA_ERROR_PROGRAMMER_ERROR;
@@ -342,11 +289,7 @@ psa_status_t KeyStore_s_exportCertificateKey(psa_msg_t *msg, int32_t msgType)
 
     KeyStore_s_copyKeyIDFromClient(&keyID, msg->client_id, &exportMsg.key);
 
-    if (msgType == KEYSTORE_PSA_S_MSG_TYPE_EXPORT_CERTIFICATE)
-    {
-        ret = KeyStore_PSA_exportCertificate(keyID, exportMsg.data, exportMsg.dataSize, exportMsg.dataLength);
-    }
-    else if (msgType == KEYSTORE_PSA_S_MSG_TYPE_EXPORT_KEY)
+    if (msgType == KEYSTORE_PSA_S_MSG_TYPE_EXPORT_KEY)
     {
         ret = KeyStore_PSA_exportKey(keyID, exportMsg.data, exportMsg.dataSize, exportMsg.dataLength);
     }
@@ -435,19 +378,14 @@ psa_status_t KeyStore_s_handlePsaMsg(psa_msg_t *msg)
             status = KeyStore_s_getKey(msg);
             break;
         /* Fall through for exporting */
-        case KEYSTORE_PSA_S_MSG_TYPE_EXPORT_CERTIFICATE:
         case KEYSTORE_PSA_S_MSG_TYPE_EXPORT_PUBLIC_KEY:
         case KEYSTORE_PSA_S_MSG_TYPE_EXPORT_KEY:
-            status = KeyStore_s_exportCertificateKey(msg, msg->type);
+            status = KeyStore_s_exportKey(msg, msg->type);
             break;
         /* Fall through for destroying */
-        case KEYSTORE_PSA_S_MSG_TYPE_DESTROY_CERTIFICATE:
         case KEYSTORE_PSA_S_MSG_TYPE_DESTROY_KEY:
         case KEYSTORE_PSA_S_MSG_TYPE_PURGE_KEY:
-            status = KeyStore_s_destroyCertificateKey(msg, msg->type);
-            break;
-        case KEYSTORE_PSA_S_MSG_TYPE_IMPORT_CERTIFICATE:
-            status = KeyStore_s_importCertificate(msg);
+            status = KeyStore_s_destroyPurgeKey(msg, msg->type);
             break;
         case KEYSTORE_PSA_S_MSG_TYPE_IMPORT_KEY:
             status = KeyStore_s_importKey(msg);

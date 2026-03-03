@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -109,19 +109,11 @@ extern "C"
  */
 
 // Receive Suffix Data Sizes
-#ifdef USE_RCL
 #define SUFFIX_SIZE_NONE                0
 #define SUFFIX_CRC_SIZE                 3
 #define SUFFIX_RSSI_SIZE                1
 #define SUFFIX_STATUS_SIZE              1 // RCL status byte is 1
 #define SUFFIX_TIMESTAMP_SIZE           4
-#else
-#define SUFFIX_SIZE_NONE                0
-#define SUFFIX_CRC_SIZE                 3
-#define SUFFIX_RSSI_SIZE                1
-#define SUFFIX_STATUS_SIZE              2
-#define SUFFIX_TIMESTAMP_SIZE           4
-#endif
 
 #define SUFFIX_MAX_SIZE                 (SUFFIX_CRC_SIZE    +                  \
                                          SUFFIX_RSSI_SIZE   +                  \
@@ -166,12 +158,20 @@ extern "C"
 #define NUM_RX_DATA_ENTRIES             4
 
 #ifndef MAX_NUM_AL_ENTRIES
+#ifdef USE_DFL // (Radio core using dynamic filter list)
+#define MAX_NUM_AL_ENTRIES              GAP_BONDINGS_MAX  // at 8 bytes per AL entry
+#else // !(Radio core using dynamic filter list)
 #define MAX_NUM_AL_ENTRIES              16  // at 8 bytes per AL entry
-#endif
+#endif // (Radio core using dynamic filter list)
+#endif // (MAX_NUM_AL_ENTRIES undefined)
 
 #ifndef MAX_NUM_RL_ENTRIES
+#ifdef USE_DFL // (Radio core using dynamic filter list)
+#define MAX_NUM_RL_ENTRIES              GAP_BONDINGS_MAX  // at 60 bytes per RL entry
+#else // !(Radio core using dynamic filter list)
 #define MAX_NUM_RL_ENTRIES              10  // at 60 bytes per RL entry
-#endif
+#endif // (Radio core using dynamic filter list)
+#endif // (MAX_NUM_RL_ENTRIES undefined)
 
 // Number of CTE Sampling Buffers
 #ifndef MAX_NUM_CTE_BUFS
@@ -278,16 +278,6 @@ PACKED_TYPEDEF_STRUCT
 {
   const uint8           *placeHolder0;
   patchCM0_t            *patchCM0Ptr;
-#ifndef USE_RCL
-  const rfOp_t          *rfOpPtr;
-  const rfCfgVal_t      *rfCfgValPtr;
-  const uint8           *placeHolder1;
-  const pktSuffix_t     *rxPktSuffixPtr;
-  const pktSuffix_t     *advPktSuffixPtr;
-  const pktSuffix_t     *scanPktSuffixPtr;
-  const pktSuffix_t     *initPktSuffixPtr;
-  const maxPktsPerEvt_t *maxPktsPerEvtPtr;
-#endif
   const uint8           *cryptoMode;
   const uint8           *ecdhMode;
   const uint32          *connEvtCutoff;

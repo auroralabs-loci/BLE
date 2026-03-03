@@ -11,7 +11,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -96,16 +96,10 @@ extern "C"
  * INCLUDES
  */
 
-#ifdef USE_RCL
 #include <ti/drivers/rcl/RCL.h>
 #include <ti/drivers/rcl/commands/ble5.h>
 #include <ti/drivers/RNG.h>
 #include "ti/drivers/utils/List.h"
-#else
-#include <ti/drivers/rf/RF.h>
-#include <ti/drivers/TRNG.h>
-#include "rf_hal.h"
-#endif //USE_RCL
 
 #include "osal.h"
 #include "ll.h"
@@ -114,11 +108,11 @@ extern "C"
 
 #if !defined(CC23X0) && !defined(CC33xx)
 #ifdef RTLS_CTE
-#if !defined(DeviceFamily_CC26X1) && !defined(DeviceFamily_CC13X4)
+#if !defined(DeviceFamily_CC26X1) && !defined(DeviceFamily_CC13X4) && !defined(DeviceFamily_CC26X4)
 #include <driverlib/rf_bt5_iq_autocopy.h>
 #else
 #include <ti/devices/cc13x2_cc26x2/driverlib/rf_bt5_iq_autocopy.h>
-#endif // !CC26X1 && !CC13X4
+#endif // !CC26X1 && !CC13X4 && !CC26X4
 #endif // RTLS_CTE
 #endif // !CC23X0 && !CC33xx
 
@@ -158,9 +152,7 @@ extern "C"
 #define LL_ADV_HDR_GET_CHSEL( hdr )      (((hdr) &  0x20) >> 5)
 #define LL_ADV_HDR_SET_CHSEL( hdr, v )   (((hdr) & ~0x20) | ((v) << 5))
 
-#ifdef USE_RCL
 #define LL_GET_PDU_HEADER(data, pad)      ( data + (pad - RCL_HEADER_BYTE) )
-#endif
 
 // Address types
 // Check if the address type is RPA
@@ -180,17 +172,6 @@ extern "C"
 #define LL_ASSERT(cond) HAL_ASSERT(cond)
 #endif // DEBUG
 
-// RSSI Correction
-#ifndef USE_RCL
-#define ADI0_TRIM_MASK                           BV(5)
-
-#define GET_RSSI_OFFSET()                                                      \
-  ((*((uint32 *)(FCFG1_BASE + LL_RSSI_OFFSET))>>9) & 0xFF)
-
-#define GET_RSSI_CORRECTION( rfConfig )                                        \
-  ((rfConfig) & ADI0_TRIM_MASK) ? (int8)GET_RSSI_OFFSET() : (int8)0
-#endif
-
 // checks if RSSI is valid - returns boolean
 #define LL_CHECK_RSSI_VALID( rssi )                                            \
           ((rssi) == LL_RF_RSSI_UNDEFINED || (rssi) == LL_RF_RSSI_INVALID)) ?  \
@@ -199,14 +180,7 @@ extern "C"
 
 // corrects RSSI if valid, otherwise returns not available
 // Note: Input is uint8, output int8.
-#ifdef USE_RCL
 #define LL_CHECK_LAST_RSSI( rssi ) (rssi)
-#else
-#define LL_CHECK_LAST_RSSI( rssi )                                             \
-          ((rssi) == LL_RF_RSSI_UNDEFINED || (rssi) == LL_RF_RSSI_INVALID)  ?  \
-          (int8)LL_RSSI_NOT_AVAILABLE                                       :  \
-          ((int8)(rssi) - rssiCorrection)
-#endif
 #define CHECK_CRITICAL_SECTION() (__get_BASEPRI() & 0x20 )
 
 #define LL_CMP_BDADDR( dstPtr, srcPtr )                                        \
@@ -236,6 +210,11 @@ extern "C"
 #define US_TO_RAT_TICKS( us )              ((us) << 2)
 #define RAT_TICKS_TO_US( rat )             ((rat) >> 2)
 
+#define SW_TX_POWER_TABLE (llUserConfig.lrfTxPowerTablePtr)
+
+#define CONVERT_1US_TO_0_625MS( us )         ( us / 625 )     //!< Convert US to 0.625 ms
+#define CONVERT_1_25MS_TO_0_625MS( ms )      ( ms << 1 )      //!< Convert 1.25 ms to 0.625 ms
+
 /*******************************************************************************
  * CONSTANTS
  */
@@ -255,6 +234,7 @@ extern "C"
 #define LL_STATE_MODEM_TEST_TX                         0x0B
 #define LL_STATE_MODEM_TEST_RX                         0x0C
 #define LL_STATE_MODEM_TEST_TX_FREQ_HOPPING            0x0D
+#define LL_STATE_SDAA_RX_WINDOW                        0x0E
 // Extended Advertising
 
 // Pre release flag for the health check
@@ -302,6 +282,7 @@ extern "C"
 #define HW_FAIL_NO_TIMER_AVAILABLE                     0x8E
 #define HW_FAIL_EXTENDED_AL_FAULT                      0x8F
 #define HW_FAIL_NO_RAT_COMPARE_AVAILABLE               0x90
+#define HW_FAIL_START_EXT_ADV_ERROR                    0x91
 #define HW_FAIL_RF_DRIVER_ERROR                        0xE0
 #define HW_FAIL_UNKNOWN_ERROR                          0xFF
 
@@ -338,6 +319,7 @@ extern "C"
 #define LL_PKT_HDR_LEN                                 2
 #define LL_PKT_MIC_LEN                                 4
 #define LL_PKT_CRC_LEN                                 3
+#define LL_PKT_DATAENTRY_DATA_OFFSET                   4
 
 // Payload sizes
 // Note: For control packets, this is the Opcode + CtrData.
@@ -369,8 +351,23 @@ extern "C"
 #define LL_MIN_USED_CHANNELS_IND_LEN                   3
 #define LL_CTE_REQ_PAYLOAD_LEN                         2
 #define LL_CTE_RSP_PAYLOAD_LEN                         1
+#define LL_CS_CHANNEL_MAP_IND_PL_LEN                   11
+#define LL_CS_FAE_RSP_PL_LEN                           73
+#define LL_CS_FAE_REQ_PL_LEN                           1
+#define LL_CS_TERMINATE_REQ_PL_LEN                     5
+#define LL_CS_TERMINATE_RSP_PL_LEN                     5
+#define LL_CS_IND_PL_LEN                               19
+#define LL_CS_RSP_PL_LEN                               22
+#define LL_CS_REQ_PL_LEN                               29
+#define LL_CS_CONFIG_RSP_PL_LEN                        2
+#define LL_CS_CONFIG_REQ_PL_LEN                        28
+#define LL_CS_CAPABILITIES_RSP_PAYLOAD_LEN             26
+#define LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN             26
+#define LL_CS_SEC_RSP_PL_LEN                           21
+#define LL_CS_SEC_REQ_PL_LEN                           21
+
 // set to one byte larger than the largest control packet length
-#define LL_INVALID_CTRL_LEN                            25
+#define LL_INVALID_CTRL_LEN                            74
 
 // miscellaneous fields, in bytes
 #define LL_CONNECT_IND_LL_DATA_LEN                     22
@@ -407,10 +404,10 @@ extern "C"
 #define LL_WINDOW_SIZE                                 2  // 2.5ms in 1.25ms ticks
 #define LL_WINDOW_OFFSET                               0  // 1.25ms + 0
 #define LL_LINK_SETUP_TIMEOUT                          5  // 6 connection intervals (i.e. 0..5)
-#define LL_LINK_MIN_WIN_OFFSET                         2  // in 625us units
+#define LL_TRANSMIT_WIN_DELAY_LEGACY                   2  // in 625us units ~ 1.25ms
 //
-#define LL_LINK_MIN_WIN_OFFSET_AE_UNCODED              4  // in 625us units
-#define LL_LINK_MIN_WIN_OFFSET_AE_CODED                6  // in 625us units
+#define LL_TRANSMIT_WIN_DELAY_AE_UNCODED               4  // in 625us units ~ 2.5ms
+#define LL_TRANSMIT_WIN_DELAY_LEGACY_AE_CODED          6  // in 625us units ~ 3.75 ms
 
 // Adv PDU Header Fields
 #define LL_ADV_PDU_HDR_TXADDR                          6
@@ -445,42 +442,65 @@ extern "C"
 #define LL_DATA_HCI_OVERHEAD_LENGTH                    5
 
 // Data PDU Control Packet Types
-#define LL_CTRL_CONNECTION_UPDATE_IND                  0  // M
-#define LL_CTRL_CHANNEL_MAP_IND                        1  // M
-#define LL_CTRL_TERMINATE_IND                          2  // M, S
-#define LL_CTRL_ENC_REQ                                3  // M
-#define LL_CTRL_ENC_RSP                                4  //  , S
-#define LL_CTRL_START_ENC_REQ                          5  //  , S
-#define LL_CTRL_START_ENC_RSP                          6  // M, S
-#define LL_CTRL_UNKNOWN_RSP                            7  // M, S
-#define LL_CTRL_FEATURE_REQ                            8  // M
-#define LL_CTRL_FEATURE_RSP                            9  // M, S
-#define LL_CTRL_PAUSE_ENC_REQ                          10 // M
-#define LL_CTRL_PAUSE_ENC_RSP                          11 //  , S
-#define LL_CTRL_VERSION_IND                            12 // M, S
-#define LL_CTRL_REJECT_IND                             13 //  , S
-#define LL_CTRL_PERIPHERAL_FEATURE_REQ                 14 //  , S
-#define LL_CTRL_CONNECTION_PARAM_REQ                   15 // M, S
-#define LL_CTRL_CONNECTION_PARAM_RSP                   16 //  , S
-#define LL_CTRL_REJECT_EXT_IND                         17 // M, S
-#define LL_CTRL_PING_REQ                               18 // M, S
-#define LL_CTRL_PING_RSP                               19 // M, S
-#define LL_CTRL_LENGTH_REQ                             20 // M, S
-#define LL_CTRL_LENGTH_RSP                             21 // M, S
-#define LL_CTRL_PHY_REQ                                22 // M, S
-#define LL_CTRL_PHY_RSP                                23 //  , S
-#define LL_CTRL_PHY_UPDATE_REQ                         24 // M
-#define LL_CTRL_MIN_USED_CHANNELS_IND                  25 //  , S
-#define LL_CTRL_CTE_REQ                                26 // M, S
-#define LL_CTRL_CTE_RSP                                27 // M, S
-//
-#define LL_CTRL_INVALID_OPCODE                         200
+// Note: When adding packets here, note that the LL_CTRL_PKT_VERIFY_RANGE macro needs to be updated
+#define  LL_CTRL_CONNECTION_UPDATE_IND                 0x00 // C
+#define  LL_CTRL_CHANNEL_MAP_IND                       0x01 // C
+#define  LL_CTRL_TERMINATE_IND                         0x02 // C, P
+#define  LL_CTRL_ENC_REQ                               0x03 // C
+#define  LL_CTRL_ENC_RSP                               0x04 //  , P
+#define  LL_CTRL_START_ENC_REQ                         0x05 //  , P
+#define  LL_CTRL_START_ENC_RSP                         0x06 // C, P
+#define  LL_CTRL_UNKNOWN_RSP                           0x07 // C, P
+#define  LL_CTRL_FEATURE_REQ                           0x08 // C
+#define  LL_CTRL_FEATURE_RSP                           0x09 // C, P
+#define  LL_CTRL_PAUSE_ENC_REQ                         0x0A // C
+#define  LL_CTRL_PAUSE_ENC_RSP                         0x0B //  , P
+#define  LL_CTRL_VERSION_IND                           0x0C // C, P
+#define  LL_CTRL_REJECT_IND                            0x0D //  , P
+#define  LL_CTRL_PERIPHERAL_FEATURE_REQ                0x0E //  , P
+#define  LL_CTRL_CONNECTION_PARAM_REQ                  0x0F // C, P
+#define  LL_CTRL_CONNECTION_PARAM_RSP                  0x10 //  , P
+#define  LL_CTRL_REJECT_EXT_IND                        0x11 // C, P
+#define  LL_CTRL_PING_REQ                              0x12 // C, P
+#define  LL_CTRL_PING_RSP                              0x13 // C, P
+#define  LL_CTRL_LENGTH_REQ                            0x14 // C, P
+#define  LL_CTRL_LENGTH_RSP                            0x15 // C, P
+#define  LL_CTRL_PHY_REQ                               0x16 // C, P
+#define  LL_CTRL_PHY_RSP                               0x17 //  , P
+#define  LL_CTRL_PHY_UPDATE_REQ                        0x18 // C
+#define  LL_CTRL_MIN_USED_CHANNELS_IND                 0x19 //  , P
+#define  LL_CTRL_CTE_REQ                               0x1A // C, P
+#define  LL_CTRL_CTE_RSP                               0x1B // C, P
 
-//
-#define LL_CTRL_TERMINATE_RX_WAIT_FOR_TX_ACK           0xF0 // M (internal to LL only)
+// Returns true if the opcode is in range
+// opcode is treated as unsigned int so there is no point in checking if its >= 0
+#define  LL_CTRL_PKT_VERIFY_RANGE(opcode)              (opcode <= LL_CTRL_CTE_RSP)
 
-#define LL_CTRL_BLE_LOG_STRINGS_MAX 27
-extern char *llCtrl_BleLogStrings[];
+// Channel Sounding Control Procedures
+// Note: When adding packets here, note that the LL_CTRL_CS_PKT_VERIFY_RANGE macro and
+// LL_CTRL_CS_PKT_CALC_LEN_INDEX macro needs to be updated
+#define LL_CTRL_CS_SEC_RSP                             0x2DU //  , P
+#define LL_CTRL_CS_CAPABILITIES_REQ                    0x2EU // C, P
+#define LL_CTRL_CS_CAPABILITIES_RSP                    0x2FU // C, P
+#define LL_CTRL_CS_CONFIG_REQ                          0x30U // C, P
+#define LL_CTRL_CS_CONFIG_RSP                          0x31U // C, P
+#define LL_CTRL_CS_REQ                                 0x32U // C, P
+#define LL_CTRL_CS_RSP                                 0x33U //  , P
+#define LL_CTRL_CS_IND                                 0x34U // C
+#define LL_CTRL_CS_TERMINATE_REQ                       0x35U // C
+#define LL_CTRL_CS_FAE_REQ                             0x36U // C, P
+#define LL_CTRL_CS_FAE_RSP                             0x37U // C, P
+#define LL_CTRL_CS_CHANNEL_MAP_IND                     0x38U // C
+#define LL_CTRL_CS_SEC_REQ                             0x39U // C
+#define LL_CTRL_CS_TERMINATE_RSP                       0x3AU // C, P
+
+// Returns true if the opcode is in range
+#define LL_CTRL_CS_PKT_VERIFY_RANGE(opcode)            (opcode >= LL_CTRL_CS_SEC_RSP && opcode <= LL_CTRL_CS_TERMINATE_RSP)
+
+// Calculate the CS offset in packet length table
+#define LL_CTRL_CS_PKT_CALC_LEN_INDEX(opcode)          (opcode - LL_CTRL_CS_SEC_RSP)
+
+#define  LL_CTRL_INVALID_OPCODE                        0xC8
 //
 // The following "control packet types" are internally defined to assist the
 // Link Layer with control procedure processing.
@@ -497,16 +517,24 @@ extern char *llCtrl_BleLogStrings[];
 // caused by a received packet, must be dequeued and restored at a later time
 // without being re-queued on the Tx FIFO.
 //
+#define  LL_CTRL_TERMINATE_RX_WAIT_FOR_TX_ACK          0xF0 // C (internal to LL only)
+
 // The LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE type is used to delay the processing
 // of a received control packet.
-#define LL_CTRL_DUMMY_PLACE_HOLDER_TRANSMIT            0xFC
-#define LL_CTRL_DUMMY_PLACE_HOLDER_TX_PENDING          0xFD
-#define LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE             0xFE
-#define LL_CTRL_UNDEFINED_PKT                          0xFF
+#define  LL_CTRL_DUMMY_PLACE_HOLDER_TRANSMIT            0xFC
+#define  LL_CTRL_DUMMY_PLACE_HOLDER_TX_PENDING          0xFD
+#define  LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE             0xFE
+#define  LL_CTRL_UNDEFINED_PKT                          0xFF
+
+#define NUM_OF_CTRL_PKT                                 28
+#define NUM_OF_CS_CTRL_PKT                              14
+
+#define LL_CTRL_BLE_LOG_STRINGS_MAX                     27
+extern char *llCtrl_BleLogStrings[];
 
 // There is only supposed to be at most one control procedure pending, but some
 // extra space is allocated here just in case some queueing is required.
-#define LL_MAX_NUM_CTRL_PROC_PKTS                      4
+#define LL_MAX_NUM_CTRL_PROC_PKTS                      10
 
 // Control Procedure Actions
 #define LL_CTRL_PROC_STATUS_SUCCESS                    0
@@ -574,10 +602,12 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_CA_40_PPM                                   40
 #define LL_CA_50_PPM                                   50
 #define LL_CA_100_PPM                                  100
+#define LL_CA_500_PPM                                  500
 
 // Default SCA
 #define LL_SCA_CENTRAL_DEFAULT                         5 // 50ppm (ordinal)
-#define LL_SCA_PERIPHERAL_DEFAULT                           LL_CA_40_PPM
+#define LL_SCA_PERIPHERAL_DEFAULT                      LL_CA_40_PPM
+#define LL_SCA_PERIPHERAL_DEFAULT_LFOSC                LL_CA_500_PPM
 
 // TX Output Power Related
 #define LL_TX_POWER_0_DBM                              0
@@ -626,27 +656,34 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_FIRST_RF_CHAN_ADJ                           (LL_FIRST_RF_CHAN_FREQ - LL_FIRST_RF_CHAN_FREQ_OFFSET)
 #define LL_LAST_RF_CHAN_ADJ                            (LL_LAST_RF_CHAN_FREQ - LL_FIRST_RF_CHAN_FREQ_OFFSET)
 
+//defines for converter channel from BLE to RF channel
+#define LL_RF_FREQ_HOP                                  2        // hop between 2 consecutive channels (in MHZ)
+#define LL_BLE_CHANNEL_11                               11       // BLE channel 11.
+// number of adv channels
+#define LL_ONE_ADV_CHANNEL                              1
+#define LL_TWO_ADV_CHANNEL                              2
+
 /*
 ** FCFG and CCFG Offsets, and some Miscellaneous
 */
 
 // Flash Size
-#if !defined(CC26X2) && !defined(CC13X2) && !defined(CC13X2P) && !defined(CC13X4) && !defined(CC23X0)
+#if !defined(CC26X2) && !defined(CC13X2) && !defined(CC13X2P) && !defined(CC13X4) && !defined(CC23X0) && !defined(CC26X4)
 #define LL_FLASH_PAGE_SIZE                             4096      // in bytes
-#else //Agama CC26X2 || CC13X2 || CC13X2P || CC13X4
+#else //Agama CC26X2 || CC13X2 || CC13X2P || CC13X4 || CC26X4
 #define LL_FLASH_PAGE_SIZE                             8192      // in bytes
-#endif ////Agama CC26X2 || CC13X2 || CC13X2P || CC13X4
+#endif ////Agama CC26X2 || CC13X2 || CC13X2P || CC13X4 || CC26X4
 #define LL_FLASH_SIZE_OFFSET                           0x2B1     // in FCFG; num of pages
 
 // BADDR Flash Address Offset in CCA (i.e. flash programmer BLE address)
 #ifndef CC23X0
-#if !defined(CC26X2) && !defined(CC13X2) && !defined(CC13X2P) && !defined(CC13X4)
+#if !defined(CC26X2) && !defined(CC13X2) && !defined(CC13X2P) && !defined(CC13X4) && !defined(CC26X4)
 #define LL_BADDR_PAGE_OFFSET                           0xFD0     // in CCFG (CCA); LSB..MSB
 #elif defined(CC13X4)
 #define LL_BADDR_PAGE_OFFSET                           0x00000020 // in CCFG (CCA); LSB..MSB
-#else //Agama CC26X2 || CC13X2 || CC13X2P || CC13X4
+#else //Agama CC26X2 || CC13X2 || CC13X2P || CC13X4 || CC26X4
 #define LL_BADDR_PAGE_OFFSET                           0x1FD0     // in CCFG (CCA); LSB..MSB
-#endif ////Agama CC26X2 || CC13X2 || CC13X2P ||CC13X4
+#endif ////Agama CC26X2 || CC13X2 || CC13X2P ||CC13X4 || CC26X4
 #endif
 #define LL_BADDR_PAGE_LEN                              6
 // BADDR Address Offset in FCFG1 (i.e. permanent BLE address)
@@ -756,7 +793,25 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_FEATURE_CONNECTION_SUBRATING                0x20          //     "Y"
 #define LL_FEATURE_CONNECTION_SUBRAING_HOST_SUPPORT    0x40          //     "Y"
 #define LL_FEATURE_CHANNEL_CLASSIFICATION              0x80          //     "Y"
-// Byte 5 - Byte 7
+// Byte 5
+#define LL_FEATURE_RESERVED0                           0x01
+#define LL_FEATURE_RESERVED1                           0x02
+#define LL_FEATURE_RESERVED2                           0x04
+#define LL_FEATURE_RESERVED3                           0x08
+#define LL_FEATURE_RESERVED4                           0x10
+#define LL_FEATURE_RESERVED5                           0x20
+#define LL_FEATURE_CS                                  0x40
+#define LL_FEATURE_CS_HOST                             0x80
+// Byte 6
+#define LL_FEATURE_RESERVED0                           0x01
+#define LL_FEATURE_RESERVED1                           0x02
+#define LL_FEATURE_RESERVED2                           0x04
+#define LL_FEATURE_RESERVED3                           0x08
+#define LL_FEATURE_RESERVED4                           0x10
+#define LL_FEATURE_RESERVED5                           0x20
+#define LL_FEATURE_RESERVED6                           0x40
+#define LL_FEATURE_RESERVED7                           0x80
+// Byte 7
 #define LL_FEATURE_RESERVED0                           0x01
 #define LL_FEATURE_RESERVED1                           0x02
 #define LL_FEATURE_RESERVED2                           0x04
@@ -789,7 +844,12 @@ extern char *llCtrl_BleLogStrings[];
 
 #ifndef CC23X0
 // CM0 FW Parameters
+#ifndef CC33xx
 #define CM0_RAM_BASE                                   0x21000028
+#else
+#define CM0_RAM_BASE                                   0x45C0f628
+#endif
+#define CM0_RAM_RPA_CFG_ADDR                           (CM0_RAM_BASE + 216) // pRpaCfg
 #define CM0_RAM_EXT_DATA_LEN_ADDR                      (CM0_RAM_BASE + 162) // dataLenMask/maxDatalen
 #define CM0_RAM_RX_IFS_TIMEOUT_ADDR                    (CM0_RAM_BASE + 166) // rxIfsTimeout
 #define CM0_RAM_START_TO_TX_RAT_OFFSET_ADDR            (CM0_RAM_BASE + 32)  // startToTxRatOffset
@@ -902,7 +962,7 @@ extern char *llCtrl_BleLogStrings[];
 // BLE5 PHYs
 #define BLE5_1M_PHY                                    0
 #define BLE5_2M_PHY                                    1
-#define BLE5_CODED_PHY                                 2
+#define BLE5_CODED_PHY                                 2U
 #define BLE5_RESERVED_PHY                              3
 // Rx Status
 #define BLE5_S8_PHY                                    2
@@ -1002,6 +1062,25 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_HEALTH_CHECK_INIT_DEFAULT_THRESHOLD  (40000 * RAT_TICKS_IN_1MS)   //40 sec max scan interval
 #define LL_HEALTH_CHECK_ADV_DEFAULT_THRESHOLD   (10000 * RAT_TICKS_IN_1MS)   //10 sec max adv interval
 
+/*
+ ** Connection indication's defines
+ */
+#define LL_CONN_IND_HEADER_OFFSET            0     // 0-1   (2 octets)
+#define LL_CONN_IND_INITIATOR_ADDRESS_OFFSET 2     // 2-7   (6 octets)
+#define LL_CONN_IND_ACCESS_ADDRESS_OFFSET    14    // 14-17 (4 octets)
+#define LL_CONN_IND_TRANSMIT_WINDOW_OFFSET   22    // 22-23 (2 octets)
+#define LL_CONN_IND_INTERVAL_OFFSET          24    // 24-25 (2 octets)
+#define LL_CONN_IND_LATENCY_OFFSET           26    // 26-27 (2 octets)
+#define LL_CONN_IND_TIMEOUT_OFFSET           28    // 28-29 (2 octets)
+#define LL_CONN_IND_CHANNEL_MAP_OFFSET       30    // 30-34 (5 octets)
+
+#define LL_MAX_SUPERVISION_TIMEOUT           0x0C80
+#define LL_MIN_SUPERVISION_TIMEOUT           0x000A
+
+#define LL_RCL_PKT_NUM_PAD_BTYES             3
+#define LL_RCL_PKT_HDR_LEN                   2
+
+#define LL_MAX_HCI_EVENT_LEN                 244
 /*******************************************************************************
  * TYPEDEFS
  */
@@ -1020,7 +1099,7 @@ typedef struct
   uint8  winSize;                                    // window size
   uint16 winOffset;                                  // window offset
   uint16 connInterval;                               // connection interval
-  uint16 peripheralLatency;                               // number of connection events the peripheral can ignore
+  uint16 peripheralLatency;                          // number of connection events the peripheral can ignore
   uint16 connTimeout;                                // supervision connection timeout
 } connParam_t;
 
@@ -1176,19 +1255,19 @@ typedef struct
 // Reject Indication Extended
 typedef struct
 {
-  uint8 rejectOpcode;                                // opcode that was rejected
-  uint8 errorCode;                                   // error code for rejection
+  uint8              rejectOpcode;                                // opcode that was rejected
+  uint8              errorCode;                                   // error code for rejection
 } rejectIndExt_t;
 
 // Control Procedure Information
 typedef struct
 {
-  uint8  ctrlPktActive;                              // control packet at head of queue has been queued for Tx
-  uint8  ctrlPkts[ LL_MAX_NUM_CTRL_PROC_PKTS ];      // queue of control packets to be processed
-  uint8  ctrlPktCount;                               // number of queued control packets
-  uint16 ctrlTimeoutVal;                             // timeout in CI events for control procedure for this connection
-  uint16 ctrlTimeout;                                // timeout counter in CI events for control procedure
-  uint8  ctrlPktPending;                             // type of received control packet whose processing has been delayed
+  uint8               ctrlPktActive;                              // control packet at head of queue has been queued for Tx
+  uint8               ctrlPkts[ LL_MAX_NUM_CTRL_PROC_PKTS ];      // queue of control packets to be processed
+  uint8               ctrlPktCount;                               // number of queued control packets
+  uint16              ctrlTimeoutVal;                             // timeout in CI events for control procedure for this connection
+  uint16              ctrlTimeout;                                // timeout counter in CI events for control procedure
+  uint8               ctrlPktPending;                             // type of received control packet whose processing has been delayed
 } ctrlPktInfo_t;
 
 // Packet Error Rate Information - General
@@ -1199,6 +1278,30 @@ typedef struct
   uint16 numEvents;                                  // number of connection events
   uint16 numMissedEvts;                              // number of missed connection events
 } perInfo_t;
+
+// RX Statistics Information - General
+typedef struct
+{
+  uint16 numRxOk;                                    // number of okay Rx pkts
+  uint16 numRxCtrl;                                  // number of okay Rx ctrl pkts
+  uint16 numRxCtrlAck;                               // number of okay Rx ctrl pkts Acked
+  uint16 numRxCrcErr;                                // number of not okay Rx pkts
+  uint16 numRxIgnored;                               // number of okay Rx pkts ignored
+  uint16 numRxEmpty;                                 // number of okay Rx pkts with no payload
+  uint16 numRxBufFull;                               // number of pkts discarded
+} rxStats_t;
+
+// TX Statistics Information - General
+typedef struct
+{
+  uint16 numTx;                                      // number of Tx pkts
+  uint16 numTxAck;                                   // number of Tx pkts Acked
+  uint16 numTxCtrl;                                  // number of Tx ctrl pkts
+  uint16 numTxCtrlAck;                               // number of Tx ctrl pkts Acked
+  uint16 numTxCtrlAckAck;                            // number of Tx ctrl pkts Acked that were Acked
+  uint16 numTxRetrans;                               // number of retransmissions
+  uint16 numTxEntryDone;                             // number of pkts on Tx queue that are finished
+} txStats_t;
 
 // TX Data
 typedef struct txData_t
@@ -1238,10 +1341,10 @@ typedef struct
 // Length Information
 typedef struct
 {
-  uint16 connMaxTxOctets;                            // max payload bytes sent by this device
   uint16 connMaxRxOctets;                            // max payload bytes this device can receive
-  uint16 connMaxTxTime;                              // max time (us) this device will take to transmit payload
   uint16 connMaxRxTime;                              // max time (us) this device can take to receive payload
+  uint16 connMaxTxOctets;                            // max payload bytes sent by this device
+  uint16 connMaxTxTime;                              // max time (us) this device will take to transmit payload
   uint16 connRemoteMaxTxOctets;                      // max payload bytes peer device will send
   uint16 connRemoteMaxRxOctets;                      // max payload bytes peer can receive
   uint16 connRemoteMaxTxTime;                        // max time (us) peer will take to transmit
@@ -1290,7 +1393,7 @@ typedef struct
   uint16_t packets;
   // Total number of CRC errors for this connection.
   uint16_t errors;
-  uint8_t  nextTaskType; // Type of next BLE task
+  uint16_t nextTaskType; // Type of next BLE task
   uint32_t nextTaskTime; // time to next BLE task
   uint16_t eventCounter; // event Counter
   uint32_t timeStamp;    // timestamp (anchor point)
@@ -1391,11 +1494,14 @@ struct llConn_t
   // Packet Error Rate
   perInfo_t         perInfo;                            // PER
   perByChan_t      *perInfoByChan;                      // PER by Channel
+  // Rx and Tx Statistics
+  rxStats_t         rxStats;                            // RX statistics
+  txStats_t         txStats;                            // TX statistics
   // Peer Address
   // Note: Address must start on word boundary!
   peerInfo_t        peerInfo;                           // peer device address and address type
   // Connection Event Notification
-  uint8             taskID;                             // user task ID to send task event
+  uint16            taskID;                             // user task ID to send task event
   uint16            taskEvent;                          // user event to send at end of connection event
 
   // TEMP: THIS BELONGS IN taskInfo_t, BUT THEN ANOTHER MALLOC IS NEEDED.
@@ -1448,7 +1554,9 @@ struct llConn_t
   uint8             StarvationMode:1;                   // connection starvation mode on/off
   uint8             numLSTORetries:3;                   // connection number of retries in LSTO state
   uint8             paramUpdateNotifyHost:1;            // indicates that there was a param update with param change in connInterval, connTimeout or peripheralLatency
-  uint8             reserved:3;                         // reserved
+  uint8             procInitiator:1;                    // indicates that this device has sent the req (initaite the procedure)
+  uint8             reserved:2;                         // reserved
+  uint8             ownAddrType;                        // Own device address type - used for dual advertise sets with different types.
 };
 
 // Per BLE LL Connection
@@ -1730,12 +1838,15 @@ typedef struct
 #define LL_TEST_MODE_TP_CON_ADV_BI_02                72
 #define LL_TEST_MODE_TP_ENC_INI_BI_01                80
 #define LL_TEST_MODE_TP_CON_INI_BI_02                81
+#define LL_TEST_MODE_TP_HCI_CM_BV_04                 82
+#define LL_TEST_MODE_TP_CON_MAS_BI_07                83
 // Tickets
 #define LL_TEST_MODE_JIRA_220                        200
 #define LL_TEST_MODE_MISSED_SLV_EVT                  201
 #define LL_TEST_MODE_JIRA_2756                       202
 #define LL_TEST_MODE_JIRA_3478                       203
 #define LL_TEST_MODE_JIRA_3646                       204
+#define LL_TEST_MODE_JIRA_4785                       205
 #define LL_TEST_MODE_INVALID                         0xFF
 
 typedef struct
@@ -1757,13 +1868,6 @@ typedef struct
  * GLOBAL VARIABLES
  */
 
-#ifndef USE_RCL
-// RF open parameter to specify PRCM Mode and pointers to CPE/MCE/RFE patches
-extern RF_Mode      rfMode;
-// FW Parameter structure (for Extended Data Length)
-extern rfOpImmedCmd_RW_FwParam_t fwParCmd;
-extern rfOpCmd_runImmedCmd_t     runFwParCmd;
-#endif
 // Device Addresses
 extern uint8 ownPublicAddr[];
 extern uint8 ownRandomAddr[];
@@ -1776,7 +1880,8 @@ extern dtmInfo_t     *dtmInfo;                        // direct test mode data
 extern sizeInfo_t    sizeInfo;                        // size info of various data structs
 extern buildInfo_t   buildInfo;                       // build revision data
 extern featureSet_t  deviceFeatureSet;                // device feature set
-extern RFBLEDPL_TX_POWER_TYPE   curTxPowerVal;     // current Tx Power Table Index
+extern RFBLEDPL_TX_POWER_TYPE   curTxPowerVal;        // current Tx Power Table Index
+extern RFBLEDPL_TX_POWER_TYPE   maxTxPwrForDTM;       // max power override for DTM
 extern rfPathComp_t *pRfPathComp;                     // RF Tx Path Compensation data
 extern uint16        taskEndStatus;                   // radio task end status
 extern uint16        postRfOperations;                // flags for post-RF operations
@@ -1791,7 +1896,6 @@ extern uint8         numComplPktsFlush;               // flag to indicate send n
 #if defined( CC26XX ) || defined( CC13XX )
 extern uint16        rfCfgAdiVal;                     // RF Config Value for ADI init
 #endif // CC26XX/CC13XX
-extern uint8         scanReqRpt;                      // Scan Request Report flag
 #if defined(CC13X2P)
 extern uint8         txPwrRfGainReg;                  // index into common override register table for HP PA RF Gain
 #endif // CC13X2P
@@ -1817,6 +1921,13 @@ extern uint16 supportedMaxTxOctets;
 extern uint16 supportedMaxTxTime;
 extern uint16 supportedMaxRxOctets;
 extern uint16 supportedMaxRxTime;
+
+#ifdef LL_TEST_MODE
+extern uint16 invalidRxOctets;
+extern uint16 invalidRxTime;
+extern uint16 invalidTxOctets;
+extern uint16 invalidTxTime;
+#endif
 
 // V5.0 - 2M and Coded PHY
 extern uint8 defaultPhy;
@@ -1871,6 +1982,9 @@ extern uint8  qosDefaultPriorityPerAdvParameter;
 extern uint8  qosDefaultPriorityPerScnParameter;
 extern uint8  defaultChannelMap[LL_NUM_BYTES_FOR_CHAN_MAP];
 
+extern const uint8 ctrlPktLenTable[NUM_OF_CTRL_PKT];
+extern const uint8 ctrlCsPktLenTable[NUM_OF_CS_CTRL_PKT];
+
 /*******************************************************************************
  * FUNCTIONS
  */
@@ -1893,6 +2007,7 @@ extern void                 llProcessPostRfOps( void );
 extern void                 llSetTxPower( RFBLEDPL_TX_POWER_TYPE );
 extern void                 llSetTxPwrLegacy( uint8 );
 extern int8                 llGetTxPower( void );
+extern uint16               llGetCsConnTaskID( void );
 extern uint8                llTxPwrPoutLU( int8 );
 extern uint8                llTxPwrLU( uint16 );
 extern void                 llTxPwrSetRfGainIndex( uint32 *);
@@ -1907,39 +2022,19 @@ extern void                 llRfOverrideCteValue(uint32, uint16 , uint8 );
 #ifndef CC23X0
 extern void                 llRfOverrideCommonValue(uint32,uint8);
 #endif
-
+extern uint16               llBleToRfChannel(uint8);
 //
-#ifdef USE_RCL
-extern RCL_Handle            rfHandle;
-#else
-extern RF_EventMask         rfEvent;
-extern RF_Handle            rfHandle;
-extern RF_CmdHandle         rfCmdHandle;
-#endif
+extern RCL_Handle           rfHandle;
 // Control Procedure Setup
-extern uint8                llSetupUpdateParamReq( llConnState_t * );           // M
-extern uint8                llSetupUpdateChanReq( llConnState_t * );            // M
-extern uint8                llSetupEncReq( llConnState_t * );                   // M
-extern uint8                llSetupEncRsp( llConnState_t * );                   // S
-extern uint8                llSetupStartEncReq( llConnState_t * );              // S
-extern uint8                llSetupStartEncRsp( llConnState_t * );              // M, S
-extern uint8                llSetupPauseEncReq( llConnState_t * );              // M
-extern uint8                llSetupPauseEncRsp( llConnState_t * );              // S
-extern uint8                llSetupRejectInd( llConnState_t * );                // S
-extern uint8                llSetupFeatureSetReq( llConnState_t * );            // M, S
-extern uint8                llSetupFeatureSetRsp( llConnState_t * );            // M, S
-extern uint8                llSetupVersionIndReq( llConnState_t * );            // M
-extern uint8                llSetupTermInd( llConnState_t * );                  // M, S
-extern uint8                llSetupUnknownRsp( llConnState_t * );               // M, S
-extern uint8                llSetupPingReq( llConnState_t * );                  // M, S
-extern uint8                llSetupPingRsp( llConnState_t * );                  // M, S
-extern uint8                llSetupConnParamReq( llConnState_t * );             // M, S
-extern uint8                llSetupConnParamRsp( llConnState_t * );             //  , S
-extern uint8                llSetupRejectIndExt( llConnState_t * );             // M, S
+
+uint8_t              llSetupCtrlPkt( llConnState_t *connPtr, uint8_t ctrlPkt );
+void                 llBuildCtrlPktPeri( llConnState_t *connPtr, uint8 *pData, uint8_t ctrlPkt );
+void                 llBuildCtrlPktCent( llConnState_t *connPtr,uint8 *pData, uint8_t ctrlPkt );
+void                 llPostSetupCtrlPktPeri( llConnState_t *connPtr, uint8_t ctrlPkt );
+void                 llPostSetupCtrlPktCent( llConnState_t *connPtr, uint8_t ctrlPkt );
 //
-extern uint8                llSetupPhyCtrlPkt( llConnState_t *, uint8 );        // M, S
-extern uint8                llSetupLenCtrlPkt( llConnState_t *, uint8 );        // M, S
-extern uint8                llSetupCte( llConnState_t *, uint8 );               // M, S
+extern uint8                llSetupCte( llConnState_t *, uint8 );               // C, P
+extern void                 llSetupDataEntry( RCL_Buffer_TxBuffer *dataEntry, uint8 cmdLen, uint8 encEnabled ); // TODO add C, P thing
 
 // Control Procedure Management
 extern void                 llEnqueueCtrlPkt( llConnState_t *, uint8 );
@@ -1960,6 +2055,10 @@ extern uint8                llGetCteInfo( uint8, void * );
 extern uint8                llSetCteAntennaArray(llCteAntSwitch_t *, uint8 *, uint8 , uint8);
 #endif
 extern void                 llApplyParamUpdate( llConnState_t * );
+extern void                 llRemoveFeaturesForSendToPeer ( uint8 * );
+
+// SDAA task
+extern uint8                llSDAASetupRXWindowCmd(void);
 
 // Data Channel Management
 extern void                 llProcessChanMap( llConnState_t *, uint8 * );
@@ -1986,7 +2085,7 @@ extern void                 llSortActiveConns( uint8 *, uint8 );
 extern void                 llShellSortActiveConns(uint8 *activeConns, uint8 numActiveConns);
 extern void                 llConnCleanup( llConnState_t * );
 extern void                 llConnTerminate( llConnState_t *, uint8  );
-extern uint8                llConnExists( uint8, uint8 *, uint8 );
+extern uint8                llConnExists( uint8 *, uint8 );
 extern uint32               llGenerateCRC( void );
 extern uint8                llEventInRange( uint16 , uint16 , uint16  );
 extern uint16               llEventDelta( uint16 , uint16  );
@@ -2018,11 +2117,7 @@ extern void                 llCombinePDU( uint16, uint8 *, uint16, uint8 );
 extern uint8                llFragmentPDU( llConnState_t *, uint8 *, uint16 );
 extern uint8                *llMemCopySrc( uint8 *, uint8 *, uint8 );
 extern uint8                *llMemCopyDst( uint8 *, uint8 *, uint8 );
-#ifdef USE_RCL
 extern void                 llUpdateRxBuffersForActiveConnections(List_List *rxBuffers);
-#else
-extern void                 llCreateRxBuffer( llConnState_t *, dataEntry_t *);
-#endif
 extern void                 llCheckRxBuffers( llConnState_t *connPtr );
 extern void                 llReplaceRxBuffers( llConnState_t * );
 extern uint16               llTime2Octets( uint8, uint8, uint16, uint8 );
@@ -2049,6 +2144,7 @@ extern void                 llProcessScanRxFIFO( uint8 scanStatus );
 
 // Initiator Task End Cause
 extern void                 llInit_TaskConnect( void );
+extern void                 llExtInit_ResolveConnRsp( void );
 extern void                 llInit_TaskEnd( void );
 
 // Central Task End Cause
@@ -2090,20 +2186,22 @@ extern void                 llProcessPeripheralConnectionCreated( void );
 extern void                 llProcessAdvAddrResolutionTimeout( void );
 extern void                 llProcessConnectionEstablishFailed( uint8 role, uint8 reason );
 
-extern uint8                llConvertBlePhyToLlPhy(uint8 blePhy, uint8 *llPhy);
+extern uint8                llConvertBlePhyToLlPhy(uint8 blePhy, uint8 *llPhy, uint8 *llPhyCodedOpt);
 extern uint8                llConvertLlPhyToBlePhy(uint8 llPhy, uint8 *blePhy);
 extern uint8                llConvertLlPhyOptToBlePhyOpt(uint8 llPhyOpt, uint8 *blePhyOpt);
+extern void                 llConvertAePhyToBlePhy(uint8 llPhy, uint8 *blePhy);
 
 extern uint8                llSetPhy(llConnState_t *connPtr, uint8 rxPhy);
 extern void                 llSetRangeDelay(llConnState_t *connPtr);
 
-extern uint8                RfBleDpl_setPhy(uint8 connId, uint8 phy, uint8 phyOpts);
+extern uint8                RfBleDpl_setConnPhy(uint8 connId, uint8 phy, uint8 phyOpts);
+extern uint8                RfBleDpl_setAdvPhy(void *pRfCmd, uint8 primPhy, uint8 secPhy);
 extern void                 RfBleDpl_setRangeDelay(uint8 connId, uint8 rangeDelay);
 
 /* Tx Power apis */
 extern uint8                     RfBleDpl_getNumTxPwrVals();
 extern RFBLEDPL_TX_POWER_HW_TYPE RfBleDpl_getTxPowerDefaultIdx();
-extern void                      RfBleDpl_setTxPower(uint32 *pRfCmd, RFBLEDPL_TX_POWER_TYPE txPower);
+extern void                      RfBleDpl_setTxPower(uint32 *pRfCmd, RFBLEDPL_TX_POWER_HW_TYPE txPower);
 extern RFBLEDPL_TX_POWER_HW_TYPE RfBleDpl_getTxPower(RFBLEDPL_TX_POWER_TYPE txPower);
 extern int8                      RfBleDpl_getTxPowerDbm(RFBLEDPL_TX_POWER_TYPE txPower);
 extern RFBLEDPL_TX_POWER_TYPE    RfBleDpl_getTxPowerByTxPowerDbm(int8 txPowerDbm, uint8 fraction);
@@ -2111,7 +2209,13 @@ extern RFBLEDPL_TX_POWER_TYPE    RfBleDpl_getTxPowerMin();
 extern RFBLEDPL_TX_POWER_TYPE    RfBleDpl_getTxPowerMax();
 extern bool                      RfBleDpl_txPowerIsValid(RFBLEDPL_TX_POWER_TYPE txPower);
 
-extern void                      llSetPower(uint32 *rfCmd, RFBLEDPL_TX_POWER_TYPE curTxPowerVal, RFBLEDPL_TX_POWER_TYPE txPower);
+extern void                      llSetPower(uint32 *rfCmd, RFBLEDPL_TX_POWER_TYPE curTxPowerVal, RFBLEDPL_TX_POWER_HW_TYPE txPower);
+
+#ifdef BLE_HEALTH
+// Health Toolkit api
+uint8_t llDbgInf_addSchedRec(taskInfo_t * const llTask);
+uint8_t llDbgInf_addConnTerm(uint16_t connHandle, uint8_t reasonCode);
+#endif //BLE_HEALTH
 
 // Health check api
 extern void llHealthUpdateWrapperForOsal(void);
@@ -2124,6 +2228,9 @@ extern void llCreateCommonFeatureSet( llConnState_t *connPtr, uint8 *pBuf );
 
 // Tx queue api
 uint8 llQueryTxQueue(uint32 addr);
+
+// Connection Ind
+extern uint8 llValidateConnectIndPkt( uint8 * );
 
 #ifdef __cplusplus
 }

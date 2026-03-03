@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2013-2023, Texas Instruments Incorporated
+ Copyright (c) 2013-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -804,7 +804,7 @@ typedef struct _ICall_GSA_RegService_
   gattAttribute_t *pAttrs; //!< Array of attribute records to be registered
   uint16_t numAttrs;       //!< Number of attributes in array
   uint8_t encKeySize;      //!< Minimum encryption key size required by service
-  CONST gattServiceCBs_t *pServiceCBs; //!< Service callback function pointers
+  const gattServiceCBs_t *pServiceCBs; //!< Service callback function pointers
 } ICall_GSA_RegService;
 
 /**
@@ -1103,10 +1103,8 @@ typedef union _ICall_EvtMsg_
   ICall_HciExtEvt    hciExtEvt;    //!< HCI EXT CMD event message header
 #ifndef CONTROLLER_ONLY
   ICall_GapCmdStatus gapCmdStatus; //!< GAP Command Status event
-#endif // CONTROLLER_ONLY
-#ifndef CC33xx
   ICall_NPIUartMsg   npiUartRxBuf; //!< NPI UART message to app
-#endif // CC33xx
+#endif // CONTROLLER_ONLY
 } ICall_EvtMsg;
 
 /** HCI Generic Command Complete event */

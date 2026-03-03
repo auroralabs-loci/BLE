@@ -5,7 +5,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -279,7 +279,7 @@ extern "C"
  */
 
 /// @cond NODOC
-extern CONST uint8 btBaseUUID[ATT_UUID_SIZE];
+extern const uint8 btBaseUUID[ATT_UUID_SIZE];
 /// @endcond // NODOC
 
 /*********************************************************************

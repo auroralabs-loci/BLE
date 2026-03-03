@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -43,23 +43,19 @@ let deviceId = system.deviceData.deviceId;
 let topModules;
 let templates;
 
-/* Include LogSinkBuf by default */
+/* Include LogSinkBuf for all devices*/
 let logSinks = ["/ti/log/LogSinkBuf"];
 
 /* Include LogSinks conditionally on the board */
-if(!deviceId.match(/CC23.0/)) {
+if(!(deviceId.match(/CC23.0/) || deviceId.match(/CC35.0/))) {
 
     logSinks.push("/ti/log/LogSinkITM");
 }
 
+/* Include LogSinkUART for all devices*/
+logSinks.push("/ti/log/LogSinkUART");
+
 topModules = [
-    {
-        displayName: LogModule.topModuleDisplayName,
-        description: LogModule.topModuleDescription,
-        modules: [
-            "/ti/log/LogModule"
-        ]
-    },
     LogModule.sinksToTopModule(logSinks)
 ];
 

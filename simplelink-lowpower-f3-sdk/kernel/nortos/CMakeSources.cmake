@@ -10,10 +10,6 @@ set(SOURCES_COMMON
     dpl/SystemP_nortos.c
 )
 
-set(SOURCES_CC32XX ${SOURCES_COMMON} dpl/ClockPSysTick_nortos.c dpl/HwiPCC32XX_nortos.c dpl/PowerCC32XX_nortos.c
-                   startup/startup_cc32xx_${TI_TOOLCHAIN_NAME}.c dpl/TimestampPCC32XX_nortos.c
-)
-
 set(SOURCES_CC13XX_CC26XX
     ${SOURCES_COMMON}
     dpl/ClockPTimer_nortos.c
@@ -32,10 +28,14 @@ set(SOURCES_CC13X4_CC26X4 ${SOURCES_CC13XX_CC26XX} startup/startup_cc13x4_cc26x4
 
 set(SOURCES_CC13X4_CC26X4_NS ${SOURCES_CC13XX_CC26XX} startup/startup_cc13x4_cc26x4_${TI_TOOLCHAIN_NAME}_ns.c)
 
-set(SOURCES_CC23X0 ${SOURCES_COMMON} dpl/ClockPLPF3_nortos.c dpl/HwiPCC23X0_nortos.c dpl/TimestampPLPF3_nortos.c
-                   dpl/PowerCC23X0_nortos.c dpl/QueueP_nortos.c
-)
+set(SOURCES_LPF3 ${SOURCES_COMMON} dpl/ClockPLPF3_nortos.c dpl/TimestampPLPF3_nortos.c dpl/QueueP_nortos.c)
+
+set(SOURCES_CC23X0 ${SOURCES_LPF3} dpl/HwiPCC23X0_nortos.c dpl/PowerCC23X0_nortos.c)
 
 set(SOURCES_CC23X0R5 ${SOURCES_CC23X0} startup/startup_cc23x0r5_${TI_TOOLCHAIN_NAME}.c)
 
 set(SOURCES_CC23X0R2 ${SOURCES_CC23X0} startup/startup_cc23x0r2_${TI_TOOLCHAIN_NAME}.c)
+
+set(SOURCES_CC27XX ${SOURCES_LPF3} dpl/HwiPCC27XX_nortos.c dpl/PowerCC27XX_nortos.c
+                   startup/startup_cc27xx_${TI_TOOLCHAIN_NAME}.c
+)

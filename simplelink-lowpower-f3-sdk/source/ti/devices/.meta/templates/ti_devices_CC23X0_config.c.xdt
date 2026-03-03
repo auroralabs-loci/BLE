@@ -1,6 +1,6 @@
 %%{
 /*
- * Copyright (c) 2021-2023 Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2021-2024, Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -50,9 +50,6 @@
  *
  */
 
-#ifndef __CCFC_C__
-#define __CCFC_C__
-
 #include <ti/devices/DeviceFamily.h>
 #include DeviceFamily_constructPath(inc/hw_ccfg.h)
 % if(inst.useHwInitCopyList){
@@ -71,10 +68,9 @@ const ccfg_t ccfg =
 #elif defined(__llvm__)
 const ccfg_t ccfg __attribute__((section(".ccfg"), retain)) =
 #else
-const ccfg_t ccfg __attribute__((section(".ccfg"))) __attribute__((used)) =
+const ccfg_t ccfg __attribute__((section(".ccfg"), used)) =
 #endif
 {
-
 % if(inst.bldrSetting == "Default FCFG bootloader, with CCFG settings"){
     .bootCfg.pBldrVtor = CCFG_BC_PBLDR_USE_FCFG,
 % }
@@ -106,6 +102,12 @@ const ccfg_t ccfg __attribute__((section(".ccfg"))) __attribute__((used)) =
     .bootCfg.bldrParam.serialRomBldrParamStruct.pinTriggerLevel = XCFG_BC_PINTRIG_LEVEL_LO,
 % }
     .bootCfg.pAppVtor = (void*)0x`inst.pAppVtor.toString(16)`,
+
+    /* Set to 0. This checksum must be calculated and updated prior to
+     * programming the application to the device (this is normally handled as a
+     * post-build step, or by the flashloader).
+     */
+    .bootCfg.crc32 = 0x00000000,
 
     .hwOpts = {0x`inst.hwOpts0.toString(16)`, 0x`inst.hwOpts1.toString(16)`},
 
@@ -167,14 +169,32 @@ const ccfg_t ccfg __attribute__((section(".ccfg"))) __attribute__((used)) =
     .flashProt.res = 0xFFFFFFFFU,
 
     .flashProt.chipEraseRetain.mainSectors0_31 = 0x`inst.chipEraseRetain_mainSectors0_31.toString(16)`,
-    .flashProt.chipEraseRetain.mainSectors32_255 = 0x`inst.chipEraseRetain_mainSectors32_255.toString(16)`,
+    /* The four most significant bits of erase and retain main sectors must be set to one.
+     * Otherwise, the SACI command to erase and retain main sectors will fail.
+     */
+    .flashProt.chipEraseRetain.mainSectors32_255 = (0x`inst.chipEraseRetain_mainSectors32_255.toString(16)` | 0xF0000000),
 
 % if(inst.useHwInitCopyList){
     .hwInitCopyList = {`inst.hwInitCopyListMacro`},
+
 % }
+    /* Set to 0. This checksum (across hwOpts through hwInitCopyList) must be
+     * calculated and updated prior to programming the application to the device
+     * (this is normally handled as a post-build step, or by the flashloader).
+     */
+    .crc32 = 0x00000000,
+
 % if(inst.enableUserRecord){
     .userRecord = {`inst.userRecordMacro`},
+
 % }
+% else {
+    /* No user record */
+%   // Note, we also don't initialize userRecord.crc32.  The user is not
+%   // providing a user record, there's no requirement (ROM-wise) for the
+%   // .userRecord.crc32 to be initialized.
+%}
+
 % if(inst.debugAuthorization == "Require debug authentication"){
     .debugCfg.authorization = CCFG_DBGAUTH_REQPWD,
 % }
@@ -218,6 +238,10 @@ for(i=0; i<tempArray.length; i++){
 }
 %%}
     .debugCfg.pwdHash = {`arrStr`},
-};
 
-#endif // __CCFC_C__
+    /* Set to 0. This checksum must be calculated and updated prior to
+     * programming the application to the device (this is normally handled as a
+     * post-build step, or by the flashloader).
+     */
+    .debugCfg.crc32 = 0x00000000,
+};
