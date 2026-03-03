@@ -10,18 +10,20 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened]
   push:
-    branches: [ main ]
+    branches: 
+      - main
+      - main_MM
 
 jobs:
   loci:
     runs-on: ubuntu-latest
 
     env:
-      LOCI_PROJECT: 'SimpleLink BLE5Stack'
+      LOCI_PROJECT: 'BLE'
       LOCI_API_KEY: '${{ secrets.LOCI_API_KEY }}'
       LOCI_BACKEND_URL: '${{ vars.LOCI_BACKEND_URL }}'
 
-    environment: ${{ vars.LOCI_ENV || 'PROD__AL_DEMO' }}
+    environment: dev_auroralabs_agentic
 
     steps:
       - name: Checkout repository
