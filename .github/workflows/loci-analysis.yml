@@ -116,7 +116,7 @@ jobs:
           FREERTOS=FreeRTOSv202104.00
           wget https://github.com/FreeRTOS/FreeRTOS/releases/download/202104.00/$FREERTOS.zip
           unzip $FREERTOS.zip
-          echo "FREERTOS_INSTALL_DIR=./$FREERTOS" >> "$GITHUB_ENV"
+          echo "FREERTOS_INSTALL_DIR=$(pwd)/$FREERTOS" >> "$GITHUB_ENV"
 
       - name: Build f3 SDK
         if: steps.check_compilation.outputs.skip != 'true'
