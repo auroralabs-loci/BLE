@@ -92,10 +92,6 @@ CFLAGS += -I../.. \
 
 LFLAGS += --define=APP_HDR_ADDR=0x32000 \
     --define=OAD_PERSISTENT=1 \
-    --diag_wrap=off \
-    --display_error_number \
-    -x \
-    -c \
     "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     "-l$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a" \
     "-l$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl/lib/ticlang/m0p/rcl_cc23x0r5.a" \
