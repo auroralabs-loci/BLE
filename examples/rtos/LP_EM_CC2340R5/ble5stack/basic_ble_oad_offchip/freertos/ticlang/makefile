@@ -1,4 +1,4 @@
-SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR ?= $(abspath ../../../../../../..)
+SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR ?= $(abspath ../../../../../../../simplelink-lowpower-f3-sdk)
 
 include $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/imports.mak
 
