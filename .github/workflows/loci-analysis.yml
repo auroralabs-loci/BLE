@@ -124,6 +124,23 @@ jobs:
           make -C simplelink-lowpower-f3-sdk/ -j8
           echo "Successfully compiled f3 SDK"
 
+      - name: Diagnose SDK build tree layout
+        if: steps.check_compilation.outputs.skip != 'true'
+        run: |
+          SDK=simplelink-lowpower-f3-sdk
+          echo "=== Installed .a files (ticlang) ==="
+          find $SDK/source -name "*.a" -path "*/ticlang/*" | sort
+          echo ""
+          echo "=== Build tree .a files ==="
+          find $SDK/build/ticlang -name "*.a" | sort
+          echo ""
+          echo "=== First 30 .o/.obj files in build tree ==="
+          find $SDK/build/ticlang \( -name "*.o" -o -name "*.obj" \) -type f | head -30
+          echo ""
+          echo "=== ar header of installed drivers_cc23x0r5.a ==="
+          ar tv $SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a 2>&1 | head -10 || true
+        shell: bash
+
       - name: Re-archive SDK libraries for TI linker
         if: steps.check_compilation.outputs.skip != 'true'
         run: |
