@@ -144,12 +144,5 @@ jobs:
           mode: upload
           binaries: |
               CC2340R5/basic_ble.out
-              CC2340R5/data_stream.out
-              CC2340R5/basic_ble_ptm.out
-              CC2340R5/basic_persistent.out
-              CC2340R5/basic_ble_profiles.out
-              CC2340R5/basic_ble_oad_onchip.out
-              CC2340R5/basic_ble_oad_offchip.out
-              CC2340R5/basic_ble_oad_dual_image.out
           project: '${{ env.LOCI_PROJECT }}'
           wait-base: 'true'
