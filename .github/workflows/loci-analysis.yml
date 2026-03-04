@@ -135,7 +135,7 @@ jobs:
           find $SDK/build/ticlang -name "*.a" | sort
           echo ""
           echo "=== First 30 .o/.obj files in build tree ==="
-          find $SDK/build/ticlang \( -name "*.o" -o -name "*.obj" \) -type f | head -30
+          find $SDK/build/ticlang \( -name "*.o" -o -name "*.obj" \) -type f | head -30 || true
           echo ""
           echo "=== ar header of installed drivers_cc23x0r5.a ==="
           ar tv $SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a 2>&1 | head -10 || true
@@ -148,24 +148,39 @@ jobs:
           SDK=simplelink-lowpower-f3-sdk
           TIARMAR="${TICLANG_ARMCOMPILER}/bin/tiarmar"
 
-          # CMake installs GNU ar format archives; tiarmlnk requires TI ar format.
-          # Extract each installed .a with GNU ar, then re-archive with tiarmar.
+          # The CMake build produces LLVM thin archives in the install tree.
+          # Thin archives store only path references; ar x extracts nothing from them.
+          # Instead, collect the actual .obj files from each CMake target's build dir
+          # and pack them directly into a regular TI ar archive.
           rearchive() {
-            local archive="$1"
-            local tmpdir
-            tmpdir=$(mktemp -d)
-            (cd "$tmpdir" && ar x "$OLDPWD/$archive")
-            rm -f "$archive"
-            find "$tmpdir" \( -name "*.o" -o -name "*.obj" \) -type f | \
-              xargs "$TIARMAR" r "$archive"
-            rm -rf "$tmpdir"
-            echo "Re-archived: $archive"
+            local cmake_dir="$1"
+            local output="$2"
+            local -a objs
+            mapfile -t objs < <(find "$cmake_dir" \( -name "*.o" -o -name "*.obj" \) -type f)
+            if [ "${#objs[@]}" -eq 0 ]; then
+              echo "ERROR: no object files found in $cmake_dir" >&2
+              exit 1
+            fi
+            rm -f "$output"
+            "$TIARMAR" r "$output" "${objs[@]}"
+            echo "Re-archived ${#objs[@]} objects -> $output"
           }
 
-          rearchive $SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a
-          rearchive $SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a
-          rearchive $SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a
-          rearchive $SDK/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a
+          rearchive \
+            "$SDK/build/ticlang/source/ti/drivers/CMakeFiles/drivers_cc23x0r5.dir" \
+            "$SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a"
+
+          rearchive \
+            "$SDK/build/ticlang/source/ti/display/CMakeFiles/display_cc23x0r5.dir" \
+            "$SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a"
+
+          rearchive \
+            "$(find "$SDK/build/ticlang" -type d -name 'driverlib.dir' | head -1)" \
+            "$SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a"
+
+          rearchive \
+            "$SDK/build/ticlang/source/third_party/spiffs/CMakeFiles/spiffs_m0p.dir" \
+            "$SDK/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a"
 
           echo "Successfully re-archived SDK libraries in TI ar format"
         shell: bash
