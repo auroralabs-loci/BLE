@@ -10,7 +10,7 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened]
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
 
 jobs:
   loci:
@@ -123,6 +123,50 @@ jobs:
         run: |
           make -C simplelink-lowpower-f3-sdk/ -j8
           echo "Successfully compiled f3 SDK"
+
+      - name: Re-archive SDK libraries for TI linker
+        if: steps.check_compilation.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          SDK=simplelink-lowpower-f3-sdk
+          TIARMAR="${TICLANG_ARMCOMPILER}/bin/tiarmar"
+
+          # The CMake build creates LLVM thin archives. tiarmlnk requires archives
+          # with a symbol index in TI format. Collect .obj/.o files from each CMake
+          # target's build directory and repack with tiarmar rcs
+          # (r=replace, c=create, s=write symbol index).
+          rearchive() {
+            local cmake_dir="$1"
+            local output="$2"
+            local -a objs
+            mapfile -t objs < <(find "$cmake_dir" \( -name "*.o" -o -name "*.obj" \) -type f)
+            if [ "${#objs[@]}" -eq 0 ]; then
+              echo "ERROR: no object files found in $cmake_dir" >&2
+              exit 1
+            fi
+            rm -f "$output"
+            "$TIARMAR" rcs "$output" "${objs[@]}"
+            echo "Re-archived ${#objs[@]} objects -> $output"
+          }
+
+          rearchive \
+            "$SDK/build/ticlang/source/ti/drivers/CMakeFiles/drivers_cc23x0r5.dir" \
+            "$SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a"
+
+          rearchive \
+            "$SDK/build/ticlang/source/ti/display/CMakeFiles/display_cc23x0r5.dir" \
+            "$SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a"
+
+          rearchive \
+            "$SDK/build/ticlang/source/ti/devices/cc23x0r5/CMakeFiles/driverlib_cc23x0r5.dir" \
+            "$SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a"
+
+          rearchive \
+            "$SDK/build/ticlang/source/third_party/spiffs/CMakeFiles/spiffs_m0p.dir" \
+            "$SDK/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a"
+
+          echo "Successfully re-archived SDK libraries in TI ar format"
+        shell: bash
 
       - name: Build LP_EM_CC2340R5 examples
         if: steps.check_compilation.outputs.skip != 'true'
