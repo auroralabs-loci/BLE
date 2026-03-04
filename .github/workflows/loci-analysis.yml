@@ -174,9 +174,15 @@ jobs:
             "$SDK/build/ticlang/source/ti/display/CMakeFiles/display_cc23x0r5.dir" \
             "$SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a"
 
-          rearchive \
-            "$(find "$SDK/build/ticlang" -type d -name 'driverlib.dir' | head -1)" \
-            "$SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a"
+          # driverlib may be pre-built (already TI ar format); only rearchive if
+          # a CMakeFiles build dir exists for it.
+          DRIVERLIB_DIR=$(find "$SDK/build/ticlang" -type d -name 'driverlib.dir' 2>/dev/null | head -1)
+          if [ -n "$DRIVERLIB_DIR" ]; then
+            rearchive "$DRIVERLIB_DIR" \
+              "$SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a"
+          else
+            echo "Skipping driverlib rearchive: no CMakeFiles dir found (likely pre-built TI ar)"
+          fi
 
           rearchive \
             "$SDK/build/ticlang/source/third_party/spiffs/CMakeFiles/spiffs_m0p.dir" \
