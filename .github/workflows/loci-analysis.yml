@@ -52,7 +52,7 @@ jobs:
         id: check_compilation
         run: |
           if [ -d CC2340R5 ]; then
-            if [ $(find CC2340R5 -name "*.out" | wc -l) -gt 1 ]; then
+            if [ $(find CC2340R5 -name "*.out" | wc -l) -gt 0 ]; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
             else
               echo "skip=false" >> "$GITHUB_OUTPUT"
