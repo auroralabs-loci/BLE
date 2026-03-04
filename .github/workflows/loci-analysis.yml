@@ -124,6 +124,47 @@ jobs:
           make -C simplelink-lowpower-f3-sdk/ -j8
           echo "Successfully compiled f3 SDK"
 
+      - name: Re-archive SDK libraries for TI linker
+        if: steps.check_compilation.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          SDK=simplelink-lowpower-f3-sdk
+          TIARMAR="${TICLANG_ARMCOMPILER}/bin/tiarmar"
+
+          # The CMake build produces GNU ar format archives; tiarmlnk requires TI ar format.
+          # Re-create each library from the raw CMake object files using tiarmar.
+
+          # drivers_cc23x0r5.a
+          rm -f $SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a
+          mkdir -p $SDK/source/ti/drivers/lib/ticlang/m0p
+          find $SDK/build/ticlang/source/ti/drivers/CMakeFiles/drivers_cc23x0r5.dir \
+              \( -name "*.obj" -o -name "*.o" \) -type f | \
+              xargs "$TIARMAR" r $SDK/source/ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a
+
+          # display_cc23x0r5.a
+          rm -f $SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a
+          mkdir -p $SDK/source/ti/display/lib/ticlang/m0p
+          find $SDK/build/ticlang/source/ti/display/CMakeFiles/display_cc23x0r5.dir \
+              \( -name "*.obj" -o -name "*.o" \) -type f | \
+              xargs "$TIARMAR" r $SDK/source/ti/display/lib/ticlang/m0p/display_cc23x0r5.a
+
+          # driverlib.a (includes aes_ticlang.o assembly — match both .obj and .o)
+          rm -f $SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a
+          mkdir -p $SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang
+          find $SDK/build/ticlang/source/ti/devices/cc23x0r5/CMakeFiles/driverlib_cc23x0r5.dir \
+              \( -name "*.obj" -o -name "*.o" \) -type f | \
+              xargs "$TIARMAR" r $SDK/source/ti/devices/cc23x0r5/driverlib/lib/ticlang/driverlib.a
+
+          # spiffs.a
+          rm -f $SDK/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a
+          mkdir -p $SDK/source/third_party/spiffs/lib/ticlang/m0p
+          find $SDK/build/ticlang/source/third_party/spiffs/CMakeFiles/spiffs_m0p.dir \
+              \( -name "*.obj" -o -name "*.o" \) -type f | \
+              xargs "$TIARMAR" r $SDK/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a
+
+          echo "Successfully re-archived SDK libraries in TI ar format"
+        shell: bash
+
       - name: Build LP_EM_CC2340R5 examples
         if: steps.check_compilation.outputs.skip != 'true'
         run: |
