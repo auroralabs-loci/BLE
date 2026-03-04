@@ -68,8 +68,7 @@ if(NOT TARGET TOOLCHAIN_ticlang)
         INTERFACE $<$<STREQUAL:$<TARGET_PROPERTY:TI_CFLAGS_OVERRIDE>,>:
                   # This part included if TI_CFLAGS_OVERRIDE not defined
                   -std=c11
-                  $<$<AND:$<COMPILE_LANGUAGE:C>,$<CONFIG:Release>>:-Oz
-                  -flto>
+                  $<$<AND:$<COMPILE_LANGUAGE:C>,$<CONFIG:Release>>:-Oz>
                   $<$<AND:$<COMPILE_LANGUAGE:C>,$<CONFIG:Debug>>:-Og>
                   -g
                   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:${TI_CMAKE_COMMON_ENABLE_ALL_WARNINGS}>>:-Wall>
