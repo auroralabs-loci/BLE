@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "opt_init.h"
 
 //*****************************************************************************
 //! Defines
@@ -89,8 +90,6 @@ void criticalErrorHandler(int32 errorCode , void* pInfo)
  */
 void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
 {
-    bStatus_t status = SUCCESS;
-
     // Menu
     Menu_start();
 
@@ -101,93 +100,14 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
 
     if ( appMainParams.addressMode > ADDRMODE_RANDOM)
     {
-      // Print the RP address
         MenuModule_printf(APP_MENU_DEVICE_RP_ADDRESS, 0,
                      "BLE RP Address: "
                      MENU_MODULE_COLOR_BOLD MENU_MODULE_COLOR_GREEN "%s" MENU_MODULE_COLOR_RESET,
                      BLEAppUtil_convertBdAddr2Str(GAP_GetDevAddress(FALSE)));
     }
 
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( PERIPHERAL_CFG ) )
-    // Any device that accepts the establishment of a link using
-    // any of the connection establishment procedures referred to
-    // as being in the Peripheral role.
-    // A device operating in the Peripheral role will be in the
-    // Peripheral role in the Link Layer Connection state.
-    status = Peripheral_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
-
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( BROADCASTER_CFG ) )
-    // A device operating in the Broadcaster role is a device that
-    // sends advertising events or periodic advertising events
-    status = Broadcaster_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
-
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( CENTRAL_CFG ) )
-    // A device that supports the Central role initiates the establishment
-    // of an active physical link. A device operating in the Central role will
-    // be in the Central role in the Link Layer Connection state.
-    // A device operating in the Central role is referred to as a Central.
-    status = Central_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
-
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( OBSERVER_CFG ) )
-    // A device operating in the Observer role is a device that
-    // receives advertising events or periodic advertising events
-    status = Observer_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
-
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( PERIPHERAL_CFG | CENTRAL_CFG ) )
-    status = Connection_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-    status = Pairing_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-    status = Data_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-    status = DevInfo_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-    status = SimpleGatt_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
-
-#if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( PERIPHERAL_CFG | CENTRAL_CFG ))  &&  defined(OAD_CFG)
-    status =  OAD_start();
-    if(status != SUCCESS)
-    {
-        // TODO: Call Error Handler
-    }
-#endif
+    /* BLE-006: compact table-driven module init replaces verbose if/else blocks */
+    opt_init_modules();
 }
 
 /*********************************************************************

@@ -12,7 +12,7 @@ SYSCFG_C_FILES   = $(filter %.c,$(SYSCFG_FILES))
 SYSCFG_H_FILES   = $(filter %.h,$(SYSCFG_FILES))
 SYSCFG_OPT_FILES = $(filter %.opt,$(SYSCFG_FILES))
 
-OBJECTS = app_main.obj app_menu.obj app_broadcaster.obj app_central.obj app_connection.obj \
+OBJECTS = app_main.obj opt_init.obj app_menu.obj app_broadcaster.obj app_central.obj app_connection.obj \
     app_data.obj app_observer.obj app_pairing.obj app_peripheral.obj \
     Profiles_app_dev_info.obj Profiles_app_simple_gatt.obj \
     Startup_osal_icall_ble.obj Startup_main_freertos.obj \
@@ -123,6 +123,10 @@ endef
 $(foreach c_file,$(SYSCFG_C_FILES),$(eval $(call C_RULE,$(c_file))))
 
 app_main.obj: ../../app/app_main.c $(SYSCFG_H_FILES)
+	@ echo Building $@
+	@ $(CC) $(CFLAGS) -c $< -o $@
+
+opt_init.obj: ../../app/opt_init.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
 
