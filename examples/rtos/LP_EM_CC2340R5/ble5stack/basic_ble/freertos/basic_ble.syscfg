@@ -109,7 +109,7 @@ for(var setting in bleCcfgSettings)
 /* ======== FreeRTOS ======== */
 const FreeRTOS    = scripting.addModule("/freertos/FreeRTOS");
 const Settings    = scripting.addModule("/ti/posix/freertos/Settings");
-FreeRTOS.heapSize             = 0x000044B0;
+FreeRTOS.heapSize             = 0x00003800; /* BLE-004: reduced from 0x44B0 — less SRAM power */
 FreeRTOS.timerStackSize       = 0x00000190;
 FreeRTOS.idleStackSize        = 0x00000130;
 
@@ -133,10 +133,10 @@ ble.advSet1.advData1.UUID016More = 65520;
 ble.advSet1.scanRes1.GAP_ADTYPE_LOCAL_NAME_COMPLETE = true;
 const connIntervalRange = system.getScript("/ti/ble5stack/ble_common.js").getPeripheralConnIntervalRange();
 ble.advSet1.scanRes1[connIntervalRange] = true;
-// Min Connection Interval
-ble.advSet1.scanRes1.minConnInterval = 100;
-// Max Connection Interval
-ble.advSet1.scanRes1.maxConnInterval = 130;
+// Min Connection Interval — BLE-004: raised from 100 to 800 (fewer radio wake-ups)
+ble.advSet1.scanRes1.minConnInterval = 800;
+// Max Connection Interval — BLE-004: raised from 130 to 1000 (fewer radio wake-ups)
+ble.advSet1.scanRes1.maxConnInterval = 1000;
 // TX Power Level
 ble.advSet1.scanRes1.GAP_ADTYPE_POWER_LEVEL = true;
 ble.dupFilter = "SCAN_FLT_DUP_DISABLE";
