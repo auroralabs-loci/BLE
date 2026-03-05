@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "perf_response.h"
 
 //*****************************************************************************
 //! Defines
@@ -199,6 +200,8 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
  */
 void appMain(void)
 {
+    perf_response_init(); /* BLE-001: create response-time workload task */
+
     // Call the BLEAppUtil module init function
     BLEAppUtil_init(&criticalErrorHandler, &App_StackInitDoneHandler,
                     &appMainParams, &appMainPeriCentParams);
