@@ -99,6 +99,7 @@ LFLAGS += "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \
+    -Wl,--reread_libs \
     "-L$(TICLANG_ARMCOMPILER)/lib" \
     -llibc.a
 
