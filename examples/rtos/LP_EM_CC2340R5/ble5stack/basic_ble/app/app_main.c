@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "opt_memory.h"
 
 //*****************************************************************************
 //! Defines
@@ -34,7 +35,7 @@ $Release Date: PACKAGE RELEASE DATE $
 BLEAppUtil_GeneralParams_t appMainParams =
 {
     .taskPriority = 1,
-    .taskStackSize = 1024,
+    .taskStackSize = 768, /* BLE-005: reduced from 1024 — 256 words saved */
     .profileRole = (BLEAppUtil_Profile_Roles_e)(HOST_CONFIG),
     .addressMode = DEFAULT_ADDRESS_MODE,
     .deviceNameAtt = attDeviceName,
@@ -199,6 +200,8 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
  */
 void appMain(void)
 {
+    opt_memory_init(); /* BLE-005: apply memory optimizations */
+
     // Call the BLEAppUtil module init function
     BLEAppUtil_init(&criticalErrorHandler, &App_StackInitDoneHandler,
                     &appMainParams, &appMainPeriCentParams);
