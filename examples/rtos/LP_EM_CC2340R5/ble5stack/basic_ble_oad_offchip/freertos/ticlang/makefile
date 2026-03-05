@@ -94,8 +94,8 @@ CFLAGS += -I../.. \
     -mfloat-abi=soft \
     -mthumb
 
-LFLAGS += --define=APP_HDR_ADDR=0x6000 \
-    --define=OAD_APP_OFFCHIP=1 \
+LFLAGS += -Wl,--define=APP_HDR_ADDR=0x6000 \
+    -Wl,--define=OAD_APP_OFFCHIP=1 \
     "-L$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source" \
     "-l$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/third_party/spiffs/lib/ticlang/m0p/spiffs.a" \
     "-l$(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/drivers/rcl/lib/ticlang/m0p/rcl_cc23x0r5.a" \
@@ -110,6 +110,7 @@ LFLAGS += --define=APP_HDR_ADDR=0x6000 \
     "-Wl,-m,$(NAME).map" \
     -Wl,--rom_model \
     -Wl,--warn_sections \
+    -Wl,--reread_libs \
     "-L$(TICLANG_ARMCOMPILER)/lib" \
     -llibc.a
 
