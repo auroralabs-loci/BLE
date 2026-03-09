@@ -168,6 +168,19 @@ void Peripheral_AdvEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 }
 
 /*********************************************************************
+ * @fn      Peripheral_hasRoomForConn
+ *
+ * @brief   Return whether the device can accept an additional BLE
+ *          connection (active connections are below the allowed maximum).
+ *
+ * @return  non-zero if room is available, zero if at capacity
+ */
+static uint8_t Peripheral_hasRoomForConn(void)
+{
+    return (linkDB_NumActive() < linkDB_NumConns());
+}
+
+/*********************************************************************
  * @fn      Peripheral_GAPConnEventHandler
  *
  * @brief   The purpose of this function is to handle connection related
@@ -186,7 +199,7 @@ void Peripheral_GAPConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
         case BLEAPPUTIL_LINK_ESTABLISHED_EVENT:
         {
             /* Check if we reach the maximum allowed number of connections */
-            if(linkDB_NumActive() < linkDB_NumConns())
+            if(Peripheral_hasRoomForConn())
             {
                 /* Start advertising since there is room for more connections */
                 BLEAppUtil_advStart(peripheralAdvHandle_1, &advSetStartParamsSet_1);

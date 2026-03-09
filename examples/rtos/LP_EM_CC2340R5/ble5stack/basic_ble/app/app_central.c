@@ -221,6 +221,19 @@ void Central_ScanEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 }
 
 /*********************************************************************
+ * @fn      Central_isScanBufAvailable
+ *
+ * @brief   Check whether the scan result buffer has room for at least
+ *          one more advertising report entry.
+ *
+ * @return  non-zero if space is available, zero if the buffer is full
+ */
+static uint8_t Central_isScanBufAvailable(void)
+{
+    return (centralScanIndex < APP_MAX_NUM_OF_ADV_REPORTS);
+}
+
+/*********************************************************************
  * @fn      Central_addScanRes
  *
  * @brief   Add a scan result to the scan results list
@@ -231,7 +244,7 @@ void Central_ScanEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
  */
 void Central_addScanRes(GapScan_Evt_AdvRpt_t *pScanRpt)
 {
-    if(centralScanIndex < APP_MAX_NUM_OF_ADV_REPORTS)
+    if(Central_isScanBufAvailable())
     {
         centralScanRes[centralScanIndex].addressType = pScanRpt->addrType;
         memcpy(centralScanRes[centralScanIndex].address, pScanRpt->addr, B_ADDR_LEN);
