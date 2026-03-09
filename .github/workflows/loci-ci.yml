@@ -1,0 +1,72 @@
+name: Loci CI Build
+
+on:
+    pull_request:
+        branches: ["**"]
+    push:
+        branches: [main, dev]
+    workflow_dispatch:
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  submodules: true
+
+            - name: Dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y build-essential cmake git python3-minimal unzip gcc-arm-none-eabi
+                  wget http://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb
+                  sudo apt install ./libtinfo5_6.3-2ubuntu0.1_amd64.deb
+
+                  # SysConfig
+                  wget https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.17.0.3128/sysconfig-1.17.0_3128-setup.run
+                  chmod +x sysconfig-1.17.0_3128-setup.run
+                  sudo mkdir -p /opt/ti/sysconfig
+                  sudo ./sysconfig-1.17.0_3128-setup.run --mode unattended --unattendedmodeui none --prefix /opt/ti/sysconfig
+
+                  # TI Clang
+                  wget https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-ayxs93eZNN/2.1.3.LTS/ti_cgt_armllvm_2.1.3.LTS_linux-x64_installer.bin
+                  chmod +x ti_cgt_armllvm_2.1.3.LTS_linux-x64_installer.bin
+                  sudo mkdir -p /opt/ti/clang
+                  sudo ./ti_cgt_armllvm_2.1.3.LTS_linux-x64_installer.bin --mode unattended --unattendedmodeui none --prefix /opt/ti/clang
+
+                  # FreeRTOS
+                  wget https://github.com/FreeRTOS/FreeRTOS/releases/download/202104.00/FreeRTOSv202104.00.zip
+                  unzip FreeRTOSv202104.00.zip
+
+            - name: Configure and build project
+              env:
+                  SYSCONFIG_TOOL: /opt/ti/sysconfig/sysconfig_cli.sh
+                  TICLANG_ARMCOMPILER: /opt/ti/clang/ti-cgt-armllvm_2.1.3.LTS
+                  FREERTOS_INSTALL_DIR: ${{ github.workspace }}/FreeRTOSv202104.00
+                  CMAKE: /usr/bin/cmake
+                  GCC_ARMCOMPILER: /usr
+              run: |
+                  make -C simplelink-lowpower-f3-sdk/ -j8
+                  make -C examples/rtos/LP_EM_CC2340R5/
+                  mkdir -p CC2340R5
+                  find examples/rtos/LP_EM_CC2340R5/ble5stack/ -type f -name "*.out" -exec cp {} CC2340R5/ \;
+
+            - name: Upload build artifacts
+              uses: auroralabs-loci/loci-action@v1
+              env:
+                  LOCI_BACKEND_URL: "${{ vars.LOCI_PROD_BACKEND_URL }}"
+                  LOCI_API_KEY: "${{ secrets.LOCI_PROD_API_KEY }}"
+              with:
+                  mode: upload
+                  binaries: |
+                      CC2340R5/basic_ble.out
+                      CC2340R5/data_stream.out
+                      CC2340R5/basic_ble_ptm.out
+                      CC2340R5/basic_persistent.out
+                      CC2340R5/basic_ble_profiles.out
+                      CC2340R5/basic_ble_oad_onchip.out
+                      CC2340R5/basic_ble_oad_offchip.out
+                      CC2340R5/basic_ble_oad_dual_image.out
+                  project: BLE
