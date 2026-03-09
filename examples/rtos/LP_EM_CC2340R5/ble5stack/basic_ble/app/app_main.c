@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "perf_response.h"
 
 //*****************************************************************************
 //! Defines
@@ -90,6 +91,9 @@ void criticalErrorHandler(int32 errorCode , void* pInfo)
 void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
 {
     bStatus_t status = SUCCESS;
+
+    // BLE-001: Synchronous compute workload — on the critical path
+    perf_response_run();
 
     // Menu
     Menu_start();
