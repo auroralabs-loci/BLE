@@ -98,6 +98,21 @@ static App_connInfo connectionConnList[MAX_NUM_BLE_CONNS];
 //*****************************************************************************
 
 /*********************************************************************
+ * @fn      Connection_printActiveConnCount
+ *
+ * @brief   Print the current number of active BLE connections to the
+ *          menu display.
+ *
+ * @return  none
+ */
+static void Connection_printActiveConnCount(void)
+{
+    MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
+                      MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
+                      linkDB_NumActive());
+}
+
+/*********************************************************************
  * @fn      Connection_ConnEventHandler
  *
  * @brief   The purpose of this function is to handle connection related
@@ -127,9 +142,7 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
                               BLEAppUtil_convertBdAddr2Str(gapEstMsg->devAddr), gapEstMsg->connectionHandle);
 
             /*! Print the number of current connections */
-            MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
-                              MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              linkDB_NumActive());
+            Connection_printActiveConnCount();
 
             break;
         }
@@ -148,9 +161,7 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
                               gapTermMsg->connectionHandle, gapTermMsg->reason);
 
             /*! Print the number of current connections */
-            MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
-                              MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              linkDB_NumActive());
+            Connection_printActiveConnCount();
 
             break;
         }

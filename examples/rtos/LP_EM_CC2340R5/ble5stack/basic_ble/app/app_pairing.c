@@ -104,6 +104,23 @@ void Pairing_passcodeHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 }
 
 /*********************************************************************
+ * @fn      Pairing_isPeerUsingPrivateAddr
+ *
+ * @brief   Determine whether the connected peer was advertising with a
+ *          resolvable private address by inspecting its link DB entry.
+ *
+ * @param   pLinkInfo - pointer to the populated linkDBInfo_t structure.
+ *
+ * @return  non-zero if the peer used a private/ID address, zero otherwise
+ */
+static uint8_t Pairing_isPeerUsingPrivateAddr(linkDBInfo_t *pLinkInfo)
+{
+    return ((pLinkInfo->addrType == ADDRTYPE_PUBLIC_ID ||
+             pLinkInfo->addrType == ADDRTYPE_RANDOM_ID) &&
+             !osal_isbufset(pLinkInfo->addrPriv, 0, B_ADDR_LEN));
+}
+
+/*********************************************************************
  * @fn      Pairing_pairStateHandler
  *
  * @brief   The purpose of this function is to handle pairing state
@@ -145,9 +162,7 @@ void Pairing_pairStateHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
             if (linkDB_GetInfo(((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle, &linkInfo) == SUCCESS)
             {
               // If the peer was using private address, update with ID address
-              if ((linkInfo.addrType == ADDRTYPE_PUBLIC_ID ||
-                   linkInfo.addrType == ADDRTYPE_RANDOM_ID) &&
-                   !osal_isbufset(linkInfo.addrPriv, 0, B_ADDR_LEN))
+              if (Pairing_isPeerUsingPrivateAddr(&linkInfo))
               {
 
                 // Get the index of connection list by connHandle
