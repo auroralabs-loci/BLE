@@ -1,2 +1,0 @@
-/home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/bin/tiarmar qc lib/ticlang/m0p/fatfs/fatfs.a CMakeFiles/fatfs_m0p.dir/diskio.c.obj CMakeFiles/fatfs_m0p.dir/ff.c.obj CMakeFiles/fatfs_m0p.dir/ffsystem.c.obj CMakeFiles/fatfs_m0p.dir/ffunicode.c.obj CMakeFiles/fatfs_m0p.dir/ramdisk.c.obj CMakeFiles/fatfs_m0p.dir/ffcio.c.obj
-/usr/bin/ranlib lib/ticlang/m0p/fatfs/fatfs.a

@@ -1,2 +1,0 @@
-/home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/bin/tiarmar qc lib/ticlang/m0p/log_cc23x0r5/log_cc23x0r5.a CMakeFiles/log_cc23x0r5.dir/LogSinkBuf.c.obj
-/usr/bin/ranlib lib/ticlang/m0p/log_cc23x0r5/log_cc23x0r5.a
