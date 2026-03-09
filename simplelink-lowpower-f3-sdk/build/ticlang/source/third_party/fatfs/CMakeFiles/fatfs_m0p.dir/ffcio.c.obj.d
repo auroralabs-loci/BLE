@@ -1,0 +1,22 @@
+CMakeFiles/fatfs_m0p.dir/ffcio.c.obj: \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/fatfs/ffcio.c \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/file.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/_ti_config.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/linkage.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/stdio.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stdarg.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg___gnuc_va_list.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_list.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_arg.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg___va_copy.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_copy.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/cdefs.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_limits.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/stdlib.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/alloca.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/fatfs/ff.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/fatfs/integer.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/fatfs/ffconf.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/fatfs/ffcio.h

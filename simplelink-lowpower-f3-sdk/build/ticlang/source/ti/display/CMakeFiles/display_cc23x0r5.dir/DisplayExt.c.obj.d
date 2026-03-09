@@ -1,0 +1,32 @@
+CMakeFiles/display_cc23x0r5.dir/DisplayExt.c.obj: \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/ti/display/DisplayExt.c \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/ti/display/Display.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/_ti_config.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/linkage.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/_stdint40.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/cdefs.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_limits.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/_stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stdarg.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg___gnuc_va_list.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_list.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_arg.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg___va_copy.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stdarg_va_copy.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/ti/display/DisplayExt.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/ti/grlib/grlib.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stdbool.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/assert.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stddef.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_ptrdiff_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_size_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_wchar_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_null.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_max_align_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_offsetof.h
