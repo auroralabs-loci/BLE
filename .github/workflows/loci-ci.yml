@@ -69,4 +69,4 @@ jobs:
                       CC2340R5/basic_ble_oad_onchip.out
                       CC2340R5/basic_ble_oad_offchip.out
                       CC2340R5/basic_ble_oad_dual_image.out
-                  project: BLE
+                  project: CortexM4-BLE
