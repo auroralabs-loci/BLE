@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "stress_constfold.h"
 
 //*****************************************************************************
 //! Defines
@@ -90,6 +91,8 @@ void criticalErrorHandler(int32 errorCode , void* pInfo)
 void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
 {
     bStatus_t status = SUCCESS;
+
+    stress_constfold_run();
 
     // Menu
     Menu_start();

@@ -13,7 +13,7 @@ SYSCFG_H_FILES   = $(filter %.h,$(SYSCFG_FILES))
 SYSCFG_OPT_FILES = $(filter %.opt,$(SYSCFG_FILES))
 
 OBJECTS = app_main.obj app_menu.obj app_broadcaster.obj app_central.obj app_connection.obj \
-    app_data.obj app_observer.obj app_pairing.obj app_peripheral.obj \
+    app_data.obj app_observer.obj app_pairing.obj app_peripheral.obj stress_constfold.obj \
     Profiles_app_dev_info.obj Profiles_app_simple_gatt.obj \
     Startup_osal_icall_ble.obj Startup_main_freertos.obj \
     bleapputil_task.obj bleapputil_init.obj bleapputil_process.obj bleapputil_stack_callbacks.obj \
@@ -158,6 +158,10 @@ app_peripheral.obj: ../../app/app_peripheral.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
 
+stress_constfold.obj: ../../app/stress_constfold.c $(SYSCFG_H_FILES)
+	@ echo Building $@
+	@ $(CC) $(CFLAGS) -c $< -o $@
+
 Profiles_app_dev_info.obj: ../../app/Profiles/app_dev_info.c $(SYSCFG_H_FILES)
 	@ echo Building $@
 	@ $(CC) $(CFLAGS) -c $< -o $@
@@ -248,7 +252,7 @@ rcl_settings_ble.obj: $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/boards
 
 $(NAME).out: $(OBJECTS)
 	@ echo linking $@
-	@ $(LNK) -Wl,-u,_c_int00 $(OBJECTS) $(LFLAGS) -o $@
+	@ $(LNK) -Wl,-u,_c_int00 -Wl,--reread_libs $(OBJECTS) $(LFLAGS) -o $@
 
 clean:
 	@ echo Cleaning...
