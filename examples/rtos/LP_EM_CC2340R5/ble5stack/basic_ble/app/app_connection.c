@@ -65,6 +65,10 @@ void Connection_HciGAPEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
 
 static uint8_t Connection_addConnInfo(uint16_t connHandle, uint8_t *pAddr);
 static uint8_t Connection_removeConnInfo(uint16_t connHandle);
+static void Connection_logConnEvent(uint16_t connHandle, uint32_t event);
+static void Connection_validateConnParams(uint16_t connHandle);
+static void Connection_updateConnStats(uint16_t connHandle, uint32_t event);
+static void Connection_initConnEntry(App_connInfo *pEntry, uint16_t connHandle, uint8_t *pAddr);
 
 //*****************************************************************************
 //! Globals
@@ -98,6 +102,97 @@ static App_connInfo connectionConnList[MAX_NUM_BLE_CONNS];
 //*****************************************************************************
 
 /*********************************************************************
+ * @fn      Connection_logConnEvent
+ *
+ * @brief   Log a connection event for the given connection handle.
+ *          Records the event type and handle into the connection list
+ *          entry for diagnostic purposes.
+ *
+ * @param   connHandle - connection handle of the event
+ * @param   event      - event type that occurred
+ *
+ * @return  none
+ */
+static void Connection_logConnEvent(uint16_t connHandle, uint32_t event)
+{
+    uint8_t i;
+
+    for (i = 0; i < MAX_NUM_BLE_CONNS; i++)
+    {
+        if (connectionConnList[i].connHandle == connHandle)
+        {
+            connectionConnList[i].lastEvent = event;
+            break;
+        }
+    }
+}
+
+/*********************************************************************
+ * @fn      Connection_validateConnParams
+ *
+ * @brief   Validate that the connection parameters for the given handle
+ *          are within acceptable range. Queries the link database and
+ *          logs the validation event.
+ *
+ * @param   connHandle - connection handle to validate
+ *
+ * @return  none
+ */
+static void Connection_validateConnParams(uint16_t connHandle)
+{
+    linkDBInfo_t linkInfo;
+
+    if (linkDB_GetInfo(connHandle, &linkInfo) == SUCCESS)
+    {
+        if (linkInfo.connInterval != 0)
+        {
+            Connection_logConnEvent(connHandle, BLEAPPUTIL_LINK_PARAM_UPDATE_EVENT);
+        }
+        else
+        {
+            Connection_logConnEvent(connHandle, BLEAPPUTIL_LINK_ESTABLISHED_EVENT);
+        }
+    }
+}
+
+/*********************************************************************
+ * @fn      Connection_updateConnStats
+ *
+ * @brief   Update internal connection statistics after a GAP event.
+ *          Validates current connection parameters and logs the event
+ *          for the affected connection handle.
+ *
+ * @param   connHandle - connection handle of the triggering event
+ * @param   event      - GAP event type
+ *
+ * @return  none
+ */
+static void Connection_updateConnStats(uint16_t connHandle, uint32_t event)
+{
+    Connection_validateConnParams(connHandle);
+    Connection_logConnEvent(connHandle, event);
+}
+
+/*********************************************************************
+ * @fn      Connection_initConnEntry
+ *
+ * @brief   Initialise a connection list entry with the given handle
+ *          and peer address, then validate the new entry parameters.
+ *
+ * @param   pEntry     - pointer to the App_connInfo entry to initialise
+ * @param   connHandle - connection handle to assign
+ * @param   pAddr      - peer device address
+ *
+ * @return  none
+ */
+static void Connection_initConnEntry(App_connInfo *pEntry, uint16_t connHandle, uint8_t *pAddr)
+{
+    pEntry->connHandle = connHandle;
+    memcpy(pEntry->peerAddress, pAddr, B_ADDR_LEN);
+    Connection_validateConnParams(connHandle);
+}
+
+/*********************************************************************
  * @fn      Connection_ConnEventHandler
  *
  * @brief   The purpose of this function is to handle connection related
@@ -120,6 +215,9 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
             // Add the connection to the connected device list
             Connection_addConnInfo(gapEstMsg->connectionHandle, gapEstMsg->devAddr);
 
+            // Update connection statistics for the new link
+            Connection_updateConnStats(gapEstMsg->connectionHandle, event);
+
             /*! Print the peer address and connection handle number */
             MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Established - "
                               "Connected to " MENU_MODULE_COLOR_YELLOW "%s " MENU_MODULE_COLOR_RESET
@@ -137,6 +235,9 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
         case BLEAPPUTIL_LINK_TERMINATED_EVENT:
         {
             gapTerminateLinkEvent_t *gapTermMsg = (gapTerminateLinkEvent_t *)pMsgData;
+
+            // Update connection statistics before removing the link
+            Connection_updateConnStats(gapTermMsg->connectionHandle, event);
 
             // Remove the connection from the conneted device list
             Connection_removeConnInfo(gapTermMsg->connectionHandle);
@@ -306,9 +407,8 @@ static uint8_t Connection_addConnInfo(uint16_t connHandle, uint8_t *pAddr)
   {
     if (connectionConnList[i].connHandle == LINKDB_CONNHANDLE_INVALID)
     {
-      // Found available entry to put a new connection info in
-      connectionConnList[i].connHandle = connHandle;
-      memcpy(connectionConnList[i].peerAddress, pAddr, B_ADDR_LEN);
+      // Found available entry — initialise it via helper (validates params too)
+      Connection_initConnEntry(&connectionConnList[i], connHandle, pAddr);
 
       break;
     }

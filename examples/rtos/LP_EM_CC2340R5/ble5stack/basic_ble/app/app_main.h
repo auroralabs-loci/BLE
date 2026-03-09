@@ -87,6 +87,7 @@ PACKED_ALIGNED_TYPEDEF_STRUCT
 {
   uint16_t  connHandle;             // Connection Handle
   BLEAppUtil_BDaddr peerAddress;    // The address of the peer device
+  uint32_t  lastEvent;              // Last GAP event recorded for this connection
 } App_connInfo;
 
 //*****************************************************************************
