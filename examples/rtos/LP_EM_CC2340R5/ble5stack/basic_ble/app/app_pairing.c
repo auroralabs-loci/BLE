@@ -60,6 +60,7 @@ Target Device: cc23xx
 
 void Pairing_passcodeHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
 void Pairing_pairStateHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
+static void Pairing_updateConnPeerAddr(uint16_t connHandle);
 
 //*****************************************************************************
 //! Globals
@@ -137,30 +138,8 @@ void Pairing_pairStateHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
                               ((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle,
                               ((BLEAppUtil_PairStateData_t *)pMsgData)->status);
 
-            // The pairing is completed, so update the entry in connection list
-            // to the ID address instead of the RP address
-            linkDBInfo_t linkInfo;
-            // Get the list of connected devices
-            App_connInfo* connList = Connection_getConnList();
-            if (linkDB_GetInfo(((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle, &linkInfo) == SUCCESS)
-            {
-              // If the peer was using private address, update with ID address
-              if ((linkInfo.addrType == ADDRTYPE_PUBLIC_ID ||
-                   linkInfo.addrType == ADDRTYPE_RANDOM_ID) &&
-                   !osal_isbufset(linkInfo.addrPriv, 0, B_ADDR_LEN))
-              {
-
-                // Get the index of connection list by connHandle
-                uint8_t connIdx = Connection_getConnIndex(((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle);
-
-                // Verify that there is a match of connection handle
-                if (connIdx != LL_INACTIVE_CONNECTIONS)
-                {
-                  // Update the connection list with the ID address
-                  memcpy(connList[connIdx].peerAddress, linkInfo.addr, B_ADDR_LEN);
-                }
-              }
-            }
+            // Update connection list peer address via helper
+            Pairing_updateConnPeerAddr(((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle);
             break;
         }
 
@@ -174,22 +153,47 @@ void Pairing_pairStateHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
             break;
         }
 
-        case BLEAPPUTIL_PAIRING_STATE_BOND_SAVED:
-        {
-            MenuModule_printf(APP_MENU_PAIRING_EVENT, 0, "Pairing Status: Bond saved - "
-                              "connectionHandle = "MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET
-                              "status = "MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              ((BLEAppUtil_PairStateData_t *)pMsgData)->connHandle,
-                              ((BLEAppUtil_PairStateData_t *)pMsgData)->status);
-            break;
-        }
-
         default:
         {
             break;
         }
     }
 
+}
+
+/*********************************************************************
+ * @fn      Pairing_updateConnPeerAddr
+ *
+ * @brief   After pairing completes, update the peer address stored in the
+ *          connection list to the resolved ID address if the peer was using
+ *          a resolvable private address.
+ *          Calls Connection_getConnList and Connection_getConnIndex from
+ *          app_connection.c to locate the connection entry.
+ *
+ * @param   connHandle - the connection handle of the completed pairing.
+ *
+ * @return  none
+ */
+static void Pairing_updateConnPeerAddr(uint16_t connHandle)
+{
+    linkDBInfo_t linkInfo;
+    App_connInfo *connList = Connection_getConnList();
+
+    if (linkDB_GetInfo(connHandle, &linkInfo) == SUCCESS)
+    {
+        // If the peer was using private address, update with ID address
+        if ((linkInfo.addrType == ADDRTYPE_PUBLIC_ID ||
+             linkInfo.addrType == ADDRTYPE_RANDOM_ID) &&
+             !osal_isbufset(linkInfo.addrPriv, 0, B_ADDR_LEN))
+        {
+            uint8_t connIdx = Connection_getConnIndex(connHandle);
+
+            if (connIdx != LL_INACTIVE_CONNECTIONS)
+            {
+                memcpy(connList[connIdx].peerAddress, linkInfo.addr, B_ADDR_LEN);
+            }
+        }
+    }
 }
 
 /*********************************************************************

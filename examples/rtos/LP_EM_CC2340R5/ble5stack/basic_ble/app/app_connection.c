@@ -65,6 +65,8 @@ void Connection_HciGAPEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
 
 static uint8_t Connection_addConnInfo(uint16_t connHandle, uint8_t *pAddr);
 static uint8_t Connection_removeConnInfo(uint16_t connHandle);
+static void Connection_handleLinkEstablished(gapEstLinkReqEvent_t *gapEstMsg);
+static void Connection_handleLinkTerminated(gapTerminateLinkEvent_t *gapTermMsg);
 
 //*****************************************************************************
 //! Globals
@@ -116,42 +118,14 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
         case BLEAPPUTIL_LINK_ESTABLISHED_EVENT:
         {
             gapEstLinkReqEvent_t *gapEstMsg = (gapEstLinkReqEvent_t *)pMsgData;
-
-            // Add the connection to the connected device list
-            Connection_addConnInfo(gapEstMsg->connectionHandle, gapEstMsg->devAddr);
-
-            /*! Print the peer address and connection handle number */
-            MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Established - "
-                              "Connected to " MENU_MODULE_COLOR_YELLOW "%s " MENU_MODULE_COLOR_RESET
-                              "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d" MENU_MODULE_COLOR_RESET,
-                              BLEAppUtil_convertBdAddr2Str(gapEstMsg->devAddr), gapEstMsg->connectionHandle);
-
-            /*! Print the number of current connections */
-            MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
-                              MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              linkDB_NumActive());
-
+            Connection_handleLinkEstablished(gapEstMsg);
             break;
         }
 
         case BLEAPPUTIL_LINK_TERMINATED_EVENT:
         {
             gapTerminateLinkEvent_t *gapTermMsg = (gapTerminateLinkEvent_t *)pMsgData;
-
-            // Remove the connection from the conneted device list
-            Connection_removeConnInfo(gapTermMsg->connectionHandle);
-
-            /*! Print the peer address and connection handle number */
-            MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Terminated - "
-                              "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET
-                              "reason = " MENU_MODULE_COLOR_YELLOW "%d" MENU_MODULE_COLOR_RESET,
-                              gapTermMsg->connectionHandle, gapTermMsg->reason);
-
-            /*! Print the number of current connections */
-            MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
-                              MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              linkDB_NumActive());
-
+            Connection_handleLinkTerminated(gapTermMsg);
             break;
         }
 
@@ -168,33 +142,6 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
             else
             {
                 BLEAppUtil_paramUpdateRsp(pReq,FALSE);
-            }
-
-            break;
-        }
-
-        case BLEAPPUTIL_LINK_PARAM_UPDATE_EVENT:
-        {
-            gapLinkUpdateEvent_t *pPkt = (gapLinkUpdateEvent_t *)pMsgData;
-
-            // Get the address from the connection handle
-            linkDBInfo_t linkInfo;
-            if (linkDB_GetInfo(pPkt->connectionHandle, &linkInfo) ==  SUCCESS)
-            {
-              // The status HCI_ERROR_CODE_PARAM_OUT_OF_MANDATORY_RANGE indicates that connection params did not change but the req and rsp still transpire
-              if(pPkt->status == SUCCESS)
-              {
-                  MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Params update - "
-                                    "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                                    pPkt->connectionHandle);
-              }
-              else
-              {
-                  MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Params update failed - "
-                                    MENU_MODULE_COLOR_YELLOW "0x%x " MENU_MODULE_COLOR_RESET
-                                    "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                                    pPkt->opcode, pPkt->connectionHandle);
-              }
             }
 
             break;
@@ -287,6 +234,60 @@ void Connection_HciGAPEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
         }
 
     }
+}
+
+/*********************************************************************
+ * @fn      Connection_handleLinkEstablished
+ *
+ * @brief   Handle a link established event: record the new connection
+ *          in the connection list and print status messages.
+ *
+ * @param   gapEstMsg - pointer to the GAP established link event data.
+ *
+ * @return  none
+ */
+static void Connection_handleLinkEstablished(gapEstLinkReqEvent_t *gapEstMsg)
+{
+    // Add the connection to the connected device list
+    Connection_addConnInfo(gapEstMsg->connectionHandle, gapEstMsg->devAddr);
+
+    /*! Print the peer address and connection handle number */
+    MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Established - "
+                      "Connected to " MENU_MODULE_COLOR_YELLOW "%s " MENU_MODULE_COLOR_RESET
+                      "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d" MENU_MODULE_COLOR_RESET,
+                      BLEAppUtil_convertBdAddr2Str(gapEstMsg->devAddr), gapEstMsg->connectionHandle);
+
+    /*! Print the number of current connections */
+    MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
+                      MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
+                      linkDB_NumActive());
+}
+
+/*********************************************************************
+ * @fn      Connection_handleLinkTerminated
+ *
+ * @brief   Handle a link terminated event: remove the connection from
+ *          the connection list and print status messages.
+ *
+ * @param   gapTermMsg - pointer to the GAP terminated link event data.
+ *
+ * @return  none
+ */
+static void Connection_handleLinkTerminated(gapTerminateLinkEvent_t *gapTermMsg)
+{
+    // Remove the connection from the connected device list
+    Connection_removeConnInfo(gapTermMsg->connectionHandle);
+
+    /*! Print the peer address and connection handle number */
+    MenuModule_printf(APP_MENU_CONN_EVENT, 0, "Conn status: Terminated - "
+                      "connectionHandle = " MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET
+                      "reason = " MENU_MODULE_COLOR_YELLOW "%d" MENU_MODULE_COLOR_RESET,
+                      gapTermMsg->connectionHandle, gapTermMsg->reason);
+
+    /*! Print the number of current connections */
+    MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
+                      MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
+                      linkDB_NumActive());
 }
 
 /*********************************************************************

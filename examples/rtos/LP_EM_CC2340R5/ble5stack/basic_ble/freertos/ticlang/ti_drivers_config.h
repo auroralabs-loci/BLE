@@ -88,6 +88,12 @@ extern const uint_least8_t CONFIG_GPIO_BUTTON_0_INPUT_CONST;
 extern const uint_least8_t CONFIG_GPIO_BUTTON_1_INPUT_CONST;
 #define CONFIG_GPIO_BUTTON_1_INPUT 9
 
+extern const uint_least8_t CONFIG_GPIO_LED_GREEN_CONST;
+#define CONFIG_GPIO_LED_GREEN 15
+
+extern const uint_least8_t CONFIG_GPIO_LED_RED_CONST;
+#define CONFIG_GPIO_LED_RED 14
+
 /* The range of pins available on this device */
 extern const uint_least8_t GPIO_pinLowerBound;
 extern const uint_least8_t GPIO_pinUpperBound;
@@ -109,6 +115,9 @@ extern const uint_least8_t              CONFIG_NVSINTERNAL_CONST;
 #define CONFIG_TI_DRIVERS_NVS_COUNT     1
 
 
+
+
+
 /*
  *  ======== RNG ========
  */
@@ -119,7 +128,7 @@ extern const uint_least8_t              CONFIG_RNG_0_CONST;
 
 #define RNG_POOL_BYTE_SIZE 32
 
-#define RNG_NOISE_INPUT_WORD_SIZE 80
+#define RNG_NOISE_INPUT_WORD_SIZE 152
 
 
 /*
