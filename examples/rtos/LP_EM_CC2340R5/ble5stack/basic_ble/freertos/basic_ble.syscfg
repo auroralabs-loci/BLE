@@ -109,9 +109,9 @@ for(var setting in bleCcfgSettings)
 /* ======== FreeRTOS ======== */
 const FreeRTOS    = scripting.addModule("/freertos/FreeRTOS");
 const Settings    = scripting.addModule("/ti/posix/freertos/Settings");
-FreeRTOS.heapSize             = 0x000044B0;
-FreeRTOS.timerStackSize       = 0x00000190;
-FreeRTOS.idleStackSize        = 0x00000130;
+FreeRTOS.heapSize             = 0x00002800;
+FreeRTOS.timerStackSize       = 0x00000100;
+FreeRTOS.idleStackSize        = 0x00000100;
 
 /* ======== BLE ======== */
 var ble = scripting.addModule("/ti/ble5stack/ble");
