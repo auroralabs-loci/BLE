@@ -19,11 +19,18 @@ extern uint8_t profileRole;
 extern uint8_t attDeviceName[GAP_DEVICE_NAME_LEN];
 extern void init_profiles(void);
 
-// Default Tx Power Index
-#define DEFAULT_TX_POWER               HCI_EXT_TX_POWER_0_DBM
+// Default Tx Power value in dBm
+#define DEFAULT_TX_POWER               0
+
+// User configurable extra PPM for peripheral RX window widening
+// This only applies if SRC_CLK_IS_LFOSC is set to 1
+#define USER_CFG_LFOSC_EXTRA_PPM        1500
+
+// Specifies whether LFOSC (RCOSC) was configured in CCFG module by the user
+#define SRC_CLK_IS_LFOSC        		0
 
 //Random Address
-extern uint8_t * pRandomAddress;
+extern uint8_t pRandomAddress[B_ADDR_LEN];
 
 // Address mode of the local device
 // Note: When using the DEFAULT_ADDRESS_MODE as ADDRMODE_RANDOM or 
@@ -46,7 +53,6 @@ extern uint8_t * pRandomAddress;
  * Bond Manager Configuration
  */
 
-#define GAP_BONDINGS_MAX                      5
 #define GAP_CHAR_CFG_MAX                      4
 
 extern gapBondParams_t gapBondParams;
@@ -101,5 +107,8 @@ extern void setBondManagerParameters();
 extern GapAdv_params_t advParams1;
 extern uint8_t advData1[7];
 extern uint8_t scanResData1[28];
+
+
+// SDAA parameters
 
 #endif /* TI_BLE_CONFIG_H */

@@ -13,11 +13,10 @@ uint8_t profileRole = GAP_PROFILE_PERIPHERAL;
 // GAP GATT Service (GGS) parameters
 uint8_t attDeviceName[GAP_DEVICE_NAME_LEN]= "Basic BLE project";
 
-uint8_t * pRandomAddress = NULL;
+uint8_t pRandomAddress[B_ADDR_LEN] = {0};
 
 // Initiate selected profiles
 void init_profiles(){
-    DevInfo_start();
  }
 /*********************************************************************
  * Bond Manager Configuration

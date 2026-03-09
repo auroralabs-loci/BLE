@@ -28,6 +28,10 @@
 /* libraries required for /ti/display */
 -l"ti/display/lib/ticlang/m0p/display_cc23x0r5.a"
 
+/* libraries required for /ti/drivers/rcl */
+-l"ti/drivers/rcl/lib/ticlang/m0p/rcl_cc23x0r5.a"
+-l"ti/devices/cc23x0r5/rf_patches/lib/ticlang/m0p/lrf_cc23x0r5.a"
+
 /* libraries required for /ti/drivers */
 -l"ti/drivers/lib/ticlang/m0p/drivers_cc23x0r5.a"
 

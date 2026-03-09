@@ -61,6 +61,7 @@ Target Device: cc23xx
 //*****************************************************************************
 
 static void GATT_EventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
+static void Data_handleMtuUpdated(gattMsgEvent_t *gattMsg);
 
 // Events handlers struct, contains the handlers and event masks
 // of the application data module
@@ -88,24 +89,32 @@ BLEAppUtil_EventHandler_t dataGATTHandler =
  *
  * @return  none
  */
+/*********************************************************************
+ * @fn      Data_handleMtuUpdated
+ *
+ * @brief   Handle an ATT MTU updated GATT event by printing the new MTU
+ *          value via the menu module.
+ *
+ * @param   gattMsg - pointer to the GATT message containing MTU info.
+ *
+ * @return  none
+ */
+static void Data_handleMtuUpdated(gattMsgEvent_t *gattMsg)
+{
+    MenuModule_printf(APP_MENU_PROFILE_STATUS_LINE, 0, "GATT status: ATT MTU update to %d",
+                      gattMsg->msg.mtuEvt.MTU);
+}
+
 static void GATT_EventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 {
   gattMsgEvent_t *gattMsg = ( gattMsgEvent_t * )pMsgData;
   switch ( gattMsg->method )
   {
-    case ATT_FLOW_CTRL_VIOLATED_EVENT:
-      {
-          MenuModule_printf(APP_MENU_PROFILE_STATUS_LINE, 0, "GATT status: ATT flow control is violated");
-      }
-      break;
-
     case ATT_MTU_UPDATED_EVENT:
       {
-          MenuModule_printf(APP_MENU_PROFILE_STATUS_LINE, 0, "GATT status: ATT MTU update to %d",
-                            gattMsg->msg.mtuEvt.MTU);
+          Data_handleMtuUpdated(gattMsg);
       }
       break;
-
 
     default:
       break;

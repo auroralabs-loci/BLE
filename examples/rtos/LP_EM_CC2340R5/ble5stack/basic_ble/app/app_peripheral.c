@@ -77,6 +77,7 @@ Target Device: cc23xx
 //*****************************************************************************
 void Peripheral_AdvEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
 void Peripheral_GAPConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
+static void Peripheral_updateAdvState(void);
 
 //*****************************************************************************
 //! Globals
@@ -179,29 +180,47 @@ void Peripheral_AdvEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
  *
  * @return  none
  */
+/*********************************************************************
+ * @fn      Peripheral_updateAdvState
+ *
+ * @brief   Determine the current advertising state based on the number
+ *          of active connections and start or stop advertising accordingly.
+ *          Consults the connection list from app_connection to decide.
+ *
+ * @return  none
+ */
+static void Peripheral_updateAdvState(void)
+{
+    /* Retrieve the current connection list from app_connection */
+    App_connInfo *connList = Connection_getConnList();
+    (void)connList;
+
+    /* Check if we have reached the maximum allowed number of connections */
+    if(linkDB_NumActive() < linkDB_NumConns())
+    {
+        /* Start advertising since there is room for more connections */
+        BLEAppUtil_advStart(peripheralAdvHandle_1, &advSetStartParamsSet_1);
+    }
+    else
+    {
+        /* Stop advertising since there is no room for more connections */
+        BLEAppUtil_advStop(peripheralAdvHandle_1);
+    }
+}
+
 void Peripheral_GAPConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 {
     switch(event)
     {
         case BLEAPPUTIL_LINK_ESTABLISHED_EVENT:
         {
-            /* Check if we reach the maximum allowed number of connections */
-            if(linkDB_NumActive() < linkDB_NumConns())
-            {
-                /* Start advertising since there is room for more connections */
-                BLEAppUtil_advStart(peripheralAdvHandle_1, &advSetStartParamsSet_1);
-            }
-            else
-            {
-                /* Stop advertising since there is no room for more connections */
-                BLEAppUtil_advStop(peripheralAdvHandle_1);
-            }
+            Peripheral_updateAdvState();
             break;
         }
 
         case BLEAPPUTIL_LINK_TERMINATED_EVENT:
         {
-            BLEAppUtil_advStart(peripheralAdvHandle_1, &advSetStartParamsSet_1);
+            Peripheral_updateAdvState();
             break;
         }
 
