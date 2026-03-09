@@ -48,18 +48,15 @@ jobs:
           echo "IAR_ARMCOMPILER=" >> "$GITHUB_ENV"
         shell: bash
 
-      - name: Restore built binaries cache
-        id: cache_bins
-        uses: actions/cache@v4
-        with:
-          path: CC2340R5/
-          key: cc2340r5-bins-${{ hashFiles('examples/rtos/LP_EM_CC2340R5/**', 'simplelink-lowpower-f3-sdk/**') }}
-
       - name: Check if example binaries have already been built
         id: check_compilation
         run: |
-          if [ "${{ steps.cache_bins.outputs.cache-hit }}" == "true" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          if [ -d CC2340R5 ]; then
+            if [ $(find CC2340R5 -name "*.out" | wc -l) -gt 0 ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
@@ -140,13 +137,6 @@ jobs:
             -type f -name "*.out" \
             -exec cp {} "$BINS"/ \;
         shell: bash
-
-      - name: Save built binaries cache
-        if: steps.check_compilation.outputs.skip != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: CC2340R5/
-          key: cc2340r5-bins-${{ hashFiles('examples/rtos/LP_EM_CC2340R5/**', 'simplelink-lowpower-f3-sdk/**') }}
 
       - name: LOCI Upload
         uses: auroralabs-loci/loci-action@v1
