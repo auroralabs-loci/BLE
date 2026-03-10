@@ -110,6 +110,31 @@ void criticalErrorHandler(int32 errorCode , void* pInfo)
 }
 
 /*********************************************************************
+ * @fn      App_logDeviceAddress
+ *
+ * @brief   Logs the device ID and, if applicable, the resolvable
+ *          private address to the menu display.
+ *
+ * @param   deviceInitDoneData - pointer to the init-done event data
+ *
+ * @return  none
+ */
+static void App_logDeviceAddress(gapDeviceInitDoneEvent_t *deviceInitDoneData)
+{
+    MenuModule_printf(APP_MENU_DEVICE_ADDRESS, 0, "BLE ID Address: "
+                      MENU_MODULE_COLOR_BOLD MENU_MODULE_COLOR_GREEN "%s" MENU_MODULE_COLOR_RESET,
+                      BLEAppUtil_convertBdAddr2Str(deviceInitDoneData->devAddr));
+
+    if (appMainParams.addressMode > ADDRMODE_RANDOM)
+    {
+        MenuModule_printf(APP_MENU_DEVICE_RP_ADDRESS, 0,
+                         "BLE RP Address: "
+                         MENU_MODULE_COLOR_BOLD MENU_MODULE_COLOR_GREEN "%s" MENU_MODULE_COLOR_RESET,
+                         BLEAppUtil_convertBdAddr2Str(GAP_GetDevAddress(FALSE)));
+    }
+}
+
+/*********************************************************************
  * @fn      App_StackInitDone
  *
  * @brief   This function will be called when the BLE stack init is
@@ -125,19 +150,8 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
     // Menu
     Menu_start();
 
-    // Print the device ID address
-    MenuModule_printf(APP_MENU_DEVICE_ADDRESS, 0, "BLE ID Address: "
-                      MENU_MODULE_COLOR_BOLD MENU_MODULE_COLOR_GREEN "%s" MENU_MODULE_COLOR_RESET,
-                      BLEAppUtil_convertBdAddr2Str(deviceInitDoneData->devAddr));
-
-    if ( appMainParams.addressMode > ADDRMODE_RANDOM)
-    {
-      // Print the RP address
-        MenuModule_printf(APP_MENU_DEVICE_RP_ADDRESS, 0,
-                     "BLE RP Address: "
-                     MENU_MODULE_COLOR_BOLD MENU_MODULE_COLOR_GREEN "%s" MENU_MODULE_COLOR_RESET,
-                     BLEAppUtil_convertBdAddr2Str(GAP_GetDevAddress(FALSE)));
-    }
+    // Log the device address(es)
+    App_logDeviceAddress(deviceInitDoneData);
 
 #if defined( HOST_CONFIG ) && ( HOST_CONFIG & ( PERIPHERAL_CFG | CENTRAL_CFG ) )
     status = DevInfo_start();
