@@ -219,8 +219,8 @@ GPIO_PinConfig gpioPinConfigs[26] = {
     GPIO_CFG_NO_DIR, /* DIO_11 */
     GPIO_CFG_NO_DIR, /* DIO_12 */
     GPIO_CFG_NO_DIR, /* DIO_13 */
-    GPIO_CFG_NO_DIR, /* DIO_14 */
-    GPIO_CFG_NO_DIR, /* DIO_15 */
+    GPIO_CFG_OUTPUT_INTERNAL | GPIO_CFG_OUT_STR_MED | GPIO_CFG_OUT_LOW, /* CONFIG_GPIO_LED_RED */
+    GPIO_CFG_OUTPUT_INTERNAL | GPIO_CFG_OUT_STR_MED | GPIO_CFG_OUT_LOW, /* CONFIG_GPIO_LED_GREEN */
     GPIO_CFG_NO_DIR, /* DIO_16 */
     GPIO_CFG_NO_DIR, /* DIO_17 */
     GPIO_CFG_NO_DIR, /* DIO_18 */
@@ -254,6 +254,8 @@ const uint_least8_t CONFIG_PIN_UART_TX_CONST = CONFIG_PIN_UART_TX;
 const uint_least8_t CONFIG_PIN_UART_RX_CONST = CONFIG_PIN_UART_RX;
 const uint_least8_t CONFIG_GPIO_BUTTON_0_INPUT_CONST = CONFIG_GPIO_BUTTON_0_INPUT;
 const uint_least8_t CONFIG_GPIO_BUTTON_1_INPUT_CONST = CONFIG_GPIO_BUTTON_1_INPUT;
+const uint_least8_t CONFIG_GPIO_LED_GREEN_CONST = CONFIG_GPIO_LED_GREEN;
+const uint_least8_t CONFIG_GPIO_LED_RED_CONST = CONFIG_GPIO_LED_RED;
 
 /*
  *  ======== GPIO_config ========
@@ -337,10 +339,14 @@ const uint_least8_t NVS_count = CONFIG_NVS_COUNT;
 
 extern void PowerCC23X0_standbyPolicy(void);
 
+
 const PowerCC23X0_Config PowerCC23X0_config = {
-    .policyInitFxn            = NULL,
-    .policyFxn                = PowerCC23X0_standbyPolicy,
+    .policyInitFxn              = NULL,
+    .policyFxn                  = PowerCC23X0_standbyPolicy,
+    .startInitialHfxtAmpCompFxn = NULL,
 };
+
+
 
 /*
  *  =============================== RNG ===============================
@@ -377,7 +383,7 @@ const RNG_Config RNG_config[CONFIG_RNG_COUNT] = {
 const uint_least8_t CONFIG_RNG_0_CONST = CONFIG_RNG_0;
 const uint_least8_t RNG_count = CONFIG_RNG_COUNT;
 
-const uint32_t RNGLPF3RF_noiseInputWordLen = 80;
+const uint32_t RNGLPF3RF_noiseInputWordLen = 152;
 
 uint32_t RNGLPF3RF_noiseConditioningKeyWord0 = 0x111de874;
 uint32_t RNGLPF3RF_noiseConditioningKeyWord1 = 0x6cecb00e;
@@ -496,6 +502,21 @@ const Button_Config Button_config[CONFIG_BUTTON_COUNT] = {
 const uint_least8_t CONFIG_BUTTON_0_CONST = CONFIG_BUTTON_0;
 const uint_least8_t CONFIG_BUTTON_1_CONST = CONFIG_BUTTON_1;
 const uint_least8_t Button_count = CONFIG_BUTTON_COUNT;
+
+/*
+ *  =============================== BatMon Support ===============================
+ */
+#include <ti/drivers/batterymonitor/BatMonSupportLPF3.h>
+
+#include <ti/devices/DeviceFamily.h>
+#include DeviceFamily_constructPath(inc/hw_evtsvt.h)
+#include DeviceFamily_constructPath(inc/hw_ints.h)
+
+const BatMonSupportLPF3_Config BatMonSupportLPF3_config = {
+    .intNum = INT_CPUIRQ2,
+    .intPriority = (~0),
+    .intMux = EVTSVT_CPUIRQ2SEL_PUBID_AON_PMU_COMB
+};
 
 #include <stdbool.h>
 
@@ -623,12 +644,14 @@ void Board_init(void)
 
 
 
-    /* ==== /ti/drivers/DMA initialization ==== */
-    UDMALPF3_init();
-
     /* ==== /ti/drivers/GPIO initialization ==== */
     /* Setup GPIO module and default-initialise pins */
     GPIO_init();
+
+    /* ==== /ti/drivers/DMA initialization ==== */
+    UDMALPF3_init();
+
+    /* ==== /ti/drivers/RCL initialization ==== */
 
     Board_shutDownExtFlash();
 

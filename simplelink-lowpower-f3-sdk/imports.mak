@@ -18,14 +18,16 @@
 # will build using each non-empty *_ARMCOMPILER cgtool.
 #
 
-SYSCONFIG_TOOL         ?= /home/username/ti/ccs1270/ccs/utils/sysconfig_1.20.0/sysconfig_cli.sh
+SYSCONFIG_TOOL         ?= $(HOME)/ti/ccs2041/ccs/utils/sysconfig_1.26.0/sysconfig_cli.sh
 
-CMAKE                  ?= /home/username/cmake-3.21.3/bin/cmake
+CMAKE                  ?= /usr/bin/cmake
 PYTHON                 ?= python3
 
-TICLANG_ARMCOMPILER    ?= /home/username/ti/ccs1270/ccs/tools/compiler/ti-cgt-armllvm_3.2.2.LTS-0
-GCC_ARMCOMPILER        ?= /home/username/arm-none-eabi-gcc/9.2019.q4.major-0
-IAR_ARMCOMPILER        ?= /home/username/iar9.50.2
+FREERTOS_INSTALL_DIR   ?= $(HOME)/FreeRTOS
+
+TICLANG_ARMCOMPILER    ?= $(HOME)/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS
+#GCC_ARMCOMPILER        ?= /home/username/arm-none-eabi-gcc/9.2019.q4.major-0
+#IAR_ARMCOMPILER        ?= /home/username/iar9.50.2
 
 ifeq ("$(SHELL)","sh.exe")
 # for Windows/DOS shell

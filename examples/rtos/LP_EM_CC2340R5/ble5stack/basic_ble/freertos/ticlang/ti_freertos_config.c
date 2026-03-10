@@ -12,19 +12,20 @@
 #include "FreeRTOSConfig.h"
 
 /* C files contributed by /freertos/FreeRTOS */
-#include <../../Source/list.c>
-#include <../../Source/queue.c>
-#include <../../Source/tasks.c>
-#include <../../Source/timers.c>
-#include <../../Source/croutine.c>
-#include <../../Source/event_groups.c>
-#include <../../Source/stream_buffer.c>
-#include <../../Source/portable/MemMang/heap_4.c>
+#include <../list.c>
+#include <../queue.c>
+#include <../tasks.c>
+#include <../timers.c>
+#include <../croutine.c>
+#include <../event_groups.c>
+#include <../stream_buffer.c>
+#include <../portable/MemMang/heap_4.c>
 
 /* C files contributed by /freertos/dpl/Settings */
 #include <dpl/AppHooks_freertos.c>
 #include <dpl/DebugP_freertos.c>
 #include <dpl/EventP_freertos.c>
+#include <dpl/MessageQueueP_freertos.c>
 #include <dpl/MutexP_freertos.c>
 #include <dpl/QueueP_freertos.c>
 #include <dpl/SemaphoreP_freertos.c>
@@ -67,3 +68,4 @@ void vQueueUnregisterQueueWrapper(QueueHandle_t xQueue)
 {
     /* This function is intentionally left empty as the Queue Registry is disabled */
 }
+

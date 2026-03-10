@@ -52,7 +52,7 @@
 
 /* General options */
 #define configCPU_CLOCK_HZ ((unsigned long)(48000000))
-#define configTOTAL_HEAP_SIZE ((size_t)(0x44b0))
+#define configTOTAL_HEAP_SIZE ((size_t)(0x4d50))
 #define configAPPLICATION_ALLOCATED_HEAP 0
 #define configCHECK_FOR_STACK_OVERFLOW 2
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 0
@@ -75,7 +75,11 @@
  * to 0xa5a5a5a5. The stack peak can then be displayed in Runtime Object View.
  */
 #define configENABLE_ISR_STACK_INIT 1
-/* Enable debugging features in the UI to use the queue registry or ROV features */
+/*
+ * Kernel Object Tracking disabled.  Enable Kernel Object Tracking in SysConfig
+ * (FreeRTOS.rovQueueEnabled = true) to use the queue registry and/or ROV
+ * features.
+ */
 #define configQUEUE_REGISTRY_SIZE 0
 
 #define configASSERT(x)           \
@@ -89,6 +93,9 @@
 /* Floating point unit enabled or disabled */
 #define configENABLE_FPU 0
 
+/* Idle hook function enabled or disabled */
+#define configUSE_IDLE_HOOK 0
+
 /* Modifying the options below is not permitted or currently unsupported */
 
 /* MPU is disabled */
@@ -96,7 +103,7 @@
 
 
 /* Constants related to the behaviour or the scheduler. */
-#define configTICK_RATE_HZ ((TickType_t)1000)
+#define configTICK_RATE_HZ (1000UL)
 #define configUSE_PREEMPTION 1
 #define configUSE_TIME_SLICING 0
 #define configMAX_PRIORITIES (10UL)
@@ -121,7 +128,6 @@
 #define configUSE_TASK_NOTIFICATIONS 1
 
 /* Constants that define which hook (callback) functions should be used. */
-#define configUSE_IDLE_HOOK 0
 #define configUSE_TICK_HOOK 0
 #define configUSE_MALLOC_FAILED_HOOK 0
 
@@ -147,7 +153,7 @@
  */
 #if defined(__TI_COMPILER_VERSION__) || defined(__ti_version__) || defined(__IAR_SYSTEMS_ICC__)
 
-#define configNUM_THREAD_LOCAL_STORAGE_POINTERS 2
+#define configNUM_THREAD_LOCAL_STORAGE_POINTERS 1
 
 #if defined(__TI_COMPILER_VERSION__) || defined(__ti_version__)
 #define PTLS_TLS_INDEX 0 /* ti.posix.freertos.PTLS */
@@ -155,13 +161,9 @@
 #define MTX_TLS_INDEX 0 /* ti.posix.freertos.Mtx */
 #endif
 
-#define NDK_TLS_INDEX 1 /* Reserve an index for NDK TLS */
-
 #elif defined(__GNUC__)
 
-#define configNUM_THREAD_LOCAL_STORAGE_POINTERS 1
-
-#define NDK_TLS_INDEX 0 /* Reserve an index for NDK TLS */
+#define configNUM_THREAD_LOCAL_STORAGE_POINTERS 0
 
 /* note: system locks required by newlib are not implemented */
 #define configUSE_NEWLIB_REENTRANT 1
@@ -194,7 +196,7 @@
 /* Use the system definition.
  * The number of priority bits is reduced by one for TFM-enabled configurations.
  */
-#define configPRIO_BITS 3
+#define configPRIO_BITS 2
 
 /*
  * The lowest interrupt priority that can be used in a call to a "set priority"

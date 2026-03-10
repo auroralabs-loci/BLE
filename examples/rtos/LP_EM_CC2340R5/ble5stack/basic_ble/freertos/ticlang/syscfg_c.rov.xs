@@ -25,3 +25,18 @@ var crovFiles = [
     "kernel/freertos/rov/hwi.rov.js", /* /freertos/dpl/Settings ROV support */
     "kernel/freertos/rov/nvic.rov.js", /* /freertos/dpl/Settings ROV support */
 ];
+
+var objectViewerFiles = [
+    "kernel/freertos/rov_theia/heap.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/helper.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/mutex.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/queue.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/semaphore.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/stack.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/task.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/timer.rov.js", /* /freertos/FreeRTOS ROV support */
+    "kernel/freertos/rov_theia/clock.rov.js", /* /freertos/dpl/Settings ROV support */
+    "kernel/freertos/rov_theia/exception.rov.js", /* /freertos/dpl/Settings ROV support */
+    "kernel/freertos/rov_theia/hwi.rov.js", /* /freertos/dpl/Settings ROV support */
+    "kernel/freertos/rov_theia/nvic.rov.js", /* /freertos/dpl/Settings ROV support */
+];
