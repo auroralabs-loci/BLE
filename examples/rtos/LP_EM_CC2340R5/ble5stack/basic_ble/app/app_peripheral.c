@@ -201,6 +201,7 @@ void Peripheral_GAPConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
 
         case BLEAPPUTIL_LINK_TERMINATED_EVENT:
         {
+            BLEAppUtil_advStop(peripheralAdvHandle_1);
             BLEAppUtil_advStart(peripheralAdvHandle_1, &advSetStartParamsSet_1);
             break;
         }

@@ -65,6 +65,7 @@ void Connection_HciGAPEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData);
 
 static uint8_t Connection_addConnInfo(uint16_t connHandle, uint8_t *pAddr);
 static uint8_t Connection_removeConnInfo(uint16_t connHandle);
+static uint8_t Connection_getNumActive(void);
 
 //*****************************************************************************
 //! Globals
@@ -129,7 +130,7 @@ void Connection_ConnEventHandler(uint32 event, BLEAppUtil_msgHdr_t *pMsgData)
             /*! Print the number of current connections */
             MenuModule_printf(APP_MENU_NUM_CONNS, 0, "Connections number: "
                               MENU_MODULE_COLOR_YELLOW "%d " MENU_MODULE_COLOR_RESET,
-                              linkDB_NumActive());
+                              Connection_getNumActive());
 
             break;
         }
@@ -363,6 +364,18 @@ static uint8_t Connection_removeConnInfo(uint16_t connHandle)
   }
 
   return index;
+}
+
+/*********************************************************************
+ * @fn      Connection_getNumActive
+ *
+ * @brief   Get the number of active BLE connections
+ *
+ * @return  number of active connections
+ */
+static uint8_t Connection_getNumActive(void)
+{
+    return (uint8_t)linkDB_NumActive();
 }
 
 /*********************************************************************

@@ -7,7 +7,7 @@ on:
         required: false
         default: 'main'
         type: string
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
   push:
     branches: 
