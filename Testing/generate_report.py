@@ -1044,8 +1044,17 @@ def generate_agent_summary(results: list[TestResult], config: dict) -> str:
     lines = [
         "# LOCI Review Agent Summary - Performance Test Results",
         "",
-        "Collected from `loci-review[bot]` PR comments across all 10 PERF test branches.",
+        f"Collected from `loci-review[bot]` PR comments across all 12 test branches.",
         f"Date: {datetime.now().strftime('%Y-%m-%d')}",
+        "",
+        "## Scoring Metrics",
+        "",
+        "| Metric | Scale | Description |",
+        "|--------|-------|-------------|",
+        "| **Correctness** | 0-10 (10=best) | Did the agent detect the right changes and match expected outcomes? |",
+        "| **Informative** | 0-10 (10=best) | Was the analysis useful to a human reviewer with actionable data? |",
+        "| **Presentation** | 0-10 (10=best) | Structure, readability, and completeness of the report. |",
+        "| **Hallucinations** | 0-10 (0=best) | Fabricated data, incorrect claims, or unsupported conclusions. |",
         "",
         "---",
     ]
@@ -2125,14 +2134,18 @@ def _build_averages(results: list[TestResult]) -> str:
     avg_h = sum(r.scores.hallucinations for r in results) / n
 
     cards = [
-        ("Correctness", "correctness", avg_c, False),
-        ("Informative", "informative", avg_i, False),
-        ("Presentation", "presentation", avg_p, False),
-        ("Hallucinations", "hallucination", avg_h, True),
+        ("Correctness", "correctness", avg_c, False,
+         "Did the agent detect the right changes and match expected outcomes?"),
+        ("Informative", "informative", avg_i, False,
+         "Was the analysis useful to a human reviewer with actionable data?"),
+        ("Presentation", "presentation", avg_p, False,
+         "Structure, readability, and completeness of the report."),
+        ("Hallucinations", "hallucination", avg_h, True,
+         "Fabricated data, incorrect claims, or unsupported conclusions."),
     ]
 
     parts = ['  <!-- ========== AVERAGES ========== -->\n  <div class="averages">\n']
-    for label, cls, val, is_hal in cards:
+    for label, cls, val, is_hal, desc in cards:
         color = _score_color_var(val, is_hal)
         extra = " (lower is better)" if is_hal else ""
         parts.append(
@@ -2140,6 +2153,7 @@ def _build_averages(results: list[TestResult]) -> str:
             f'      <div class="label">{label}</div>\n'
             f'      <div class="score" style="color: {color};">{val:.1f}</div>\n'
             f'      <div class="out-of">out of 10{extra}</div>\n'
+            f'      <div class="desc" style="font-size:0.75em; color:#888; margin-top:4px;">{desc}</div>\n'
             f'    </div>\n'
         )
     parts.append('  </div>\n')
