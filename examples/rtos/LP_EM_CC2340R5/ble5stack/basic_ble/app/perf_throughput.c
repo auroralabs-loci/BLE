@@ -24,47 +24,47 @@ static volatile uint32_t s_tp_sink;
 
 /* ---- 32 worker functions ---- */
 
-#define TP_WORKER(N, A, B) \
+#define TP_WORKER(TAG, IDX, A, B) \
     __attribute__((noinline)) \
-    static void tput_w##N(void) { \
-        uint32_t v = s_tp[N]; \
-        v = (v ^ (uint32_t)(0x9E3779B9u + (N))) * (uint32_t)(0x6C62272Eu + (A)); \
-        v += s_tp[(N + (B)) & 31u]; \
-        s_tp[N] = v; \
+    static void tput_w##TAG(void) { \
+        uint32_t v = s_tp[(IDX)]; \
+        v = (v ^ (uint32_t)(0x9E3779B9u + (IDX))) * (uint32_t)(0x6C62272Eu + (A)); \
+        v += s_tp[((IDX) + (B)) & 31u]; \
+        s_tp[(IDX)] = v; \
     }
 
-TP_WORKER(00,  3,  7)
-TP_WORKER(01,  5, 11)
-TP_WORKER(02,  7, 13)
-TP_WORKER(03, 11, 17)
-TP_WORKER(04, 13,  3)
-TP_WORKER(05, 17,  5)
-TP_WORKER(06, 19,  7)
-TP_WORKER(07, 23, 11)
-TP_WORKER(08,  3, 13)
-TP_WORKER(09,  5, 17)
-TP_WORKER(10,  7, 19)
-TP_WORKER(11, 11, 23)
-TP_WORKER(12, 13,  3)
-TP_WORKER(13, 17,  7)
-TP_WORKER(14, 19, 11)
-TP_WORKER(15, 23, 13)
-TP_WORKER(16,  3, 17)
-TP_WORKER(17,  5, 19)
-TP_WORKER(18,  7, 23)
-TP_WORKER(19, 11,  3)
-TP_WORKER(20, 13,  5)
-TP_WORKER(21, 17,  7)
-TP_WORKER(22, 19, 11)
-TP_WORKER(23, 23, 13)
-TP_WORKER(24,  3, 17)
-TP_WORKER(25,  5, 19)
-TP_WORKER(26,  7, 23)
-TP_WORKER(27, 11,  3)
-TP_WORKER(28, 13,  5)
-TP_WORKER(29, 17,  7)
-TP_WORKER(30, 19, 11)
-TP_WORKER(31, 23, 13)
+TP_WORKER(00,  0,  3,  7)
+TP_WORKER(01,  1,  5, 11)
+TP_WORKER(02,  2,  7, 13)
+TP_WORKER(03,  3, 11, 17)
+TP_WORKER(04,  4, 13,  3)
+TP_WORKER(05,  5, 17,  5)
+TP_WORKER(06,  6, 19,  7)
+TP_WORKER(07,  7, 23, 11)
+TP_WORKER(08,  8,  3, 13)
+TP_WORKER(09,  9,  5, 17)
+TP_WORKER(10, 10,  7, 19)
+TP_WORKER(11, 11, 11, 23)
+TP_WORKER(12, 12, 13,  3)
+TP_WORKER(13, 13, 17,  7)
+TP_WORKER(14, 14, 19, 11)
+TP_WORKER(15, 15, 23, 13)
+TP_WORKER(16, 16,  3, 17)
+TP_WORKER(17, 17,  5, 19)
+TP_WORKER(18, 18,  7, 23)
+TP_WORKER(19, 19, 11,  3)
+TP_WORKER(20, 20, 13,  5)
+TP_WORKER(21, 21, 17,  7)
+TP_WORKER(22, 22, 19, 11)
+TP_WORKER(23, 23, 23, 13)
+TP_WORKER(24, 24,  3, 17)
+TP_WORKER(25, 25,  5, 19)
+TP_WORKER(26, 26,  7, 23)
+TP_WORKER(27, 27, 11,  3)
+TP_WORKER(28, 28, 13,  5)
+TP_WORKER(29, 29, 17,  7)
+TP_WORKER(30, 30, 19, 11)
+TP_WORKER(31, 31, 23, 13)
 
 /* Dispatcher — calls all 32 workers in sequence.
  * noinline keeps it as a distinct ELF symbol. */
