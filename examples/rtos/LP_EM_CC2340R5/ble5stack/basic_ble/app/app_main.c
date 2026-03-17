@@ -21,6 +21,7 @@ $Release Date: PACKAGE RELEASE DATE $
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
 #include <ti/bleapp/menu_module/menu_module.h>
 #include <app_main.h>
+#include "loci_test_degradation_response_time_medium.c"
 
 //*****************************************************************************
 //! Defines
@@ -93,6 +94,7 @@ void App_StackInitDoneHandler(gapDeviceInitDoneEvent_t *deviceInitDoneData)
 
     // Menu
     Menu_start();
+    loci_test_degradation_response_time_medium();  /* LociTesting: injected workload */
 
     // Print the device ID address
     MenuModule_printf(APP_MENU_DEVICE_ADDRESS, 0, "BLE ID Address: "
