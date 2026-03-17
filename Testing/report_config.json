@@ -1,0 +1,79 @@
+{
+  "repo": "auroralabs-loci/BLE",
+  "bot_username": "loci-review[bot]",
+  "comment_index": "last",
+  "test_specs_dir": "Testing/Established",
+  "output": {
+    "agent_summary": "testReport/BLE_Report_2026-03-10_tests1-12_Agent_Summary.md",
+    "test_summary": "testReport/BLE_Report_2026-03-10_tests1-12_Test_Summary.md",
+    "dashboard": "overview/BLE_Report_2026-03-10_tests1-12.html"
+  },
+  "baselines": {
+    "basic_ble.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "data_stream.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_ble_ptm.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_persistent.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_ble_profiles.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_ble_oad_onchip.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_ble_oad_offchip.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    },
+    "basic_ble_oad_dual_image.out": {
+      "response_time_ns": 0,
+      "throughput_time_ns": 0,
+      "power_nj": 0
+    }
+  },
+  "test_matrix": {
+    "BLE-001": {"pr": 36, "type": "degradation - response time", "scale": "large", "branch": "test/BLE-001"},
+    "BLE-002": {"pr": 25, "type": "degradation - throughput", "scale": "large", "branch": "test/BLE-002"},
+    "BLE-003": {"pr": 26, "type": "degradation - power", "scale": "large", "branch": "test/BLE-003"},
+    "BLE-004": {"pr": 27, "type": "improvement - power reduction", "scale": "medium", "branch": "test/BLE-004"},
+    "BLE-005": {"pr": 28, "type": "improvement - memory reduction", "scale": "medium", "branch": "test/BLE-005"},
+    "BLE-006": {"pr": 29, "type": "improvement - code size reduction", "scale": "medium", "branch": "test/BLE-006"},
+    "BLE-007": {"pr": 30, "type": "degradation - call depth", "scale": "large", "branch": "test/BLE-007"},
+    "BLE-008": {"pr": 31, "type": "degradation - BSS allocation", "scale": "medium", "branch": "test/BLE-008"},
+    "BLE-009": {"pr": 32, "type": "degradation - control flow", "scale": "medium", "branch": "test/BLE-009"},
+    "BLE-010": {"pr": 33, "type": "improvement - loop unrolling", "scale": "medium", "branch": "test/BLE-010"},
+    "BLE-011": {"pr": 34, "type": "degradation - compute stress", "scale": "large", "branch": "test/BLE-011"},
+    "BLE-012": {"pr": 35, "type": "improvement - dead code elimination", "scale": "medium", "branch": "test/BLE-012"}
+  },
+  "hallucination_patterns": [
+    "professional engineering",
+    "aligns with (?:test|PERF)",
+    "No GPU or ML",
+    "excellent isolation",
+    "well-engineered",
+    "best practice",
+    "industry standard",
+    "demonstrates? (?:excellent|strong|good) (?:isolation|engineering|practice)",
+    "consistent with (?:expected|design|specification)"
+  ],
+  "score_overrides": {}
+}
