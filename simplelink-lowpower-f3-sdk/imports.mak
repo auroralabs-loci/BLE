@@ -18,14 +18,14 @@
 # will build using each non-empty *_ARMCOMPILER cgtool.
 #
 
-SYSCONFIG_TOOL         ?= /home/username/ti/ccs1230/ccs/utils/sysconfig_1.17.0/sysconfig_cli.sh
+SYSCONFIG_TOOL         ?= /home/nazorien/tools/sysconfig/sysconfig_cli.sh
 
-FREERTOS_INSTALL_DIR   ?= /home/username/FreeRTOSv202104.00
-CMAKE                  ?= /home/username/cmake-3.21.3/bin/cmake
+FREERTOS_INSTALL_DIR   ?= /home/nazorien/tools/FreeRTOSv202104.00
+CMAKE                  ?= /home/nazorien/tools/cmake-3.28.3-linux-x86_64/bin/cmake
 PYTHON                 ?= python3
 
-TICLANG_ARMCOMPILER    ?= /home/username/ti/ccs1230/ccs/tools/compiler/ti-cgt-armllvm_2.1.3.LTS-0
-GCC_ARMCOMPILER        ?= /home/username/arm-none-eabi-gcc/9.2019.q4.major-0
+TICLANG_ARMCOMPILER    ?= /home/nazorien/tools/ticlang/ti-cgt-armllvm_2.1.3.LTS
+GCC_ARMCOMPILER        ?= /home/nazorien/tools/gcc-arm-none-eabi-9-2019-q4-major
 
 # The IAR compiler is not supported on Linux
 # IAR_ARMCOMPILER      ?=
