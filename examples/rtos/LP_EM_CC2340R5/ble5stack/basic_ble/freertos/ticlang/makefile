@@ -248,7 +248,7 @@ rcl_settings_ble.obj: $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/source/ti/boards
 
 $(NAME).out: $(OBJECTS)
 	@ echo linking $@
-	@ $(LNK) -Wl,-u,_c_int00 $(OBJECTS) $(LFLAGS) -o $@
+	@ $(LNK) -Wl,-u,_c_int00 -Wl,--reread_libs $(OBJECTS) $(LFLAGS) -o $@
 
 clean:
 	@ echo Cleaning...
