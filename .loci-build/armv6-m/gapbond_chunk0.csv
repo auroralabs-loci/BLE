@@ -1,0 +1,1131 @@
+function_name,assembly_code
+GAPBondMgr_ProcessGAPMsg_0x16fc,"push {r4, r5, r6, r7, lr}
+sub sp, #0x44
+mov r4, r0
+ldrb r0, [r0, #2]
+movs r5, #0
+cmp r0, #0x10
+bls #0x170c
+"
+GAPBondMgr_ProcessGAPMsg_0x170a,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x170c,"lsls r0, r0, #2
+adr r1, #4
+ldr r0, [r1, r0]
+mov pc, r0
+"
+GAPBondMgr_ProcessGAPMsg_0x1758,"ldrb r0, [r4, #1]
+cmp r0, #0
+beq #0x1760
+"
+GAPBondMgr_ProcessGAPMsg_0x175e,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1760,"bl #0x28aa8
+"
+GAPBondMgr_ProcessGAPMsg_0x1764,"str r0, [sp, #0x1c]
+bl #0x28c8c
+"
+GAPBondMgr_ProcessGAPMsg_0x176a,"str r0, [sp, #0x20]
+bl #0x25270
+"
+GAPBondMgr_ProcessGAPMsg_0x1770,"add r4, sp, #0x2c
+strb r0, [r4]
+movs r6, #2
+movs r7, #0x10
+mov r0, r6
+mov r1, r7
+ldr r2, [sp, #0x1c]
+ldr r3, [pc, #0x25c]
+blx r3
+"
+GAPBondMgr_ProcessGAPMsg_0x1782,"movs r0, #3
+mov r1, r7
+ldr r2, [sp, #0x20]
+ldr r7, [pc, #0x250]
+blx r7
+"
+GAPBondMgr_ProcessGAPMsg_0x178c,"movs r0, #4
+movs r1, #1
+mov r2, r4
+blx r7
+"
+GAPBondMgr_ProcessGAPMsg_0x1794,"ldrb r0, [r4]
+orrs r0, r6
+cmp r0, #3
+beq #0x179e
+"
+GAPBondMgr_ProcessGAPMsg_0x179c,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x179e,"movs r0, #1
+bl #0x19d3c
+"
+GAPBondMgr_ProcessGAPMsg_0x17a4,"mov r2, r0
+movs r0, #6
+mov r1, r0
+b #0x191a
+"
+GAPBondMgr_ProcessGAPMsg_0x17ac,"ldrb r0, [r4, #1]
+cmp r0, #0
+beq #0x17b4
+"
+GAPBondMgr_ProcessGAPMsg_0x17b2,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x17b4,"movs r6, #1
+ldrb r1, [r4, #3]
+adds r0, r4, #4
+ldrh r2, [r4, #0xa]
+str r2, [sp, #0x20]
+ldrb r7, [r4, #0xc]
+movs r5, #0
+str r5, [sp]
+ands r1, r6
+add r2, sp, #0x24
+mov r3, r5
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x17ce,"cmp r0, #0
+bne #0x18ae
+"
+GAPBondMgr_ProcessGAPMsg_0x17d2,"add r0, sp, #0x24
+ldrb r0, [r0]
+bl #0x261ce
+"
+GAPBondMgr_ProcessGAPMsg_0x17da,"mov r4, r0
+mov r6, r7
+subs r6, #8
+subs r0, r6, #1
+sbcs r6, r0
+ldr r0, [pc, #0x1f8]
+ldrb r0, [r0, #0x16]
+lsls r0, r0, #2
+bl #0x292f0
+"
+GAPBondMgr_ProcessGAPMsg_0x17ee,"str r0, [sp, #0x1c]
+cmp r0, #0
+bne #0x17f6
+"
+GAPBondMgr_ProcessGAPMsg_0x17f4,"b #0x1bb2
+"
+GAPBondMgr_ProcessGAPMsg_0x17f6,"add r0, sp, #0x24
+str r0, [sp, #0x18]
+ldrb r1, [r0]
+ldr r0, [pc, #0x1e0]
+ldrb r0, [r0, #2]
+subs r0, r0, #2
+rsbs r2, r0, #0
+adcs r2, r0
+str r2, [sp]
+ldr r0, [sp, #0x20]
+str r4, [sp, #0x14]
+mov r2, r4
+mov r3, r7
+bl #0x1c1ae
+"
+GAPBondMgr_ProcessGAPMsg_0x1814,"add r4, sp, #0x2c
+movs r7, #0
+movs r2, #0x14
+mov r0, r4
+mov r1, r7
+bl #0x283c4
+"
+GAPBondMgr_ProcessGAPMsg_0x1822,"ldr r0, [sp, #0x18]
+ldrb r0, [r0]
+movs r1, #6
+str r1, [sp, #0x18]
+muls r0, r1, r0
+adds r0, #0x24
+movs r1, #0x10
+mov r2, r4
+bl #0x27288
+"
+GAPBondMgr_ProcessGAPMsg_0x1836,"cmp r0, #0
+bne #0x186c
+"
+GAPBondMgr_ProcessGAPMsg_0x183a,"add r0, sp, #0x2c
+movs r1, #0xff
+movs r2, #0x10
+bl #0x26b4c
+"
+GAPBondMgr_ProcessGAPMsg_0x1844,"cmp r0, #0
+bne #0x186c
+"
+GAPBondMgr_ProcessGAPMsg_0x1848,"add r0, sp, #0x24
+ldrb r1, [r0]
+ldr r0, [sp, #0x18]
+muls r0, r1, r0
+adds r0, #0x25
+add r4, sp, #0x2c
+mov r2, r4
+adds r2, #0x10
+movs r1, #4
+bl #0x27288
+"
+GAPBondMgr_ProcessGAPMsg_0x185e,"movs r1, #1
+ldr r0, [sp, #0x14]
+ands r1, r0
+ldr r0, [sp, #0x20]
+mov r2, r4
+bl #0x1e928
+"
+GAPBondMgr_ProcessGAPMsg_0x186c,"add r0, sp, #0x24
+ldrb r0, [r0]
+movs r1, #0x53
+lsls r1, r1, #2
+adds r0, r0, r1
+ldr r1, [pc, #0x168]
+ldrb r1, [r1, #0x16]
+lsls r1, r1, #2
+ldr r2, [sp, #0x1c]
+bl #0x27288
+"
+GAPBondMgr_ProcessGAPMsg_0x1882,"cmp r0, #0
+bne #0x1888
+"
+GAPBondMgr_ProcessGAPMsg_0x1886,"b #0x1bba
+"
+GAPBondMgr_ProcessGAPMsg_0x1888,"ldr r0, [pc, #0x154]
+ldrb r0, [r0, #0x17]
+cmp r0, #0
+bne #0x18a0
+"
+GAPBondMgr_ProcessGAPMsg_0x1890,"ldr r0, [sp, #0x14]
+lsls r0, r0, #0x1e
+bpl #0x18a0
+"
+GAPBondMgr_ProcessGAPMsg_0x1896,"ldr r0, [pc, #0x14c]
+ldrb r1, [r0]
+ldr r0, [sp, #0x20]
+bl #0x24fa0
+"
+GAPBondMgr_ProcessGAPMsg_0x18a0,"add r0, sp, #0x24
+ldrb r0, [r0]
+bl #0x1c6f0
+"
+GAPBondMgr_ProcessGAPMsg_0x18a8,"ldr r0, [sp, #0x1c]
+bl #0x28b88
+"
+GAPBondMgr_ProcessGAPMsg_0x18ae,"cmp r6, #0
+bne #0x18b4
+"
+GAPBondMgr_ProcessGAPMsg_0x18b2,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x18b4,"ldr r0, [pc, #0x128]
+ldrb r0, [r0, #2]
+cmp r0, #2
+beq #0x18be
+"
+GAPBondMgr_ProcessGAPMsg_0x18bc,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x18be,"ldr r0, [sp, #0x20]
+bl #0x1c3f0
+"
+GAPBondMgr_ProcessGAPMsg_0x18c4,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x18c6,"ldrh r0, [r4, #4]
+bl #0x21934
+"
+GAPBondMgr_ProcessGAPMsg_0x18cc,"bl #0x28fb0
+"
+GAPBondMgr_ProcessGAPMsg_0x18d0,"cmp r0, #0
+beq #0x18d6
+"
+GAPBondMgr_ProcessGAPMsg_0x18d4,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x18d6,"ldr r4, [pc, #0x108]
+ldrb r0, [r4, #0xd]
+cmp r0, #1
+beq #0x18e0
+"
+GAPBondMgr_ProcessGAPMsg_0x18de,"b #0x1a8e
+"
+GAPBondMgr_ProcessGAPMsg_0x18e0,"bl #0x25de4
+"
+GAPBondMgr_ProcessGAPMsg_0x18e4,"movs r1, #0
+strb r1, [r4, #0xd]
+ldr r0, [r4, #0x24]
+ldrb r2, [r4, #0x14]
+bl #0x283c4
+"
+GAPBondMgr_ProcessGAPMsg_0x18f0,"b #0x1a9c
+"
+GAPBondMgr_ProcessGAPMsg_0x18f2,"adds r0, r4, #4
+ldrb r1, [r4, #3]
+movs r3, #0
+str r3, [sp]
+movs r5, #1
+ands r1, r5
+add r2, sp, #0x2c
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1904,"cmp r0, #0
+beq #0x190a
+"
+GAPBondMgr_ProcessGAPMsg_0x1908,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x190a,"add r0, sp, #0x2c
+ldrb r1, [r0]
+movs r0, #6
+muls r0, r1, r0
+adds r0, #0x25
+adds r4, #0xc
+movs r1, #4
+mov r2, r4
+"
+GAPBondMgr_ProcessGAPMsg_0x191a,"bl #0x27a40
+"
+GAPBondMgr_ProcessGAPMsg_0x191e,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1920,"ldrb r0, [r4, #1]
+cmp r0, #0
+bne #0x1928
+"
+GAPBondMgr_ProcessGAPMsg_0x1926,"b #0x1a6a
+"
+GAPBondMgr_ProcessGAPMsg_0x1928,"movs r5, #0
+b #0x1dea
+"
+GAPBondMgr_ProcessGAPMsg_0x192c,"movs r5, #1
+bl #0x2851c
+"
+GAPBondMgr_ProcessGAPMsg_0x1932,"cmp r0, #0
+bne #0x1938
+"
+GAPBondMgr_ProcessGAPMsg_0x1936,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1938,"ldr r0, [pc, #0xa4]
+ldr r0, [r0, #0x2c]
+cmp r0, #0
+bne #0x1942
+"
+GAPBondMgr_ProcessGAPMsg_0x1940,"b #0x1a64
+"
+GAPBondMgr_ProcessGAPMsg_0x1942,"ldr r6, [r0]
+cmp r6, #0
+bne #0x194a
+"
+GAPBondMgr_ProcessGAPMsg_0x1948,"b #0x1a64
+"
+GAPBondMgr_ProcessGAPMsg_0x194a,"adds r0, r4, #3
+ldrh r1, [r4, #0xa]
+ldrb r2, [r4, #0xc]
+ldrb r3, [r4, #0xd]
+ldr r4, [r4, #0x10]
+str r4, [sp]
+blx r6
+"
+GAPBondMgr_ProcessGAPMsg_0x1958,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x195a,"ldrh r5, [r4, #4]
+ldrb r7, [r4, #0xc]
+mov r0, r5
+bl #0x20f18
+"
+GAPBondMgr_ProcessGAPMsg_0x1964,"cmp r0, #0
+bne #0x196a
+"
+GAPBondMgr_ProcessGAPMsg_0x1968,"b #0x1e78
+"
+GAPBondMgr_ProcessGAPMsg_0x196a,"mov r4, r0
+bl #0x2851c
+"
+GAPBondMgr_ProcessGAPMsg_0x1970,"cmp r0, #0
+beq #0x1976
+"
+GAPBondMgr_ProcessGAPMsg_0x1974,"b #0x1e78
+"
+GAPBondMgr_ProcessGAPMsg_0x1976,"adds r0, r4, #6
+ldrb r1, [r4, #5]
+movs r3, #0
+str r3, [sp]
+movs r6, #1
+ands r1, r6
+add r2, sp, #0x2c
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1988,"cmp r0, #0
+bne #0x198e
+"
+GAPBondMgr_ProcessGAPMsg_0x198c,"b #0x1b2c
+"
+GAPBondMgr_ProcessGAPMsg_0x198e,"ldr r0, [pc, #0x50]
+ldrb r0, [r0, #2]
+cmp r0, #0
+beq #0x1998
+"
+GAPBondMgr_ProcessGAPMsg_0x1996,"b #0x1e58
+"
+GAPBondMgr_ProcessGAPMsg_0x1998,"movs r1, #5
+mov r0, r5
+bl #0x26a1e
+"
+GAPBondMgr_ProcessGAPMsg_0x19a0,"b #0x1e78
+"
+GAPBondMgr_ProcessGAPMsg_0x19a2,"ldrb r0, [r4, #1]
+cmp r0, #6
+beq #0x19aa
+"
+GAPBondMgr_ProcessGAPMsg_0x19a8,"b #0x1b94
+"
+GAPBondMgr_ProcessGAPMsg_0x19aa,"ldrh r0, [r4, #4]
+bl #0x20f18
+"
+GAPBondMgr_ProcessGAPMsg_0x19b0,"cmp r0, #0
+bne #0x19b6
+"
+GAPBondMgr_ProcessGAPMsg_0x19b4,"b #0x1b94
+"
+GAPBondMgr_ProcessGAPMsg_0x19b6,"ldr r1, [pc, #0x28]
+ldrb r1, [r1, #0x11]
+subs r1, r1, #1
+cmp r1, #3
+bls #0x19c2
+"
+GAPBondMgr_ProcessGAPMsg_0x19c0,"b #0x1b94
+"
+GAPBondMgr_ProcessGAPMsg_0x19c2,"lsls r1, r1, #2
+adr r2, #4
+ldr r1, [r2, r1]
+mov pc, r1
+"
+GAPBondMgr_ProcessGAPMsg_0x19ca,"mov r8, r8
+"
+GAPBondMgr_ProcessGAPMsg_0x19e8,"ldrh r3, [r4, #4]
+ldrb r1, [r0, #5]
+movs r2, #0
+mov r0, r3
+bl #0x14f68
+"
+GAPBondMgr_ProcessGAPMsg_0x19f4,"b #0x1b94
+"
+GAPBondMgr_ProcessGAPMsg_0x19f6,"ldr r7, [pc, #0x3dc]
+ldr r0, [r7, #0x2c]
+cmp r0, #0
+beq #0x1a0c
+"
+GAPBondMgr_ProcessGAPMsg_0x19fe,"ldr r3, [r0, #4]
+cmp r3, #0
+beq #0x1a0c
+"
+GAPBondMgr_ProcessGAPMsg_0x1a04,"ldrh r0, [r4, #4]
+movs r1, #0
+mov r2, r1
+blx r3
+"
+GAPBondMgr_ProcessGAPMsg_0x1a0c,"ldrb r1, [r7, #2]
+ldrh r0, [r4, #4]
+cmp r1, #0
+beq #0x1a74
+"
+GAPBondMgr_ProcessGAPMsg_0x1a14,"bl #0x20f18
+"
+GAPBondMgr_ProcessGAPMsg_0x1a18,"cmp r0, #0
+bne #0x1a1e
+"
+GAPBondMgr_ProcessGAPMsg_0x1a1c,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1a1e,"mov r6, r0
+ldrb r0, [r4, #0xa]
+lsls r0, r0, #0x1f
+beq #0x1a52
+"
+GAPBondMgr_ProcessGAPMsg_0x1a26,"adds r0, r6, #6
+ldrb r2, [r6, #5]
+movs r3, #0
+str r3, [sp]
+movs r1, #1
+ands r1, r2
+mov r2, r3
+str r3, [sp, #0x20]
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1a3a,"cmp r0, #0
+beq #0x1a52
+"
+GAPBondMgr_ProcessGAPMsg_0x1a3e,"ldrb r0, [r6, #5]
+cmp r0, #2
+blo #0x1a52
+"
+GAPBondMgr_ProcessGAPMsg_0x1a44,"ldrh r0, [r4, #0xc]
+movs r1, #0x53
+lsls r1, r1, #2
+adds r1, #0xb4
+tst r0, r1
+bne #0x1a52
+"
+GAPBondMgr_ProcessGAPMsg_0x1a50,"b #0x1be6
+"
+GAPBondMgr_ProcessGAPMsg_0x1a52,"ldrb r0, [r7, #0xe]
+cmp r0, #2
+bne #0x1a7e
+"
+GAPBondMgr_ProcessGAPMsg_0x1a58,"ldrb r0, [r4, #0xa]
+lsls r0, r0, #0x1c
+bmi #0x1a7e
+"
+GAPBondMgr_ProcessGAPMsg_0x1a5e,"ldrh r0, [r4, #4]
+movs r1, #3
+b #0x1a78
+"
+GAPBondMgr_ProcessGAPMsg_0x1a64,"ldrh r0, [r4, #0xa]
+movs r1, #1
+b #0x1a78
+"
+GAPBondMgr_ProcessGAPMsg_0x1a6a,"ldrb r0, [r4, #6]
+lsls r0, r0, #0x1f
+bne #0x1aa8
+"
+GAPBondMgr_ProcessGAPMsg_0x1a70,"movs r5, #0
+b #0x1df4
+"
+GAPBondMgr_ProcessGAPMsg_0x1a74,"movs r5, #1
+movs r1, #5
+"
+GAPBondMgr_ProcessGAPMsg_0x1a78,"bl #0x26a1e
+"
+GAPBondMgr_ProcessGAPMsg_0x1a7c,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1a7e,"movs r5, #1
+ldrh r0, [r4, #4]
+adds r4, #8
+ldrb r1, [r6, #5]
+mov r2, r4
+bl #0x14f68
+"
+GAPBondMgr_ProcessGAPMsg_0x1a8c,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1a8e,"ldrb r0, [r4, #0x12]
+cmp r0, #0
+beq #0x1b08
+"
+GAPBondMgr_ProcessGAPMsg_0x1a94,"bl #0x143a0
+"
+GAPBondMgr_ProcessGAPMsg_0x1a98,"movs r0, #0
+strb r0, [r4, #0x12]
+"
+GAPBondMgr_ProcessGAPMsg_0x1a9c,"movs r0, #0x50
+bl #0x25428
+"
+GAPBondMgr_ProcessGAPMsg_0x1aa2,"bl #0x1eba8
+"
+GAPBondMgr_ProcessGAPMsg_0x1aa6,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1aa8,"add r0, sp, #0x24
+movs r5, #0
+movs r6, #8
+mov r1, r5
+mov r2, r6
+bl #0x283c4
+"
+GAPBondMgr_ProcessGAPMsg_0x1ab6,"ldrh r0, [r4, #4]
+bl #0x20f18
+"
+GAPBondMgr_ProcessGAPMsg_0x1abc,"cmp r0, #0
+beq #0x1b64
+"
+GAPBondMgr_ProcessGAPMsg_0x1ac0,"mov r7, r0
+ldr r0, [r4, #0x14]
+cmp r0, #0
+beq #0x1af4
+"
+GAPBondMgr_ProcessGAPMsg_0x1ac8,"str r7, [sp, #0x18]
+str r0, [sp, #0x1c]
+adds r0, #0x11
+movs r1, #0
+movs r2, #6
+str r0, [sp, #0x20]
+bl #0x26b4c
+"
+GAPBondMgr_ProcessGAPMsg_0x1ad8,"cmp r0, #0
+bne #0x1ade
+"
+GAPBondMgr_ProcessGAPMsg_0x1adc,"b #0x1c22
+"
+GAPBondMgr_ProcessGAPMsg_0x1ade,"movs r7, #0
+movs r2, #6
+ldr r0, [sp, #0x1c]
+mov r1, r7
+bl #0x26b4c
+"
+GAPBondMgr_ProcessGAPMsg_0x1aea,"cmp r0, #0
+bne #0x1af0
+"
+GAPBondMgr_ProcessGAPMsg_0x1aee,"b #0x1bf2
+"
+GAPBondMgr_ProcessGAPMsg_0x1af0,"str r7, [r4, #0x14]
+ldr r7, [sp, #0x18]
+"
+GAPBondMgr_ProcessGAPMsg_0x1af4,"ldrb r0, [r7, #5]
+movs r1, #1
+ands r1, r0
+add r0, sp, #0x24
+strb r1, [r0, #6]
+adds r1, r7, #6
+movs r2, #6
+bl #0x279e0
+"
+GAPBondMgr_ProcessGAPMsg_0x1b06,"b #0x1c6c
+"
+GAPBondMgr_ProcessGAPMsg_0x1b08,"ldrb r0, [r4, #0x14]
+movs r6, #0
+"
+GAPBondMgr_ProcessGAPMsg_0x1b0c,"uxtb r1, r0
+cmp r6, r1
+bhs #0x1a9c
+"
+GAPBondMgr_ProcessGAPMsg_0x1b12,"ldr r1, [r4, #0x24]
+ldrb r1, [r1, r6]
+cmp r1, #1
+bne #0x1b28
+"
+GAPBondMgr_ProcessGAPMsg_0x1b1a,"uxtb r0, r6
+bl #0xe178
+"
+GAPBondMgr_ProcessGAPMsg_0x1b20,"ldr r0, [r4, #0x24]
+movs r1, #0
+strb r1, [r0, r6]
+ldrb r0, [r4, #0x14]
+"
+GAPBondMgr_ProcessGAPMsg_0x1b28,"adds r6, r6, #1
+b #0x1b0c
+"
+GAPBondMgr_ProcessGAPMsg_0x1b2c,"add r0, sp, #0x2c
+ldrb r0, [r0]
+bl #0x261ce
+"
+GAPBondMgr_ProcessGAPMsg_0x1b34,"cmp r0, #0xff
+bne #0x1b3a
+"
+GAPBondMgr_ProcessGAPMsg_0x1b38,"b #0x1e58
+"
+GAPBondMgr_ProcessGAPMsg_0x1b3a,"mov r2, r0
+lsls r0, r7, #0x1d
+bmi #0x1b46
+"
+GAPBondMgr_ProcessGAPMsg_0x1b40,"cmp r2, #0
+bne #0x1b46
+"
+GAPBondMgr_ProcessGAPMsg_0x1b44,"b #0x1e6a
+"
+GAPBondMgr_ProcessGAPMsg_0x1b46,"movs r0, #0xc
+ands r7, r0
+cmp r7, #0xc
+bne #0x1b50
+"
+GAPBondMgr_ProcessGAPMsg_0x1b4e,"b #0x1e50
+"
+GAPBondMgr_ProcessGAPMsg_0x1b50,"cmp r7, #8
+bne #0x1b56
+"
+GAPBondMgr_ProcessGAPMsg_0x1b54,"b #0x1e64
+"
+GAPBondMgr_ProcessGAPMsg_0x1b56,"cmp r7, #4
+beq #0x1b5c
+"
+GAPBondMgr_ProcessGAPMsg_0x1b5a,"b #0x1e6a
+"
+GAPBondMgr_ProcessGAPMsg_0x1b5c,"lsls r0, r2, #0x1f
+bne #0x1b62
+"
+GAPBondMgr_ProcessGAPMsg_0x1b60,"b #0x1e58
+"
+GAPBondMgr_ProcessGAPMsg_0x1b62,"b #0x1e6a
+"
+GAPBondMgr_ProcessGAPMsg_0x1b64,"bl #0x26680
+"
+GAPBondMgr_ProcessGAPMsg_0x1b68,"cmp r0, #0
+bne #0x1b6e
+"
+GAPBondMgr_ProcessGAPMsg_0x1b6c,"b #0x1c8e
+"
+GAPBondMgr_ProcessGAPMsg_0x1b6e,"ldr r0, [pc, #0x33c]
+ldrb r0, [r0]
+movs r1, #4
+bl #0x13550
+"
+GAPBondMgr_ProcessGAPMsg_0x1b78,"b #0x1c8e
+"
+GAPBondMgr_ProcessGAPMsg_0x1b7a,"ldr r0, [pc, #0x338]
+movs r1, #0
+mov r2, r1
+bl #0x4990
+"
+GAPBondMgr_ProcessGAPMsg_0x1b84,"ldrh r0, [r4, #4]
+movs r1, #5
+bl #0x1efa8
+"
+GAPBondMgr_ProcessGAPMsg_0x1b8c,"b #0x1b94
+"
+GAPBondMgr_ProcessGAPMsg_0x1b8e,"ldrh r0, [r4, #4]
+bl #0x22164
+"
+GAPBondMgr_ProcessGAPMsg_0x1b94,"movs r5, #1
+ldr r0, [pc, #0x318]
+ldr r0, [r0, #0x2c]
+cmp r0, #0
+bne #0x1ba0
+"
+GAPBondMgr_ProcessGAPMsg_0x1b9e,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1ba0,"ldr r3, [r0, #4]
+cmp r3, #0
+bne #0x1ba8
+"
+GAPBondMgr_ProcessGAPMsg_0x1ba6,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1ba8,"ldrh r0, [r4, #4]
+ldrb r2, [r4, #1]
+movs r1, #2
+blx r3
+"
+GAPBondMgr_ProcessGAPMsg_0x1bb0,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1bb2,"movs r0, #4
+bl #0x27138
+"
+GAPBondMgr_ProcessGAPMsg_0x1bb8,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1bba,"ldr r4, [sp, #0x1c]
+mov r0, r4
+bl #0x266a0
+"
+GAPBondMgr_ProcessGAPMsg_0x1bc2,"ldr r0, [pc, #0x2ec]
+ldrb r0, [r0, #0x16]
+"
+GAPBondMgr_ProcessGAPMsg_0x1bc6,"uxtb r1, r0
+cmp r7, r1
+blo #0x1bce
+"
+GAPBondMgr_ProcessGAPMsg_0x1bcc,"b #0x1888
+"
+GAPBondMgr_ProcessGAPMsg_0x1bce,"ldrh r1, [r4]
+cmp r1, #0
+beq #0x1be0
+"
+GAPBondMgr_ProcessGAPMsg_0x1bd4,"ldrb r2, [r4, #2]
+ldr r0, [sp, #0x20]
+bl #0x26a3c
+"
+GAPBondMgr_ProcessGAPMsg_0x1bdc,"ldr r0, [pc, #0x2d0]
+ldrb r0, [r0, #0x16]
+"
+GAPBondMgr_ProcessGAPMsg_0x1be0,"adds r7, r7, #1
+adds r4, r4, #4
+b #0x1bc6
+"
+GAPBondMgr_ProcessGAPMsg_0x1be6,"ldrh r0, [r4, #4]
+movs r1, #3
+bl #0x26a1e
+"
+GAPBondMgr_ProcessGAPMsg_0x1bee,"ldr r5, [sp, #0x20]
+b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1bf2,"str r6, [sp, #0x14]
+ldr r0, [sp, #0x1c]
+ldrb r0, [r0, #0x10]
+movs r1, #1
+ands r1, r0
+str r1, [sp, #0x1c]
+mov r6, r7
+"
+GAPBondMgr_ProcessGAPMsg_0x1c00,"adds r6, r6, #1
+ldr r0, [sp, #0x20]
+strb r6, [r0]
+str r7, [sp]
+ldr r1, [sp, #0x1c]
+mov r2, r7
+mov r3, r7
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1c12,"cmp r0, #0
+bne #0x1c1a
+"
+GAPBondMgr_ProcessGAPMsg_0x1c16,"lsls r0, r6, #0x18
+bne #0x1c00
+"
+GAPBondMgr_ProcessGAPMsg_0x1c1a,"lsls r0, r6, #0x18
+ldr r6, [sp, #0x14]
+bne #0x1c22
+"
+GAPBondMgr_ProcessGAPMsg_0x1c20,"b #0x1af0
+"
+GAPBondMgr_ProcessGAPMsg_0x1c22,"ldr r2, [r4, #0x14]
+cmp r2, #0
+ldr r7, [sp, #0x18]
+beq #0x1c6c
+"
+GAPBondMgr_ProcessGAPMsg_0x1c2a,"str r6, [sp, #0x14]
+ldrb r0, [r2, #0x10]
+movs r1, #1
+ands r1, r0
+add r0, sp, #0x24
+strb r1, [r0, #6]
+str r2, [sp, #0x20]
+mov r6, r2
+adds r6, #0x11
+movs r2, #6
+mov r1, r6
+bl #0x279e0
+"
+GAPBondMgr_ProcessGAPMsg_0x1c44,"ldrb r0, [r7, #5]
+cmp r0, #1
+bne #0x1c56
+"
+GAPBondMgr_ProcessGAPMsg_0x1c4a,"mov r0, r7
+adds r0, #0xc
+adds r1, r7, #6
+movs r2, #6
+bl #0x279e0
+"
+GAPBondMgr_ProcessGAPMsg_0x1c56,"adds r0, r7, #6
+movs r2, #6
+mov r1, r6
+bl #0x279e0
+"
+GAPBondMgr_ProcessGAPMsg_0x1c60,"ldr r0, [sp, #0x20]
+ldrb r0, [r0, #0x10]
+movs r1, #2
+orrs r1, r0
+strb r1, [r7, #5]
+ldr r6, [sp, #0x14]
+"
+GAPBondMgr_ProcessGAPMsg_0x1c6c,"ldrb r1, [r4, #6]
+ldrb r0, [r7, #4]
+movs r2, #0xfd
+ands r2, r0
+lsrs r0, r1, #1
+movs r3, #2
+ands r3, r0
+adds r0, r2, r3
+strb r0, [r7, #4]
+lsls r1, r1, #0x1c
+bmi #0x1c88
+"
+GAPBondMgr_ProcessGAPMsg_0x1c82,"movs r1, #0xdf
+ands r0, r1
+b #0x1c8c
+"
+GAPBondMgr_ProcessGAPMsg_0x1c88,"movs r1, #0x20
+orrs r0, r1
+"
+GAPBondMgr_ProcessGAPMsg_0x1c8c,"strb r0, [r7, #4]
+"
+GAPBondMgr_ProcessGAPMsg_0x1c8e,"ldrb r0, [r4, #6]
+lsls r1, r0, #0x1d
+lsrs r1, r1, #0x1f
+add r2, sp, #0x24
+ldrb r3, [r2, #7]
+ands r6, r0
+orrs r6, r3
+orrs r6, r1
+strb r6, [r2, #7]
+ldr r1, [r4, #0x14]
+cmp r1, #0
+beq #0x1cec
+"
+GAPBondMgr_ProcessGAPMsg_0x1ca6,"add r6, sp, #0x2c
+movs r7, #0x10
+mov r0, r6
+mov r2, r7
+bl #0x279e0
+"
+GAPBondMgr_ProcessGAPMsg_0x1cb2,"mov r0, r6
+mov r1, r7
+bl #0x264c0
+"
+GAPBondMgr_ProcessGAPMsg_0x1cba,"ldr r0, [pc, #0x1fc]
+ldrb r0, [r0]
+movs r7, #0xd
+ldr r6, [pc, #0x1f8]
+"
+GAPBondMgr_ProcessGAPMsg_0x1cc2,"uxtb r1, r0
+cmp r5, r1
+bhs #0x1cec
+"
+GAPBondMgr_ProcessGAPMsg_0x1cc8,"ldr r1, [r6]
+adds r1, r1, r7
+mov r2, r1
+subs r2, #0xd
+ldrb r2, [r2]
+cmp r2, #0xff
+beq #0x1ce6
+"
+GAPBondMgr_ProcessGAPMsg_0x1cd6,"add r0, sp, #0x2c
+movs r2, #0x10
+bl #0x267a0
+"
+GAPBondMgr_ProcessGAPMsg_0x1cde,"cmp r0, #1
+beq #0x1cee
+"
+GAPBondMgr_ProcessGAPMsg_0x1ce2,"ldr r0, [pc, #0x1d4]
+ldrb r0, [r0]
+"
+GAPBondMgr_ProcessGAPMsg_0x1ce6,"adds r5, r5, #1
+adds r7, #0x1e
+b #0x1cc2
+"
+GAPBondMgr_ProcessGAPMsg_0x1cec,"movs r5, #0xff
+"
+GAPBondMgr_ProcessGAPMsg_0x1cee,"add r0, sp, #0x24
+ldrb r1, [r0, #6]
+movs r6, #0
+str r6, [sp]
+add r2, sp, #0x40
+mov r3, r6
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1cfe,"cmp r5, #0xff
+beq #0x1d3e
+"
+GAPBondMgr_ProcessGAPMsg_0x1d02,"cmp r0, #0x34
+bne #0x1d3e
+"
+GAPBondMgr_ProcessGAPMsg_0x1d06,"ldr r0, [pc, #0x1a8]
+ldrb r0, [r0, #0x13]
+cmp r0, #1
+beq #0x1dd8
+"
+GAPBondMgr_ProcessGAPMsg_0x1d0e,"cmp r0, #0
+bne #0x1d3e
+"
+GAPBondMgr_ProcessGAPMsg_0x1d12,"ldr r0, [pc, #0x1a8]
+ldr r1, [r0]
+movs r2, #0x1e
+muls r2, r5, r2
+adds r0, r1, r2
+adds r0, r0, #1
+ldrb r1, [r1, r2]
+movs r5, #0
+str r5, [sp]
+add r2, sp, #0x40
+mov r3, r5
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1d2c,"cmp r0, #0
+bne #0x1d3e
+"
+GAPBondMgr_ProcessGAPMsg_0x1d30,"add r0, sp, #0x40
+ldrb r0, [r0]
+bl #0xe178
+"
+GAPBondMgr_ProcessGAPMsg_0x1d38,"cmp r0, #0
+bne #0x1d3e
+"
+GAPBondMgr_ProcessGAPMsg_0x1d3c,"b #0x1e80
+"
+GAPBondMgr_ProcessGAPMsg_0x1d3e,"add r0, sp, #0x24
+ldrb r1, [r0, #6]
+str r6, [sp]
+add r2, sp, #0x40
+mov r3, r6
+bl #0x12d94
+"
+GAPBondMgr_ProcessGAPMsg_0x1d4c,"cmp r0, #0
+beq #0x1d9a
+"
+GAPBondMgr_ProcessGAPMsg_0x1d50,"bl #0x218f4
+"
+GAPBondMgr_ProcessGAPMsg_0x1d54,"add r1, sp, #0x40
+strb r0, [r1]
+"
+GAPBondMgr_ProcessGAPMsg_0x1d58,"add r0, sp, #0x40
+ldrb r0, [r0]
+ldr r1, [pc, #0x150]
+ldrb r1, [r1, #0x14]
+cmp r0, r1
+bhs #0x1d96
+"
+GAPBondMgr_ProcessGAPMsg_0x1d64,"ldr r2, [r4, #8]
+mov r5, r4
+adds r5, #0xc
+ldm r5, {r1, r3, r5}
+ldr r7, [r1, #0x10]
+str r5, [sp]
+str r1, [sp, #4]
+str r7, [sp, #8]
+str r6, [sp, #0xc]
+add r1, sp, #0x24
+"
+GAPBondMgr_ProcessGAPMsg_0x1d78,"bl #0xda54
+"
+GAPBondMgr_ProcessGAPMsg_0x1d7c,"mov r5, r0
+ldrh r0, [r4, #4]
+bl #0x189b0
+"
+GAPBondMgr_ProcessGAPMsg_0x1d84,"cmp r5, #0
+beq #0x1e38
+"
+GAPBondMgr_ProcessGAPMsg_0x1d88,"add r0, sp, #0x40
+ldrb r0, [r0]
+bl #0xe178
+"
+GAPBondMgr_ProcessGAPMsg_0x1d90,"bl #0x1eba8
+"
+GAPBondMgr_ProcessGAPMsg_0x1d94,"b #0x1de2
+"
+GAPBondMgr_ProcessGAPMsg_0x1d96,"movs r5, #0x15
+b #0x1de2
+"
+GAPBondMgr_ProcessGAPMsg_0x1d9a,"ldr r0, [r4, #0x14]
+cmp r0, #0
+beq #0x1d58
+"
+GAPBondMgr_ProcessGAPMsg_0x1da0,"add r0, sp, #0x40
+ldrb r1, [r0]
+movs r0, #6
+muls r0, r1, r0
+adds r0, #0x23
+movs r1, #0x10
+add r2, sp, #0x2c
+bl #0x27288
+"
+GAPBondMgr_ProcessGAPMsg_0x1db2,"cmp r0, #0
+bne #0x1d58
+"
+GAPBondMgr_ProcessGAPMsg_0x1db6,"add r0, sp, #0x2c
+movs r1, #0xff
+movs r2, #0x10
+bl #0x26b4c
+"
+GAPBondMgr_ProcessGAPMsg_0x1dc0,"cmp r0, #0
+bne #0x1d58
+"
+GAPBondMgr_ProcessGAPMsg_0x1dc4,"add r1, sp, #0x24
+ldrb r2, [r1, #6]
+movs r0, #1
+ands r0, r2
+bl #0x26d8c
+"
+GAPBondMgr_ProcessGAPMsg_0x1dd0,"b #0x1d58
+"
+GAPBondMgr_ProcessGAPMsg_0x1dd2,"mov r8, r8
+"
+GAPBondMgr_ProcessGAPMsg_0x1dd8,"ldrh r0, [r4, #4]
+movs r1, #5
+bl #0x1efa8
+"
+GAPBondMgr_ProcessGAPMsg_0x1de0,"movs r5, #1
+"
+GAPBondMgr_ProcessGAPMsg_0x1de2,"ldrh r0, [r4, #4]
+bl #0x21934
+"
+GAPBondMgr_ProcessGAPMsg_0x1de8,"ldrb r0, [r4, #1]
+"
+GAPBondMgr_ProcessGAPMsg_0x1dea,"cmp r0, #0xb
+bne #0x1df4
+"
+GAPBondMgr_ProcessGAPMsg_0x1dee,"ldrh r0, [r4, #4]
+bl #0x22164
+"
+GAPBondMgr_ProcessGAPMsg_0x1df4,"ldr r6, [pc, #0xb8]
+ldr r0, [r6, #0x2c]
+cmp r0, #0
+beq #0x1e22
+"
+GAPBondMgr_ProcessGAPMsg_0x1dfc,"ldr r3, [r0, #4]
+cmp r3, #0
+beq #0x1e22
+"
+GAPBondMgr_ProcessGAPMsg_0x1e02,"ldrh r0, [r4, #4]
+ldrb r2, [r4, #1]
+movs r1, #1
+blx r3
+"
+GAPBondMgr_ProcessGAPMsg_0x1e0a,"ldrb r0, [r4, #1]
+cmp r0, #0
+bne #0x1e22
+"
+GAPBondMgr_ProcessGAPMsg_0x1e10,"ldrb r0, [r4, #6]
+lsls r0, r0, #0x1f
+beq #0x1e22
+"
+GAPBondMgr_ProcessGAPMsg_0x1e16,"ldr r0, [r6, #0x2c]
+ldr r3, [r0, #4]
+ldrh r0, [r4, #4]
+movs r1, #3
+mov r2, r5
+blx r3
+"
+GAPBondMgr_ProcessGAPMsg_0x1e22,"movs r5, #1
+bl #0x26680
+"
+GAPBondMgr_ProcessGAPMsg_0x1e28,"cmp r0, #0
+beq #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1e2c,"ldr r0, [pc, #0x7c]
+ldrb r0, [r0]
+movs r1, #4
+bl #0x13550
+"
+GAPBondMgr_ProcessGAPMsg_0x1e36,"b #0x1e7a
+"
+GAPBondMgr_ProcessGAPMsg_0x1e38,"ldr r0, [pc, #0x74]
+ldrb r1, [r0, #0x15]
+ldrh r0, [r4, #4]
+cmp r1, #0
+beq #0x1e48
+"
+GAPBondMgr_ProcessGAPMsg_0x1e42,"bl #0x21934
+"
+GAPBondMgr_ProcessGAPMsg_0x1e46,"b #0x1e4c
+"
+GAPBondMgr_ProcessGAPMsg_0x1e48,"bl #0x20438
+"
+GAPBondMgr_ProcessGAPMsg_0x1e4c,"mov r5, r6
+b #0x1de8
+"
+GAPBondMgr_ProcessGAPMsg_0x1e50,"lsls r0, r2, #0x1f
+beq #0x1e58
+"
+GAPBondMgr_ProcessGAPMsg_0x1e54,"lsls r0, r2, #0x1c
+bmi #0x1e6a
+"
+GAPBondMgr_ProcessGAPMsg_0x1e58,"ldrb r1, [r4, #5]
+movs r2, #0
+mov r0, r5
+bl #0x14f68
+"
+GAPBondMgr_ProcessGAPMsg_0x1e62,"b #0x1e78
+"
+GAPBondMgr_ProcessGAPMsg_0x1e64,"movs r0, #9
+tst r2, r0
+beq #0x1e58
+"
+GAPBondMgr_ProcessGAPMsg_0x1e6a,"add r0, sp, #0x2c
+ldrb r1, [r0]
+ldrb r3, [r4, #0x12]
+str r6, [sp]
+mov r0, r5
+bl #0x1c1ae
+"
+GAPBondMgr_ProcessGAPMsg_0x1e78,"movs r5, #1
+"
+GAPBondMgr_ProcessGAPMsg_0x1e7a,"mov r0, r5
+add sp, #0x44
+pop {r4, r5, r6, r7, pc}
+"
+GAPBondMgr_ProcessGAPMsg_0x1e80,"bl #0x1eba8
+"
+GAPBondMgr_ProcessGAPMsg_0x1e84,"bl #0x218f4
+"
+GAPBondMgr_ProcessGAPMsg_0x1e88,"add r1, sp, #0x40
+strb r0, [r1]
+ldr r1, [r4, #8]
+str r1, [sp, #0x20]
+ldr r1, [r4, #0xc]
+ldr r3, [r4, #0x10]
+ldr r2, [r4, #0x14]
+cmp r1, #0
+mov r7, r5
+beq #0x1e9e
+"
+GAPBondMgr_ProcessGAPMsg_0x1e9c,"ldr r7, [r1, #0x10]
+"
+GAPBondMgr_ProcessGAPMsg_0x1e9e,"str r2, [sp]
+str r1, [sp, #4]
+str r7, [sp, #8]
+str r5, [sp, #0xc]
+add r1, sp, #0x24
+ldr r2, [sp, #0x20]
+b #0x1d78
+"
+

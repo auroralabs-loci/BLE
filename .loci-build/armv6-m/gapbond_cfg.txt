@@ -1,0 +1,1967 @@
+function: GAPBondMgr_ProcessGAPMsg (entry: bb_0x16fc)
+
+[GAPBondMgr_ProcessGAPMsg_0x16fc] 0x16fc-0x170a  (entry)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1201:1204;
+  push {r4, r5, r6, r7, lr}
+  sub sp, #0x44
+  mov r4, r0
+  ldrb r0, [r0, #2]
+  movs r5, #0
+  cmp r0, #0x10
+  bls #0x170c
+  -> bb_0x170a (hi=fallthrough), bb_0x170c (ls=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x170a] 0x170a-0x170c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1204:1204;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x170c] 0x170c-0x1714
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  lsls r0, r0, #2
+  adr r1, #4
+  ldr r0, [r1, r0]
+  mov pc, r0
+  -> bb_0x1758, bb_0x17ac, bb_0x18c6, bb_0x18f2, bb_0x1920, bb_0x192c, bb_0x195a, bb_0x19a2, bb_0x19f6, bb_0x1e22, bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1758] 0x1758-0x175e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1210:1210;
+  ldrb r0, [r4, #1]
+  cmp r0, #0
+  beq #0x1760
+  -> bb_0x175e (ne=fallthrough), bb_0x1760 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x175e] 0x175e-0x1760
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1210:1210;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1760] 0x1760-0x1764
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1213:1213;
+  bl #0x28aa8
+  -> bb_0x1764
+
+[GAPBondMgr_ProcessGAPMsg_0x1764] 0x1764-0x176a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1213:1214;
+  str r0, [sp, #0x1c]
+  bl #0x28c8c
+  -> bb_0x176a
+
+[GAPBondMgr_ProcessGAPMsg_0x176a] 0x176a-0x1770
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1214:1215;
+  str r0, [sp, #0x20]
+  bl #0x25270
+  -> bb_0x1770
+
+[GAPBondMgr_ProcessGAPMsg_0x1770] 0x1770-0x1782
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1218;
+  add r4, sp, #0x2c
+  strb r0, [r4]
+  movs r6, #2
+  movs r7, #0x10
+  mov r0, r6
+  mov r1, r7
+  ldr r2, [sp, #0x1c]
+  ldr r3, [pc, #0x25c]
+  blx r3
+  -> bb_0x1782
+
+[GAPBondMgr_ProcessGAPMsg_0x1782] 0x1782-0x178c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1219;
+  movs r0, #3
+  mov r1, r7
+  ldr r2, [sp, #0x20]
+  ldr r7, [pc, #0x250]
+  blx r7
+  -> bb_0x178c
+
+[GAPBondMgr_ProcessGAPMsg_0x178c] 0x178c-0x1794
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1222;
+  movs r0, #4
+  movs r1, #1
+  mov r2, r4
+  blx r7
+  -> bb_0x1794
+
+[GAPBondMgr_ProcessGAPMsg_0x1794] 0x1794-0x179c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1225:1226;
+  ldrb r0, [r4]
+  orrs r0, r6
+  cmp r0, #3
+  beq #0x179e
+  -> bb_0x179c (ne=fallthrough), bb_0x179e (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x179c] 0x179c-0x179e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1226:1226;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x179e] 0x179e-0x17a4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1229;
+  movs r0, #1
+  bl #0x19d3c
+  -> bb_0x17a4
+
+[GAPBondMgr_ProcessGAPMsg_0x17a4] 0x17a4-0x17ac
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1231;
+  mov r2, r0
+  movs r0, #6
+  mov r1, r0
+  b #0x191a
+  -> bb_0x191a
+
+[GAPBondMgr_ProcessGAPMsg_0x17ac] 0x17ac-0x17b2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1241:1241;
+  ldrb r0, [r4, #1]
+  cmp r0, #0
+  beq #0x17b4
+  -> bb_0x17b2 (ne=fallthrough), bb_0x17b4 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x17b2] 0x17b2-0x17b4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1241:1241;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x17b4] 0x17b4-0x17ce
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1822;
+  movs r6, #1
+  ldrb r1, [r4, #3]
+  adds r0, r4, #4
+  ldrh r2, [r4, #0xa]
+  str r2, [sp, #0x20]
+  ldrb r7, [r4, #0xc]
+  movs r5, #0
+  str r5, [sp]
+  ands r1, r6
+  add r2, sp, #0x24
+  mov r3, r5
+  bl #0x12d94
+  -> bb_0x17ce
+
+[GAPBondMgr_ProcessGAPMsg_0x17ce] 0x17ce-0x17d2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1822:1822;
+  cmp r0, #0
+  bne #0x18ae
+  -> bb_0x17d2 (eq=fallthrough), bb_0x18ae (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x17d2] 0x17d2-0x17da
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1824;
+  add r0, sp, #0x24
+  ldrb r0, [r0]
+  bl #0x261ce
+  -> bb_0x17da
+
+[GAPBondMgr_ProcessGAPMsg_0x17da] 0x17da-0x17ee
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1824:1833;
+  mov r4, r0
+  mov r6, r7
+  subs r6, #8
+  subs r0, r6, #1
+  sbcs r6, r0
+  ldr r0, [pc, #0x1f8]
+  ldrb r0, [r0, #0x16]
+  lsls r0, r0, #2
+  bl #0x292f0
+  -> bb_0x17ee
+
+[GAPBondMgr_ProcessGAPMsg_0x17ee] 0x17ee-0x17f4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1834;
+  str r0, [sp, #0x1c]
+  cmp r0, #0
+  bne #0x17f6
+  -> bb_0x17f4 (eq=fallthrough), bb_0x17f6 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x17f4] 0x17f4-0x17f6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1834:1834;
+  b #0x1bb2
+  -> bb_0x1bb2
+
+[GAPBondMgr_ProcessGAPMsg_0x17f6] 0x17f6-0x1814
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1845;
+  add r0, sp, #0x24
+  str r0, [sp, #0x18]
+  ldrb r1, [r0]
+  ldr r0, [pc, #0x1e0]
+  ldrb r0, [r0, #2]
+  subs r0, r0, #2
+  rsbs r2, r0, #0
+  adcs r2, r0
+  str r2, [sp]
+  ldr r0, [sp, #0x20]
+  str r4, [sp, #0x14]
+  mov r2, r4
+  mov r3, r7
+  bl #0x1c1ae
+  -> bb_0x1814
+
+[GAPBondMgr_ProcessGAPMsg_0x1814] 0x1814-0x1822
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1849;
+  add r4, sp, #0x2c
+  movs r7, #0
+  movs r2, #0x14
+  mov r0, r4
+  mov r1, r7
+  bl #0x283c4
+  -> bb_0x1822
+
+[GAPBondMgr_ProcessGAPMsg_0x1822] 0x1822-0x1836
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1851:1851;
+  ldr r0, [sp, #0x18]
+  ldrb r0, [r0]
+  movs r1, #6
+  str r1, [sp, #0x18]
+  muls r0, r1, r0
+  adds r0, #0x24
+  movs r1, #0x10
+  mov r2, r4
+  bl #0x27288
+  -> bb_0x1836
+
+[GAPBondMgr_ProcessGAPMsg_0x1836] 0x1836-0x183a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1851:1851;
+  cmp r0, #0
+  bne #0x186c
+  -> bb_0x183a (eq=fallthrough), bb_0x186c (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x183a] 0x183a-0x1844
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1853;
+  add r0, sp, #0x2c
+  movs r1, #0xff
+  movs r2, #0x10
+  bl #0x26b4c
+  -> bb_0x1844
+
+[GAPBondMgr_ProcessGAPMsg_0x1844] 0x1844-0x1848
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1853:1853;
+  cmp r0, #0
+  bne #0x186c
+  -> bb_0x1848 (eq=fallthrough), bb_0x186c (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1848] 0x1848-0x185e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1857;
+  add r0, sp, #0x24
+  ldrb r1, [r0]
+  ldr r0, [sp, #0x18]
+  muls r0, r1, r0
+  adds r0, #0x25
+  add r4, sp, #0x2c
+  mov r2, r4
+  adds r2, #0x10
+  movs r1, #4
+  bl #0x27288
+  -> bb_0x185e
+
+[GAPBondMgr_ProcessGAPMsg_0x185e] 0x185e-0x186c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1858;
+  movs r1, #1
+  ldr r0, [sp, #0x14]
+  ands r1, r0
+  ldr r0, [sp, #0x20]
+  mov r2, r4
+  bl #0x1e928
+  -> bb_0x186c
+
+[GAPBondMgr_ProcessGAPMsg_0x186c] 0x186c-0x1882
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1865;
+  add r0, sp, #0x24
+  ldrb r0, [r0]
+  movs r1, #0x53
+  lsls r1, r1, #2
+  adds r0, r0, r1
+  ldr r1, [pc, #0x168]
+  ldrb r1, [r1, #0x16]
+  lsls r1, r1, #2
+  ldr r2, [sp, #0x1c]
+  bl #0x27288
+  -> bb_0x1882
+
+[GAPBondMgr_ProcessGAPMsg_0x1882] 0x1882-0x1886
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1865:1865;
+  cmp r0, #0
+  bne #0x1888
+  -> bb_0x1886 (eq=fallthrough), bb_0x1888 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1886] 0x1886-0x1888
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1865:1865;
+  b #0x1bba
+  -> bb_0x1bba
+
+[GAPBondMgr_ProcessGAPMsg_0x1888] 0x1888-0x1890  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1884:1884;
+  ldr r0, [pc, #0x154]
+  ldrb r0, [r0, #0x17]
+  cmp r0, #0
+  bne #0x18a0
+  -> bb_0x1890 (eq=fallthrough), bb_0x18a0 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1890] 0x1890-0x1896
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1887:1887;
+  ldr r0, [sp, #0x14]
+  lsls r0, r0, #0x1e
+  bpl #0x18a0
+  -> bb_0x1896 (mi=fallthrough), bb_0x18a0 (pl=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1896] 0x1896-0x18a0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1889:1889;
+  ldr r0, [pc, #0x14c]
+  ldrb r1, [r0]
+  ldr r0, [sp, #0x20]
+  bl #0x24fa0
+  -> bb_0x18a0
+
+[GAPBondMgr_ProcessGAPMsg_0x18a0] 0x18a0-0x18a8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1894;
+  add r0, sp, #0x24
+  ldrb r0, [r0]
+  bl #0x1c6f0
+  -> bb_0x18a8
+
+[GAPBondMgr_ProcessGAPMsg_0x18a8] 0x18a8-0x18ae
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1895:1895;
+  ldr r0, [sp, #0x1c]
+  bl #0x28b88
+  -> bb_0x18ae
+
+[GAPBondMgr_ProcessGAPMsg_0x18ae] 0x18ae-0x18b2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1901:1901;
+  cmp r6, #0
+  bne #0x18b4
+  -> bb_0x18b2 (eq=fallthrough), bb_0x18b4 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x18b2] 0x18b2-0x18b4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1901:1901;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x18b4] 0x18b4-0x18bc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1901;
+  ldr r0, [pc, #0x128]
+  ldrb r0, [r0, #2]
+  cmp r0, #2
+  beq #0x18be
+  -> bb_0x18bc (ne=fallthrough), bb_0x18be (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x18bc] 0x18bc-0x18be
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1901:1901;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x18be] 0x18be-0x18c4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1903:1903;
+  ldr r0, [sp, #0x20]
+  bl #0x1c3f0
+  -> bb_0x18c4
+
+[GAPBondMgr_ProcessGAPMsg_0x18c4] 0x18c4-0x18c6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x18c6] 0x18c6-0x18cc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1257:1915;
+  ldrh r0, [r4, #4]
+  bl #0x21934
+  -> bb_0x18cc
+
+[GAPBondMgr_ProcessGAPMsg_0x18cc] 0x18cc-0x18d0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1917:1917;
+  bl #0x28fb0
+  -> bb_0x18d0
+
+[GAPBondMgr_ProcessGAPMsg_0x18d0] 0x18d0-0x18d4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1917:1917;
+  cmp r0, #0
+  beq #0x18d6
+  -> bb_0x18d4 (ne=fallthrough), bb_0x18d6 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x18d4] 0x18d4-0x18d6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1917:1917;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x18d6] 0x18d6-0x18de
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1920:1920;
+  ldr r4, [pc, #0x108]
+  ldrb r0, [r4, #0xd]
+  cmp r0, #1
+  beq #0x18e0
+  -> bb_0x18de (ne=fallthrough), bb_0x18e0 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x18de] 0x18de-0x18e0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1920:1920;
+  b #0x1a8e
+  -> bb_0x1a8e
+
+[GAPBondMgr_ProcessGAPMsg_0x18e0] 0x18e0-0x18e4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1922:1922;
+  bl #0x25de4
+  -> bb_0x18e4
+
+[GAPBondMgr_ProcessGAPMsg_0x18e4] 0x18e4-0x18f0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1926;
+  movs r1, #0
+  strb r1, [r4, #0xd]
+  ldr r0, [r4, #0x24]
+  ldrb r2, [r4, #0x14]
+  bl #0x283c4
+  -> bb_0x18f0
+
+[GAPBondMgr_ProcessGAPMsg_0x18f0] 0x18f0-0x18f2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1a9c
+  -> bb_0x1a9c
+
+[GAPBondMgr_ProcessGAPMsg_0x18f2] 0x18f2-0x1904
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1512;
+  adds r0, r4, #4
+  ldrb r1, [r4, #3]
+  movs r3, #0
+  str r3, [sp]
+  movs r5, #1
+  ands r1, r5
+  add r2, sp, #0x2c
+  bl #0x12d94
+  -> bb_0x1904
+
+[GAPBondMgr_ProcessGAPMsg_0x1904] 0x1904-0x1908
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1511:1511;
+  cmp r0, #0
+  beq #0x190a
+  -> bb_0x1908 (ne=fallthrough), bb_0x190a (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1908] 0x1908-0x190a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1511:1511;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x190a] 0x190a-0x191a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1518;
+  add r0, sp, #0x2c
+  ldrb r1, [r0]
+  movs r0, #6
+  muls r0, r1, r0
+  adds r0, #0x25
+  adds r4, #0xc
+  movs r1, #4
+  mov r2, r4
+  -> bb_0x191a
+
+[GAPBondMgr_ProcessGAPMsg_0x191a] 0x191a-0x191e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  bl #0x27a40
+  -> bb_0x191e
+
+[GAPBondMgr_ProcessGAPMsg_0x191e] 0x191e-0x1920
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1920] 0x1920-0x1926
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1293:1293;
+  ldrb r0, [r4, #1]
+  cmp r0, #0
+  bne #0x1928
+  -> bb_0x1926 (eq=fallthrough), bb_0x1928 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1926] 0x1926-0x1928
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1293:1293;
+  b #0x1a6a
+  -> bb_0x1a6a
+
+[GAPBondMgr_ProcessGAPMsg_0x1928] 0x1928-0x192c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #0
+  b #0x1dea
+  -> bb_0x1dea
+
+[GAPBondMgr_ProcessGAPMsg_0x192c] 0x192c-0x1932
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1266;
+  movs r5, #1
+  bl #0x2851c
+  -> bb_0x1932
+
+[GAPBondMgr_ProcessGAPMsg_0x1932] 0x1932-0x1936
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1266:1266;
+  cmp r0, #0
+  bne #0x1938
+  -> bb_0x1936 (eq=fallthrough), bb_0x1938 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1936] 0x1936-0x1938
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1266:1266;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1938] 0x1938-0x1940
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1268:1268;
+  ldr r0, [pc, #0xa4]
+  ldr r0, [r0, #0x2c]
+  cmp r0, #0
+  bne #0x1942
+  -> bb_0x1940 (eq=fallthrough), bb_0x1942 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1940] 0x1940-0x1942
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1268:1268;
+  b #0x1a64
+  -> bb_0x1a64
+
+[GAPBondMgr_ProcessGAPMsg_0x1942] 0x1942-0x1948
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1268:1268;
+  ldr r6, [r0]
+  cmp r6, #0
+  bne #0x194a
+  -> bb_0x1948 (eq=fallthrough), bb_0x194a (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1948] 0x1948-0x194a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1268:1268;
+  b #0x1a64
+  -> bb_0x1a64
+
+[GAPBondMgr_ProcessGAPMsg_0x194a] 0x194a-0x1958
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1271:1273;
+  adds r0, r4, #3
+  ldrh r1, [r4, #0xa]
+  ldrb r2, [r4, #0xc]
+  ldrb r3, [r4, #0xd]
+  ldr r4, [r4, #0x10]
+  str r4, [sp]
+  blx r6
+  -> bb_0x1958
+
+[GAPBondMgr_ProcessGAPMsg_0x1958] 0x1958-0x195a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x195a] 0x195a-0x1964
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1626:1966;
+  ldrh r5, [r4, #4]
+  ldrb r7, [r4, #0xc]
+  mov r0, r5
+  bl #0x20f18
+  -> bb_0x1964
+
+[GAPBondMgr_ProcessGAPMsg_0x1964] 0x1964-0x1968
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1969:1969;
+  cmp r0, #0
+  bne #0x196a
+  -> bb_0x1968 (eq=fallthrough), bb_0x196a (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1968] 0x1968-0x196a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1969:1969;
+  b #0x1e78
+  -> bb_0x1e78
+
+[GAPBondMgr_ProcessGAPMsg_0x196a] 0x196a-0x1970
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1969;
+  mov r4, r0
+  bl #0x2851c
+  -> bb_0x1970
+
+[GAPBondMgr_ProcessGAPMsg_0x1970] 0x1970-0x1974
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1969:1969;
+  cmp r0, #0
+  beq #0x1976
+  -> bb_0x1974 (ne=fallthrough), bb_0x1976 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1974] 0x1974-0x1976
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1969:1969;
+  b #0x1e78
+  -> bb_0x1e78
+
+[GAPBondMgr_ProcessGAPMsg_0x1976] 0x1976-0x1988
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1973;
+  adds r0, r4, #6
+  ldrb r1, [r4, #5]
+  movs r3, #0
+  str r3, [sp]
+  movs r6, #1
+  ands r1, r6
+  add r2, sp, #0x2c
+  bl #0x12d94
+  -> bb_0x1988
+
+[GAPBondMgr_ProcessGAPMsg_0x1988] 0x1988-0x198c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1972:1972;
+  cmp r0, #0
+  bne #0x198e
+  -> bb_0x198c (eq=fallthrough), bb_0x198e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x198c] 0x198c-0x198e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1972:1972;
+  b #0x1b2c
+  -> bb_0x1b2c
+
+[GAPBondMgr_ProcessGAPMsg_0x198e] 0x198e-0x1996
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2060:2060;
+  ldr r0, [pc, #0x50]
+  ldrb r0, [r0, #2]
+  cmp r0, #0
+  beq #0x1998
+  -> bb_0x1996 (ne=fallthrough), bb_0x1998 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1996] 0x1996-0x1998
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2060:2060;
+  b #0x1e58
+  -> bb_0x1e58
+
+[GAPBondMgr_ProcessGAPMsg_0x1998] 0x1998-0x19a0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2062;
+  movs r1, #5
+  mov r0, r5
+  bl #0x26a1e
+  -> bb_0x19a0
+
+[GAPBondMgr_ProcessGAPMsg_0x19a0] 0x19a0-0x19a2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e78
+  -> bb_0x1e78
+
+[GAPBondMgr_ProcessGAPMsg_0x19a2] 0x19a2-0x19a8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1446:1446;
+  ldrb r0, [r4, #1]
+  cmp r0, #6
+  beq #0x19aa
+  -> bb_0x19a8 (ne=fallthrough), bb_0x19aa (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x19a8] 0x19a8-0x19aa
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1446:1446;
+  b #0x1b94
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x19aa] 0x19aa-0x19b0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1450:1450;
+  ldrh r0, [r4, #4]
+  bl #0x20f18
+  -> bb_0x19b0
+
+[GAPBondMgr_ProcessGAPMsg_0x19b0] 0x19b0-0x19b4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1452:1452;
+  cmp r0, #0
+  bne #0x19b6
+  -> bb_0x19b4 (eq=fallthrough), bb_0x19b6 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x19b4] 0x19b4-0x19b6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1452:1452;
+  b #0x1b94
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x19b6] 0x19b6-0x19c0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1454:1454;
+  ldr r1, [pc, #0x28]
+  ldrb r1, [r1, #0x11]
+  subs r1, r1, #1
+  cmp r1, #3
+  bls #0x19c2
+  -> bb_0x19c0 (hi=fallthrough), bb_0x19c2 (ls=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x19c0] 0x19c0-0x19c2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1454:1454;
+  b #0x1b94
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x19c2] 0x19c2-0x19ca
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  lsls r1, r1, #2
+  adr r2, #4
+  ldr r1, [r2, r1]
+  mov pc, r1
+  -> bb_0x19e8, bb_0x1b7a, bb_0x1b84, bb_0x1b8e
+
+[GAPBondMgr_ProcessGAPMsg_0x19ca] 0x19ca-0x19cc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  mov r8, r8
+  -> bb_0x19e8
+
+[GAPBondMgr_ProcessGAPMsg_0x19e8] 0x19e8-0x19f4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1458:1459;
+  ldrh r3, [r4, #4]
+  ldrb r1, [r0, #5]
+  movs r2, #0
+  mov r0, r3
+  bl #0x14f68
+  -> bb_0x19f4
+
+[GAPBondMgr_ProcessGAPMsg_0x19f4] 0x19f4-0x19f6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1b94
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x19f6] 0x19f6-0x19fe
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1532:1532;
+  ldr r7, [pc, #0x3dc]
+  ldr r0, [r7, #0x2c]
+  cmp r0, #0
+  beq #0x1a0c
+  -> bb_0x19fe (ne=fallthrough), bb_0x1a0c (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x19fe] 0x19fe-0x1a04
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1532:1532;
+  ldr r3, [r0, #4]
+  cmp r3, #0
+  beq #0x1a0c
+  -> bb_0x1a04 (ne=fallthrough), bb_0x1a0c (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a04] 0x1a04-0x1a0c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1534:1534;
+  ldrh r0, [r4, #4]
+  movs r1, #0
+  mov r2, r1
+  blx r3
+  -> bb_0x1a0c
+
+[GAPBondMgr_ProcessGAPMsg_0x1a0c] 0x1a0c-0x1a14
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1547;
+  ldrb r1, [r7, #2]
+  ldrh r0, [r4, #4]
+  cmp r1, #0
+  beq #0x1a74
+  -> bb_0x1a14 (ne=fallthrough), bb_0x1a74 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a14] 0x1a14-0x1a18
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1556:1556;
+  bl #0x20f18
+  -> bb_0x1a18
+
+[GAPBondMgr_ProcessGAPMsg_0x1a18] 0x1a18-0x1a1c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1558:1558;
+  cmp r0, #0
+  bne #0x1a1e
+  -> bb_0x1a1c (eq=fallthrough), bb_0x1a1e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a1c] 0x1a1c-0x1a1e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1558:1558;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1a1e] 0x1a1e-0x1a26
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1565;
+  mov r6, r0
+  ldrb r0, [r4, #0xa]
+  lsls r0, r0, #0x1f
+  beq #0x1a52
+  -> bb_0x1a26 (ne=fallthrough), bb_0x1a52 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a26] 0x1a26-0x1a3a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1568:1569;
+  adds r0, r6, #6
+  ldrb r2, [r6, #5]
+  movs r3, #0
+  str r3, [sp]
+  movs r1, #1
+  ands r1, r2
+  mov r2, r3
+  str r3, [sp, #0x20]
+  bl #0x12d94
+  -> bb_0x1a3a
+
+[GAPBondMgr_ProcessGAPMsg_0x1a3a] 0x1a3a-0x1a3e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1568:1568;
+  cmp r0, #0
+  beq #0x1a52
+  -> bb_0x1a3e (ne=fallthrough), bb_0x1a52 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a3e] 0x1a3e-0x1a44
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1578:1578;
+  ldrb r0, [r6, #5]
+  cmp r0, #2
+  blo #0x1a52
+  -> bb_0x1a44 (hs=fallthrough), bb_0x1a52 (lo=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a44] 0x1a44-0x1a50
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1578:1580;
+  ldrh r0, [r4, #0xc]
+  movs r1, #0x53
+  lsls r1, r1, #2
+  adds r1, #0xb4
+  tst r0, r1
+  bne #0x1a52
+  -> bb_0x1a50 (eq=fallthrough), bb_0x1a52 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a50] 0x1a50-0x1a52
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1578:1578;
+  b #0x1be6
+  -> bb_0x1be6
+
+[GAPBondMgr_ProcessGAPMsg_0x1a52] 0x1a52-0x1a58
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1600:1600;
+  ldrb r0, [r7, #0xe]
+  cmp r0, #2
+  bne #0x1a7e
+  -> bb_0x1a58 (eq=fallthrough), bb_0x1a7e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a58] 0x1a58-0x1a5e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1602:1602;
+  ldrb r0, [r4, #0xa]
+  lsls r0, r0, #0x1c
+  bmi #0x1a7e
+  -> bb_0x1a5e (pl=fallthrough), bb_0x1a7e (mi=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a5e] 0x1a5e-0x1a64
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1605:1605;
+  ldrh r0, [r4, #4]
+  movs r1, #3
+  b #0x1a78
+  -> bb_0x1a78
+
+[GAPBondMgr_ProcessGAPMsg_0x1a64] 0x1a64-0x1a6a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1278:1278;
+  ldrh r0, [r4, #0xa]
+  movs r1, #1
+  b #0x1a78
+  -> bb_0x1a78
+
+[GAPBondMgr_ProcessGAPMsg_0x1a6a] 0x1a6a-0x1a70
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1293:1294;
+  ldrb r0, [r4, #6]
+  lsls r0, r0, #0x1f
+  bne #0x1aa8
+  -> bb_0x1a70 (eq=fallthrough), bb_0x1aa8 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a70] 0x1a70-0x1a74
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #0
+  b #0x1df4
+  -> bb_0x1df4
+
+[GAPBondMgr_ProcessGAPMsg_0x1a74] 0x1a74-0x1a78
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #1
+  movs r1, #5
+  -> bb_0x1a78
+
+[GAPBondMgr_ProcessGAPMsg_0x1a78] 0x1a78-0x1a7c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  bl #0x26a1e
+  -> bb_0x1a7c
+
+[GAPBondMgr_ProcessGAPMsg_0x1a7c] 0x1a7c-0x1a7e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1a7e] 0x1a7e-0x1a8c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1613;
+  movs r5, #1
+  ldrh r0, [r4, #4]
+  adds r4, #8
+  ldrb r1, [r6, #5]
+  mov r2, r4
+  bl #0x14f68
+  -> bb_0x1a8c
+
+[GAPBondMgr_ProcessGAPMsg_0x1a8c] 0x1a8c-0x1a8e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1a8e] 0x1a8e-0x1a94
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1929:1929;
+  ldrb r0, [r4, #0x12]
+  cmp r0, #0
+  beq #0x1b08
+  -> bb_0x1a94 (ne=fallthrough), bb_0x1b08 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1a94] 0x1a94-0x1a98
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1931:1931;
+  bl #0x143a0
+  -> bb_0x1a98
+
+[GAPBondMgr_ProcessGAPMsg_0x1a98] 0x1a98-0x1a9c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1932;
+  movs r0, #0
+  strb r0, [r4, #0x12]
+  -> bb_0x1a9c
+
+[GAPBondMgr_ProcessGAPMsg_0x1a9c] 0x1a9c-0x1aa2  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1950;
+  movs r0, #0x50
+  bl #0x25428
+  -> bb_0x1aa2
+
+[GAPBondMgr_ProcessGAPMsg_0x1aa2] 0x1aa2-0x1aa6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1953:1953;
+  bl #0x1eba8
+  -> bb_0x1aa6
+
+[GAPBondMgr_ProcessGAPMsg_0x1aa6] 0x1aa6-0x1aa8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1aa8] 0x1aa8-0x1ab6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1298;
+  add r0, sp, #0x24
+  movs r5, #0
+  movs r6, #8
+  mov r1, r5
+  mov r2, r6
+  bl #0x283c4
+  -> bb_0x1ab6
+
+[GAPBondMgr_ProcessGAPMsg_0x1ab6] 0x1ab6-0x1abc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1302:1302;
+  ldrh r0, [r4, #4]
+  bl #0x20f18
+  -> bb_0x1abc
+
+[GAPBondMgr_ProcessGAPMsg_0x1abc] 0x1abc-0x1ac0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1304:1304;
+  cmp r0, #0
+  beq #0x1b64
+  -> bb_0x1ac0 (ne=fallthrough), bb_0x1b64 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1ac0] 0x1ac0-0x1ac8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1308;
+  mov r7, r0
+  ldr r0, [r4, #0x14]
+  cmp r0, #0
+  beq #0x1af4
+  -> bb_0x1ac8 (ne=fallthrough), bb_0x1af4 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1ac8] 0x1ac8-0x1ad8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:4211;
+  str r7, [sp, #0x18]
+  str r0, [sp, #0x1c]
+  adds r0, #0x11
+  movs r1, #0
+  movs r2, #6
+  str r0, [sp, #0x20]
+  bl #0x26b4c
+  -> bb_0x1ad8
+
+[GAPBondMgr_ProcessGAPMsg_0x1ad8] 0x1ad8-0x1adc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4211:4211;
+  cmp r0, #0
+  bne #0x1ade
+  -> bb_0x1adc (eq=fallthrough), bb_0x1ade (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1adc] 0x1adc-0x1ade
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4211:4211;
+  b #0x1c22
+  -> bb_0x1c22
+
+[GAPBondMgr_ProcessGAPMsg_0x1ade] 0x1ade-0x1aea
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:4214;
+  movs r7, #0
+  movs r2, #6
+  ldr r0, [sp, #0x1c]
+  mov r1, r7
+  bl #0x26b4c
+  -> bb_0x1aea
+
+[GAPBondMgr_ProcessGAPMsg_0x1aea] 0x1aea-0x1aee
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4214:4214;
+  cmp r0, #0
+  bne #0x1af0
+  -> bb_0x1aee (eq=fallthrough), bb_0x1af0 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1aee] 0x1aee-0x1af0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4214:4214;
+  b #0x1bf2
+  -> bb_0x1bf2
+
+[GAPBondMgr_ProcessGAPMsg_0x1af0] 0x1af0-0x1af4  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:4235;
+  str r7, [r4, #0x14]
+  ldr r7, [sp, #0x18]
+  -> bb_0x1af4
+
+[GAPBondMgr_ProcessGAPMsg_0x1af4] 0x1af4-0x1b06
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1315:1317;
+  ldrb r0, [r7, #5]
+  movs r1, #1
+  ands r1, r0
+  add r0, sp, #0x24
+  strb r1, [r0, #6]
+  adds r1, r7, #6
+  movs r2, #6
+  bl #0x279e0
+  -> bb_0x1b06
+
+[GAPBondMgr_ProcessGAPMsg_0x1b06] 0x1b06-0x1b08
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1c6c
+  -> bb_0x1c6c
+
+[GAPBondMgr_ProcessGAPMsg_0x1b08] 0x1b08-0x1b0c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1939:1939;
+  ldrb r0, [r4, #0x14]
+  movs r6, #0
+  -> bb_0x1b0c
+
+[GAPBondMgr_ProcessGAPMsg_0x1b0c] 0x1b0c-0x1b12  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1939:1939;
+  uxtb r1, r0
+  cmp r6, r1
+  bhs #0x1a9c
+  -> bb_0x1a9c (lo=fallthrough, back-edge, loop), bb_0x1b12 (hs=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b12] 0x1b12-0x1b1a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1941:1941;
+  ldr r1, [r4, #0x24]
+  ldrb r1, [r1, r6]
+  cmp r1, #1
+  bne #0x1b28
+  -> bb_0x1b1a (eq=fallthrough), bb_0x1b28 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b1a] 0x1b1a-0x1b20
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1943:1943;
+  uxtb r0, r6
+  bl #0xe178
+  -> bb_0x1b20
+
+[GAPBondMgr_ProcessGAPMsg_0x1b20] 0x1b20-0x1b28
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1939:1944;
+  ldr r0, [r4, #0x24]
+  movs r1, #0
+  strb r1, [r0, r6]
+  ldrb r0, [r4, #0x14]
+  -> bb_0x1b28
+
+[GAPBondMgr_ProcessGAPMsg_0x1b28] 0x1b28-0x1b2c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1939;
+  adds r6, r6, #1
+  b #0x1b0c
+  -> bb_0x1b0c (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b2c] 0x1b2c-0x1b34
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1978;
+  add r0, sp, #0x2c
+  ldrb r0, [r0]
+  bl #0x261ce
+  -> bb_0x1b34
+
+[GAPBondMgr_ProcessGAPMsg_0x1b34] 0x1b34-0x1b38
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1981:1981;
+  cmp r0, #0xff
+  bne #0x1b3a
+  -> bb_0x1b38 (eq=fallthrough), bb_0x1b3a (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b38] 0x1b38-0x1b3a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1981:1981;
+  b #0x1e58
+  -> bb_0x1e58
+
+[GAPBondMgr_ProcessGAPMsg_0x1b3a] 0x1b3a-0x1b40
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1986;
+  mov r2, r0
+  lsls r0, r7, #0x1d
+  bmi #0x1b46
+  -> bb_0x1b40 (pl=fallthrough), bb_0x1b46 (mi=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b40] 0x1b40-0x1b44
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1986:1986;
+  cmp r2, #0
+  bne #0x1b46
+  -> bb_0x1b44 (eq=fallthrough), bb_0x1b46 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b44] 0x1b44-0x1b46
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1986:1986;
+  b #0x1e6a
+  -> bb_0x1e6a
+
+[GAPBondMgr_ProcessGAPMsg_0x1b46] 0x1b46-0x1b4e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1998;
+  movs r0, #0xc
+  ands r7, r0
+  cmp r7, #0xc
+  bne #0x1b50
+  -> bb_0x1b4e (eq=fallthrough), bb_0x1b50 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b4e] 0x1b4e-0x1b50
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1998:1998;
+  b #0x1e50
+  -> bb_0x1e50
+
+[GAPBondMgr_ProcessGAPMsg_0x1b50] 0x1b50-0x1b54
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1998:1998;
+  cmp r7, #8
+  bne #0x1b56
+  -> bb_0x1b54 (eq=fallthrough), bb_0x1b56 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b54] 0x1b54-0x1b56
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1998:1998;
+  b #0x1e64
+  -> bb_0x1e64
+
+[GAPBondMgr_ProcessGAPMsg_0x1b56] 0x1b56-0x1b5a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1998:1998;
+  cmp r7, #4
+  beq #0x1b5c
+  -> bb_0x1b5a (ne=fallthrough), bb_0x1b5c (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b5a] 0x1b5a-0x1b5c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1998:1998;
+  b #0x1e6a
+  -> bb_0x1e6a
+
+[GAPBondMgr_ProcessGAPMsg_0x1b5c] 0x1b5c-0x1b60
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2005:2005;
+  lsls r0, r2, #0x1f
+  bne #0x1b62
+  -> bb_0x1b60 (eq=fallthrough), bb_0x1b62 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b60] 0x1b60-0x1b62
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2005:2005;
+  b #0x1e58
+  -> bb_0x1e58
+
+[GAPBondMgr_ProcessGAPMsg_0x1b62] 0x1b62-0x1b64
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2005:2005;
+  b #0x1e6a
+  -> bb_0x1e6a
+
+[GAPBondMgr_ProcessGAPMsg_0x1b64] 0x1b64-0x1b68
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1367:1367;
+  bl #0x26680
+  -> bb_0x1b68
+
+[GAPBondMgr_ProcessGAPMsg_0x1b68] 0x1b68-0x1b6c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1367:1367;
+  cmp r0, #0
+  bne #0x1b6e
+  -> bb_0x1b6c (eq=fallthrough), bb_0x1b6e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b6c] 0x1b6c-0x1b6e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1367:1367;
+  b #0x1c8e
+  -> bb_0x1c8e
+
+[GAPBondMgr_ProcessGAPMsg_0x1b6e] 0x1b6e-0x1b78
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1370:1370;
+  ldr r0, [pc, #0x33c]
+  ldrb r0, [r0]
+  movs r1, #4
+  bl #0x13550
+  -> bb_0x1b78
+
+[GAPBondMgr_ProcessGAPMsg_0x1b78] 0x1b78-0x1b7a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1c8e
+  -> bb_0x1c8e
+
+[GAPBondMgr_ProcessGAPMsg_0x1b7a] 0x1b7a-0x1b84
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1471;
+  ldr r0, [pc, #0x338]
+  movs r1, #0
+  mov r2, r1
+  bl #0x4990
+  -> bb_0x1b84
+
+[GAPBondMgr_ProcessGAPMsg_0x1b84] 0x1b84-0x1b8c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  ldrh r0, [r4, #4]
+  movs r1, #5
+  bl #0x1efa8
+  -> bb_0x1b8c
+
+[GAPBondMgr_ProcessGAPMsg_0x1b8c] 0x1b8c-0x1b8e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1b94
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x1b8e] 0x1b8e-0x1b94
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1480:1480;
+  ldrh r0, [r4, #4]
+  bl #0x22164
+  -> bb_0x1b94
+
+[GAPBondMgr_ProcessGAPMsg_0x1b94] 0x1b94-0x1b9e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1494;
+  movs r5, #1
+  ldr r0, [pc, #0x318]
+  ldr r0, [r0, #0x2c]
+  cmp r0, #0
+  bne #0x1ba0
+  -> bb_0x1b9e (eq=fallthrough), bb_0x1ba0 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1b9e] 0x1b9e-0x1ba0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1494:1494;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1ba0] 0x1ba0-0x1ba6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1494:1494;
+  ldr r3, [r0, #4]
+  cmp r3, #0
+  bne #0x1ba8
+  -> bb_0x1ba6 (eq=fallthrough), bb_0x1ba8 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1ba6] 0x1ba6-0x1ba8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1494:1494;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1ba8] 0x1ba8-0x1bb0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1496:1498;
+  ldrh r0, [r4, #4]
+  ldrb r2, [r4, #1]
+  movs r1, #2
+  blx r3
+  -> bb_0x1bb0
+
+[GAPBondMgr_ProcessGAPMsg_0x1bb0] 0x1bb0-0x1bb2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1bb2] 0x1bb2-0x1bb8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1836;
+  movs r0, #4
+  bl #0x27138
+  -> bb_0x1bb8
+
+[GAPBondMgr_ProcessGAPMsg_0x1bb8] 0x1bb8-0x1bba
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1bba] 0x1bba-0x1bc2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1869;
+  ldr r4, [sp, #0x1c]
+  mov r0, r4
+  bl #0x266a0
+  -> bb_0x1bc2
+
+[GAPBondMgr_ProcessGAPMsg_0x1bc2] 0x1bc2-0x1bc6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1871:1871;
+  ldr r0, [pc, #0x2ec]
+  ldrb r0, [r0, #0x16]
+  -> bb_0x1bc6
+
+[GAPBondMgr_ProcessGAPMsg_0x1bc6] 0x1bc6-0x1bcc  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1871:1871;
+  uxtb r1, r0
+  cmp r7, r1
+  blo #0x1bce
+  -> bb_0x1bcc (hs=fallthrough), bb_0x1bce (lo=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1bcc] 0x1bcc-0x1bce
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1871:1871;
+  b #0x1888
+  -> bb_0x1888 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1bce] 0x1bce-0x1bd4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1876:1876;
+  ldrh r1, [r4]
+  cmp r1, #0
+  beq #0x1be0
+  -> bb_0x1bd4 (ne=fallthrough), bb_0x1be0 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1bd4] 0x1bd4-0x1bdc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1878:1879;
+  ldrb r2, [r4, #2]
+  ldr r0, [sp, #0x20]
+  bl #0x26a3c
+  -> bb_0x1bdc
+
+[GAPBondMgr_ProcessGAPMsg_0x1bdc] 0x1bdc-0x1be0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1871:1871;
+  ldr r0, [pc, #0x2d0]
+  ldrb r0, [r0, #0x16]
+  -> bb_0x1be0
+
+[GAPBondMgr_ProcessGAPMsg_0x1be0] 0x1be0-0x1be6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1871:1871;
+  adds r7, r7, #1
+  adds r4, r4, #4
+  b #0x1bc6
+  -> bb_0x1bc6 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1be6] 0x1be6-0x1bee
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1584:1584;
+  ldrh r0, [r4, #4]
+  movs r1, #3
+  bl #0x26a1e
+  -> bb_0x1bee
+
+[GAPBondMgr_ProcessGAPMsg_0x1bee] 0x1bee-0x1bf2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  ldr r5, [sp, #0x20]
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1bf2] 0x1bf2-0x1c00
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:4221;
+  str r6, [sp, #0x14]
+  ldr r0, [sp, #0x1c]
+  ldrb r0, [r0, #0x10]
+  movs r1, #1
+  ands r1, r0
+  str r1, [sp, #0x1c]
+  mov r6, r7
+  -> bb_0x1c00
+
+[GAPBondMgr_ProcessGAPMsg_0x1c00] 0x1c00-0x1c12  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:4273;
+  adds r6, r6, #1
+  ldr r0, [sp, #0x20]
+  strb r6, [r0]
+  str r7, [sp]
+  ldr r1, [sp, #0x1c]
+  mov r2, r7
+  mov r3, r7
+  bl #0x12d94
+  -> bb_0x1c12
+
+[GAPBondMgr_ProcessGAPMsg_0x1c12] 0x1c12-0x1c16
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4273:4273;
+  cmp r0, #0
+  bne #0x1c1a
+  -> bb_0x1c16 (eq=fallthrough), bb_0x1c1a (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c16] 0x1c16-0x1c1a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4273:4273;
+  lsls r0, r6, #0x18
+  bne #0x1c00
+  -> bb_0x1c00 (eq=fallthrough, back-edge, loop), bb_0x1c1a (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c1a] 0x1c1a-0x1c20
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4221:4221;
+  lsls r0, r6, #0x18
+  ldr r6, [sp, #0x14]
+  bne #0x1c22
+  -> bb_0x1c20 (eq=fallthrough), bb_0x1c22 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c20] 0x1c20-0x1c22
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:4221:4221;
+  b #0x1af0
+  -> bb_0x1af0 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c22] 0x1c22-0x1c2a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1319:1319;
+  ldr r2, [r4, #0x14]
+  cmp r2, #0
+  ldr r7, [sp, #0x18]
+  beq #0x1c6c
+  -> bb_0x1c2a (ne=fallthrough), bb_0x1c6c (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c2a] 0x1c2a-0x1c44
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1326;
+  str r6, [sp, #0x14]
+  ldrb r0, [r2, #0x10]
+  movs r1, #1
+  ands r1, r0
+  add r0, sp, #0x24
+  strb r1, [r0, #6]
+  str r2, [sp, #0x20]
+  mov r6, r2
+  adds r6, #0x11
+  movs r2, #6
+  mov r1, r6
+  bl #0x279e0
+  -> bb_0x1c44
+
+[GAPBondMgr_ProcessGAPMsg_0x1c44] 0x1c44-0x1c4a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1331:1331;
+  ldrb r0, [r7, #5]
+  cmp r0, #1
+  bne #0x1c56
+  -> bb_0x1c4a (eq=fallthrough), bb_0x1c56 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c4a] 0x1c4a-0x1c56
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1333:1333;
+  mov r0, r7
+  adds r0, #0xc
+  adds r1, r7, #6
+  movs r2, #6
+  bl #0x279e0
+  -> bb_0x1c56
+
+[GAPBondMgr_ProcessGAPMsg_0x1c56] 0x1c56-0x1c60
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1337:1337;
+  adds r0, r7, #6
+  movs r2, #6
+  mov r1, r6
+  bl #0x279e0
+  -> bb_0x1c60
+
+[GAPBondMgr_ProcessGAPMsg_0x1c60] 0x1c60-0x1c6c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1340:1340;
+  ldr r0, [sp, #0x20]
+  ldrb r0, [r0, #0x10]
+  movs r1, #2
+  orrs r1, r0
+  strb r1, [r7, #5]
+  ldr r6, [sp, #0x14]
+  -> bb_0x1c6c
+
+[GAPBondMgr_ProcessGAPMsg_0x1c6c] 0x1c6c-0x1c82
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1355;
+  ldrb r1, [r4, #6]
+  ldrb r0, [r7, #4]
+  movs r2, #0xfd
+  ands r2, r0
+  lsrs r0, r1, #1
+  movs r3, #2
+  ands r3, r0
+  adds r0, r2, r3
+  strb r0, [r7, #4]
+  lsls r1, r1, #0x1c
+  bmi #0x1c88
+  -> bb_0x1c82 (pl=fallthrough), bb_0x1c88 (mi=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1c82] 0x1c82-0x1c88
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1361;
+  movs r1, #0xdf
+  ands r0, r1
+  b #0x1c8c
+  -> bb_0x1c8c
+
+[GAPBondMgr_ProcessGAPMsg_0x1c88] 0x1c88-0x1c8c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1357;
+  movs r1, #0x20
+  orrs r0, r1
+  -> bb_0x1c8c
+
+[GAPBondMgr_ProcessGAPMsg_0x1c8c] 0x1c8c-0x1c8e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  strb r0, [r7, #4]
+  -> bb_0x1c8e
+
+[GAPBondMgr_ProcessGAPMsg_0x1c8e] 0x1c8e-0x1ca6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1375:2416;
+  ldrb r0, [r4, #6]
+  lsls r1, r0, #0x1d
+  lsrs r1, r1, #0x1f
+  add r2, sp, #0x24
+  ldrb r3, [r2, #7]
+  ands r6, r0
+  orrs r6, r3
+  orrs r6, r1
+  strb r6, [r2, #7]
+  ldr r1, [r4, #0x14]
+  cmp r1, #0
+  beq #0x1cec
+  -> bb_0x1ca6 (ne=fallthrough), bb_0x1cec (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1ca6] 0x1ca6-0x1cb2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2372;
+  add r6, sp, #0x2c
+  movs r7, #0x10
+  mov r0, r6
+  mov r2, r7
+  bl #0x279e0
+  -> bb_0x1cb2
+
+[GAPBondMgr_ProcessGAPMsg_0x1cb2] 0x1cb2-0x1cba
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2375:2375;
+  mov r0, r6
+  mov r1, r7
+  bl #0x264c0
+  -> bb_0x1cba
+
+[GAPBondMgr_ProcessGAPMsg_0x1cba] 0x1cba-0x1cc2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2377:2377;
+  ldr r0, [pc, #0x1fc]
+  ldrb r0, [r0]
+  movs r7, #0xd
+  ldr r6, [pc, #0x1f8]
+  -> bb_0x1cc2
+
+[GAPBondMgr_ProcessGAPMsg_0x1cc2] 0x1cc2-0x1cc8  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2377:2377;
+  uxtb r1, r0
+  cmp r5, r1
+  bhs #0x1cec
+  -> bb_0x1cc8 (lo=fallthrough), bb_0x1cec (hs=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1cc8] 0x1cc8-0x1cd6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2380:2380;
+  ldr r1, [r6]
+  adds r1, r1, r7
+  mov r2, r1
+  subs r2, #0xd
+  ldrb r2, [r2]
+  cmp r2, #0xff
+  beq #0x1ce6
+  -> bb_0x1cd6 (ne=fallthrough), bb_0x1ce6 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1cd6] 0x1cd6-0x1cde
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2382;
+  add r0, sp, #0x2c
+  movs r2, #0x10
+  bl #0x267a0
+  -> bb_0x1cde
+
+[GAPBondMgr_ProcessGAPMsg_0x1cde] 0x1cde-0x1ce2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2382:2382;
+  cmp r0, #1
+  beq #0x1cee
+  -> bb_0x1ce2 (ne=fallthrough), bb_0x1cee (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1ce2] 0x1ce2-0x1ce6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  ldr r0, [pc, #0x1d4]
+  ldrb r0, [r0]
+  -> bb_0x1ce6
+
+[GAPBondMgr_ProcessGAPMsg_0x1ce6] 0x1ce6-0x1cec
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2377:2377;
+  adds r5, r5, #1
+  adds r7, #0x1e
+  b #0x1cc2
+  -> bb_0x1cc2 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1cec] 0x1cec-0x1cee
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #0xff
+  -> bb_0x1cee
+
+[GAPBondMgr_ProcessGAPMsg_0x1cee] 0x1cee-0x1cfe
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2422;
+  add r0, sp, #0x24
+  ldrb r1, [r0, #6]
+  movs r6, #0
+  str r6, [sp]
+  add r2, sp, #0x40
+  mov r3, r6
+  bl #0x12d94
+  -> bb_0x1cfe
+
+[GAPBondMgr_ProcessGAPMsg_0x1cfe] 0x1cfe-0x1d02
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2425:2425;
+  cmp r5, #0xff
+  beq #0x1d3e
+  -> bb_0x1d02 (ne=fallthrough), bb_0x1d3e (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d02] 0x1d02-0x1d06
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2425:2425;
+  cmp r0, #0x34
+  bne #0x1d3e
+  -> bb_0x1d06 (eq=fallthrough), bb_0x1d3e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d06] 0x1d06-0x1d0e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2429:2429;
+  ldr r0, [pc, #0x1a8]
+  ldrb r0, [r0, #0x13]
+  cmp r0, #1
+  beq #0x1dd8
+  -> bb_0x1d0e (ne=fallthrough), bb_0x1dd8 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d0e] 0x1d0e-0x1d12
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2429:2429;
+  cmp r0, #0
+  bne #0x1d3e
+  -> bb_0x1d12 (eq=fallthrough), bb_0x1d3e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d12] 0x1d12-0x1d2c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2433:2434;
+  ldr r0, [pc, #0x1a8]
+  ldr r1, [r0]
+  movs r2, #0x1e
+  muls r2, r5, r2
+  adds r0, r1, r2
+  adds r0, r0, #1
+  ldrb r1, [r1, r2]
+  movs r5, #0
+  str r5, [sp]
+  add r2, sp, #0x40
+  mov r3, r5
+  bl #0x12d94
+  -> bb_0x1d2c
+
+[GAPBondMgr_ProcessGAPMsg_0x1d2c] 0x1d2c-0x1d30
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2437:2437;
+  cmp r0, #0
+  bne #0x1d3e
+  -> bb_0x1d30 (eq=fallthrough), bb_0x1d3e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d30] 0x1d30-0x1d38
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2441;
+  add r0, sp, #0x40
+  ldrb r0, [r0]
+  bl #0xe178
+  -> bb_0x1d38
+
+[GAPBondMgr_ProcessGAPMsg_0x1d38] 0x1d38-0x1d3c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2443:2443;
+  cmp r0, #0
+  bne #0x1d3e
+  -> bb_0x1d3c (eq=fallthrough), bb_0x1d3e (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d3c] 0x1d3c-0x1d3e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2443:2443;
+  b #0x1e80
+  -> bb_0x1e80
+
+[GAPBondMgr_ProcessGAPMsg_0x1d3e] 0x1d3e-0x1d4c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2495;
+  add r0, sp, #0x24
+  ldrb r1, [r0, #6]
+  str r6, [sp]
+  add r2, sp, #0x40
+  mov r3, r6
+  bl #0x12d94
+  -> bb_0x1d4c
+
+[GAPBondMgr_ProcessGAPMsg_0x1d4c] 0x1d4c-0x1d50
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2495:2495;
+  cmp r0, #0
+  beq #0x1d9a
+  -> bb_0x1d50 (ne=fallthrough), bb_0x1d9a (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d50] 0x1d50-0x1d54
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2498:2498;
+  bl #0x218f4
+  -> bb_0x1d54
+
+[GAPBondMgr_ProcessGAPMsg_0x1d54] 0x1d54-0x1d58
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2498;
+  add r1, sp, #0x40
+  strb r0, [r1]
+  -> bb_0x1d58
+
+[GAPBondMgr_ProcessGAPMsg_0x1d58] 0x1d58-0x1d64  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2519;
+  add r0, sp, #0x40
+  ldrb r0, [r0]
+  ldr r1, [pc, #0x150]
+  ldrb r1, [r1, #0x14]
+  cmp r0, r1
+  bhs #0x1d96
+  -> bb_0x1d64 (lo=fallthrough), bb_0x1d96 (hs=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d64] 0x1d64-0x1d78
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2521:2526;
+  ldr r2, [r4, #8]
+  mov r5, r4
+  adds r5, #0xc
+  ldm r5, {r1, r3, r5}
+  ldr r7, [r1, #0x10]
+  str r5, [sp]
+  str r1, [sp, #4]
+  str r7, [sp, #8]
+  str r6, [sp, #0xc]
+  add r1, sp, #0x24
+  -> bb_0x1d78
+
+[GAPBondMgr_ProcessGAPMsg_0x1d78] 0x1d78-0x1d7c  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  bl #0xda54
+  -> bb_0x1d7c
+
+[GAPBondMgr_ProcessGAPMsg_0x1d7c] 0x1d7c-0x1d84
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  mov r5, r0
+  ldrh r0, [r4, #4]
+  bl #0x189b0
+  -> bb_0x1d84
+
+[GAPBondMgr_ProcessGAPMsg_0x1d84] 0x1d84-0x1d88
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  cmp r5, #0
+  beq #0x1e38
+  -> bb_0x1d88 (ne=fallthrough), bb_0x1e38 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1d88] 0x1d88-0x1d90
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  add r0, sp, #0x40
+  ldrb r0, [r0]
+  bl #0xe178
+  -> bb_0x1d90
+
+[GAPBondMgr_ProcessGAPMsg_0x1d90] 0x1d90-0x1d94
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  bl #0x1eba8
+  -> bb_0x1d94
+
+[GAPBondMgr_ProcessGAPMsg_0x1d94] 0x1d94-0x1d96
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1de2
+  -> bb_0x1de2
+
+[GAPBondMgr_ProcessGAPMsg_0x1d96] 0x1d96-0x1d9a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #0x15
+  b #0x1de2
+  -> bb_0x1de2
+
+[GAPBondMgr_ProcessGAPMsg_0x1d9a] 0x1d9a-0x1da0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2500:2500;
+  ldr r0, [r4, #0x14]
+  cmp r0, #0
+  beq #0x1d58
+  -> bb_0x1d58 (ne=fallthrough, back-edge, loop), bb_0x1da0 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1da0] 0x1da0-0x1db2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2506;
+  add r0, sp, #0x40
+  ldrb r1, [r0]
+  movs r0, #6
+  muls r0, r1, r0
+  adds r0, #0x23
+  movs r1, #0x10
+  add r2, sp, #0x2c
+  bl #0x27288
+  -> bb_0x1db2
+
+[GAPBondMgr_ProcessGAPMsg_0x1db2] 0x1db2-0x1db6
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2506:2506;
+  cmp r0, #0
+  bne #0x1d58
+  -> bb_0x1d58 (eq=fallthrough, back-edge, loop), bb_0x1db6 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1db6] 0x1db6-0x1dc0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2507;
+  add r0, sp, #0x2c
+  movs r1, #0xff
+  movs r2, #0x10
+  bl #0x26b4c
+  -> bb_0x1dc0
+
+[GAPBondMgr_ProcessGAPMsg_0x1dc0] 0x1dc0-0x1dc4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2506:2506;
+  cmp r0, #0
+  bne #0x1d58
+  -> bb_0x1d58 (eq=fallthrough, back-edge, loop), bb_0x1dc4 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1dc4] 0x1dc4-0x1dd0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2512;
+  add r1, sp, #0x24
+  ldrb r2, [r1, #6]
+  movs r0, #1
+  ands r0, r2
+  bl #0x26d8c
+  -> bb_0x1dd0
+
+[GAPBondMgr_ProcessGAPMsg_0x1dd0] 0x1dd0-0x1dd2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1d58
+  -> bb_0x1d58 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1dd2] 0x1dd2-0x1dd4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  mov r8, r8
+  -> bb_0x1dd8
+
+[GAPBondMgr_ProcessGAPMsg_0x1dd8] 0x1dd8-0x1de0
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2481:2481;
+  ldrh r0, [r4, #4]
+  movs r1, #5
+  bl #0x1efa8
+  -> bb_0x1de0
+
+[GAPBondMgr_ProcessGAPMsg_0x1de0] 0x1de0-0x1de2
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #1
+  -> bb_0x1de2
+
+[GAPBondMgr_ProcessGAPMsg_0x1de2] 0x1de2-0x1de8
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1400:1400;
+  ldrh r0, [r4, #4]
+  bl #0x21934
+  -> bb_0x1de8
+
+[GAPBondMgr_ProcessGAPMsg_0x1de8] 0x1de8-0x1dea  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1403:1403;
+  ldrb r0, [r4, #1]
+  -> bb_0x1dea
+
+[GAPBondMgr_ProcessGAPMsg_0x1dea] 0x1dea-0x1dee
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1403:1403;
+  cmp r0, #0xb
+  bne #0x1df4
+  -> bb_0x1dee (eq=fallthrough), bb_0x1df4 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1dee] 0x1dee-0x1df4
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1406:1406;
+  ldrh r0, [r4, #4]
+  bl #0x22164
+  -> bb_0x1df4
+
+[GAPBondMgr_ProcessGAPMsg_0x1df4] 0x1df4-0x1dfc
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1409:1409;
+  ldr r6, [pc, #0xb8]
+  ldr r0, [r6, #0x2c]
+  cmp r0, #0
+  beq #0x1e22
+  -> bb_0x1dfc (ne=fallthrough), bb_0x1e22 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1dfc] 0x1dfc-0x1e02
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1409:1409;
+  ldr r3, [r0, #4]
+  cmp r3, #0
+  beq #0x1e22
+  -> bb_0x1e02 (ne=fallthrough), bb_0x1e22 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e02] 0x1e02-0x1e0a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1412:1414;
+  ldrh r0, [r4, #4]
+  ldrb r2, [r4, #1]
+  movs r1, #1
+  blx r3
+  -> bb_0x1e0a
+
+[GAPBondMgr_ProcessGAPMsg_0x1e0a] 0x1e0a-0x1e10
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1416:1416;
+  ldrb r0, [r4, #1]
+  cmp r0, #0
+  bne #0x1e22
+  -> bb_0x1e10 (eq=fallthrough), bb_0x1e22 (ne=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e10] 0x1e10-0x1e16
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1416:1417;
+  ldrb r0, [r4, #6]
+  lsls r0, r0, #0x1f
+  beq #0x1e22
+  -> bb_0x1e16 (ne=fallthrough), bb_0x1e22 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e16] 0x1e16-0x1e22
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1421:1421;
+  ldr r0, [r6, #0x2c]
+  ldr r3, [r0, #4]
+  ldrh r0, [r4, #4]
+  movs r1, #3
+  mov r2, r5
+  blx r3
+  -> bb_0x1e22
+
+[GAPBondMgr_ProcessGAPMsg_0x1e22] 0x1e22-0x1e28
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #1
+  bl #0x26680
+  -> bb_0x1e28
+
+[GAPBondMgr_ProcessGAPMsg_0x1e28] 0x1e28-0x1e2c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  cmp r0, #0
+  beq #0x1e7a
+  -> bb_0x1e2c (ne=fallthrough), bb_0x1e7a (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e2c] 0x1e2c-0x1e36
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  ldr r0, [pc, #0x7c]
+  ldrb r0, [r0]
+  movs r1, #4
+  bl #0x13550
+  -> bb_0x1e36
+
+[GAPBondMgr_ProcessGAPMsg_0x1e36] 0x1e36-0x1e38
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e7a
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1e38] 0x1e38-0x1e42
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:1385;
+  ldr r0, [pc, #0x74]
+  ldrb r1, [r0, #0x15]
+  ldrh r0, [r4, #4]
+  cmp r1, #0
+  beq #0x1e48
+  -> bb_0x1e42 (ne=fallthrough), bb_0x1e48 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e42] 0x1e42-0x1e46
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1393:1393;
+  bl #0x21934
+  -> bb_0x1e46
+
+[GAPBondMgr_ProcessGAPMsg_0x1e46] 0x1e46-0x1e48
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e4c
+  -> bb_0x1e4c
+
+[GAPBondMgr_ProcessGAPMsg_0x1e48] 0x1e48-0x1e4c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1388:1388;
+  bl #0x20438
+  -> bb_0x1e4c
+
+[GAPBondMgr_ProcessGAPMsg_0x1e4c] 0x1e4c-0x1e50
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  mov r5, r6
+  b #0x1de8
+  -> bb_0x1de8 (back-edge, loop)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e50] 0x1e50-0x1e54
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2028:2028;
+  lsls r0, r2, #0x1f
+  beq #0x1e58
+  -> bb_0x1e54 (ne=fallthrough), bb_0x1e58 (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e54] 0x1e54-0x1e58
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2028:2028;
+  lsls r0, r2, #0x1c
+  bmi #0x1e6a
+  -> bb_0x1e58 (pl=fallthrough), bb_0x1e6a (mi=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e58] 0x1e58-0x1e62  (loop-header)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  ldrb r1, [r4, #5]
+  movs r2, #0
+  mov r0, r5
+  bl #0x14f68
+  -> bb_0x1e62
+
+[GAPBondMgr_ProcessGAPMsg_0x1e62] 0x1e62-0x1e64
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  b #0x1e78
+  -> bb_0x1e78
+
+[GAPBondMgr_ProcessGAPMsg_0x1e64] 0x1e64-0x1e6a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2016;
+  movs r0, #9
+  tst r2, r0
+  beq #0x1e58
+  -> bb_0x1e58 (ne=fallthrough, back-edge, loop), bb_0x1e6a (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e6a] 0x1e6a-0x1e78
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2053;
+  add r0, sp, #0x2c
+  ldrb r1, [r0]
+  ldrb r3, [r4, #0x12]
+  str r6, [sp]
+  mov r0, r5
+  bl #0x1c1ae
+  -> bb_0x1e78
+
+[GAPBondMgr_ProcessGAPMsg_0x1e78] 0x1e78-0x1e7a
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:0;
+  movs r5, #1
+  -> bb_0x1e7a
+
+[GAPBondMgr_ProcessGAPMsg_0x1e7a] 0x1e7a-0x1e80  (exit)
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:1653:1653;
+  mov r0, r5
+  add sp, #0x44
+  pop {r4, r5, r6, r7, pc}
+
+[GAPBondMgr_ProcessGAPMsg_0x1e80] 0x1e80-0x1e84
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2449:2449;
+  bl #0x1eba8
+  -> bb_0x1e84
+
+[GAPBondMgr_ProcessGAPMsg_0x1e84] 0x1e84-0x1e88
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2452:2452;
+  bl #0x218f4
+  -> bb_0x1e88
+
+[GAPBondMgr_ProcessGAPMsg_0x1e88] 0x1e88-0x1e9c
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:0:2460;
+  add r1, sp, #0x40
+  strb r0, [r1]
+  ldr r1, [r4, #8]
+  str r1, [sp, #0x20]
+  ldr r1, [r4, #0xc]
+  ldr r3, [r4, #0x10]
+  ldr r2, [r4, #0x14]
+  cmp r1, #0
+  mov r7, r5
+  beq #0x1e9e
+  -> bb_0x1e9c (ne=fallthrough), bb_0x1e9e (eq=taken)
+
+[GAPBondMgr_ProcessGAPMsg_0x1e9c] 0x1e9c-0x1e9e
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2460:2460;
+  ldr r7, [r1, #0x10]
+  -> bb_0x1e9e
+
+[GAPBondMgr_ProcessGAPMsg_0x1e9e] 0x1e9e-0x1eac
+source: C:/.conan/2c06da/1/source/ti/ble5stack_flash/host/gapbondmgr.c:2455:2455;
+  str r2, [sp]
+  str r1, [sp, #4]
+  str r7, [sp, #8]
+  str r5, [sp, #0xc]
+  add r1, sp, #0x24
+  ldr r2, [sp, #0x20]
+  b #0x1d78
+  -> bb_0x1d78 (back-edge, loop)
+

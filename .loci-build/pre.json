@@ -1,0 +1,23 @@
+{
+  "architecture": "cortexm",
+  "timing_architecture": "armv6-m",
+  "functions": {
+    "GATT_EventHandler": {
+      "assembly": "      34:  push {r5, r6, r7, lr}\n      36:  ldrb r0, [r1, #4]\n      38:  cmp r0, #0x7f\n      3a:  beq #0x4c\n      3c:  cmp r0, #0x7e\n      3e:  bne #0x62\n      40:  ldr r2, [pc, #0x28]\n      42:  movs r0, #8\n      44:  movs r1, #0\n      46:  bl #0x46\n      4a:  pop {r2, r3, r7, pc}\n      4c:  ldr r0, [pc, #0x14]\n      4e:  ldr r2, [r0]\n      50:  adds r2, r2, #1\n      52:  str r2, [r0]\n      54:  ldrh r3, [r1, #8]\n      56:  str r2, [sp]\n      58:  ldr r2, [pc, #0xc]\n      5a:  movs r0, #8\n      5c:  movs r1, #0\n      5e:  bl #0x5e\n      62:  pop {r2, r3, r7, pc}\n      64:  .byte  #  \n      68:  .byte  #  \n      6c:  .byte  #  ",
+      "start_address": "0x00000034",
+      "size": 100,
+      "instruction_count": 25
+    }
+  },
+  "timing_csv": "function_name,assembly_code\r\nGATT_EventHandler_0x34,\"push {r5, r6, r7, lr}\nldrb r0, [r1, #4]\ncmp r0, #0x7f\nbeq #0x4c\n\"\r\nGATT_EventHandler_0x3c,\"cmp r0, #0x7e\nbne #0x62\n\"\r\nGATT_EventHandler_0x40,\"ldr r2, [pc, #0x28]\nmovs r0, #8\nmovs r1, #0\n\"\r\nGATT_EventHandler_0x46,\"bl #0x46\n\"\r\nGATT_EventHandler_0x4a,\"pop {r2, r3, r7, pc}\n\"\r\nGATT_EventHandler_0x4c,\"ldr r0, [pc, #0x14]\nldr r2, [r0]\nadds r2, r2, #1\nstr r2, [r0]\nldrh r3, [r1, #8]\nstr r2, [sp]\nldr r2, [pc, #0xc]\nmovs r0, #8\nmovs r1, #0\n\"\r\nGATT_EventHandler_0x5e,\"bl #0x5e\n\"\r\nGATT_EventHandler_0x62,\"pop {r2, r3, r7, pc}\n\"\r\n",
+  "timing_csv_chunks": [
+    "function_name,assembly_code\r\nGATT_EventHandler_0x34,\"push {r5, r6, r7, lr}\nldrb r0, [r1, #4]\ncmp r0, #0x7f\nbeq #0x4c\n\"\r\nGATT_EventHandler_0x3c,\"cmp r0, #0x7e\nbne #0x62\n\"\r\nGATT_EventHandler_0x40,\"ldr r2, [pc, #0x28]\nmovs r0, #8\nmovs r1, #0\n\"\r\nGATT_EventHandler_0x46,\"bl #0x46\n\"\r\nGATT_EventHandler_0x4a,\"pop {r2, r3, r7, pc}\n\"\r\nGATT_EventHandler_0x4c,\"ldr r0, [pc, #0x14]\nldr r2, [r0]\nadds r2, r2, #1\nstr r2, [r0]\nldrh r3, [r1, #8]\nstr r2, [sp]\nldr r2, [pc, #0xc]\nmovs r0, #8\nmovs r1, #0\n\"\r\nGATT_EventHandler_0x5e,\"bl #0x5e\n\"\r\nGATT_EventHandler_0x62,\"pop {r2, r3, r7, pc}\n\"\r\n"
+  ],
+  "control_flow_graph": "Function 'GATT_EventHandler' not found in binary, the function is either inlined or wrong symbol name was provided.\n------------------------------------------------------------\n\nfunction: GATT_EventHandler (entry: bb_0x34)\n\n[GATT_EventHandler_0x34] 0x34-0x3c  (entry)\nsource: nan\n  push {r5, r6, r7, lr}\n  ldrb r0, [r1, #4]\n  cmp r0, #0x7f\n  beq #0x4c\n  -> bb_0x3c (ne=fallthrough), bb_0x4c (eq=taken)\n\n[GATT_EventHandler_0x3c] 0x3c-0x40\nsource: nan\n  cmp r0, #0x7e\n  bne #0x62\n  -> bb_0x40 (eq=fallthrough), bb_0x62 (ne=taken)\n\n[GATT_EventHandler_0x40] 0x40-0x46\nsource: nan\n  ldr r2, [pc, #0x28]\n  movs r0, #8\n  movs r1, #0\n  -> bb_0x46\n\n[GATT_EventHandler_0x46] 0x46-0x4a  (external-call (unresolved reloc))\nsource: nan\n  bl #0x46\n  -> bb_0x4a\n\n[GATT_EventHandler_0x4a] 0x4a-0x4c  (exit)\nsource: nan\n  pop {r2, r3, r7, pc}\n\n[GATT_EventHandler_0x4c] 0x4c-0x5e\nsource: nan\n  ldr r0, [pc, #0x14]\n  ldr r2, [r0]\n  adds r2, r2, #1\n  str r2, [r0]\n  ldrh r3, [r1, #8]\n  str r2, [sp]\n  ldr r2, [pc, #0xc]\n  movs r0, #8\n  movs r1, #0\n  -> bb_0x5e\n\n[GATT_EventHandler_0x5e] 0x5e-0x62  (external-call (unresolved reloc))\nsource: nan\n  bl #0x5e\n  -> bb_0x62\n\n[GATT_EventHandler_0x62] 0x62-0x64  (exit)\nsource: nan\n  pop {r2, r3, r7, pc}\n",
+  "warnings": [
+    {
+      "code": "RUNTIME",
+      "detail": "cxxfilt unavailable (no libc on Windows?), using mangled names"
+    }
+  ]
+}

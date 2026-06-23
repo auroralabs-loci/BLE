@@ -1,0 +1,28 @@
+CMakeFiles/driverlib_cc23x0r2.dir/driverlib/udma.c.obj: \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\udma.c \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\udma.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\lib\clang\18\include\stdbool.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\lib\clang\18\include\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\_ti_config.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\linkage.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\_stdint40.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\cdefs.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\_types.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_types.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_limits.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\_stdint.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\inc\hw_types.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\inc\hw_ints.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\inc\hw_memmap.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\inc\hw_dma.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\debug.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\interrupt.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\cmsis\cc23x0r2.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\cmsis\core\core_cm0plus.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\cmsis\core\cmsis_version.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\cmsis\core\cmsis_compiler.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\..\cmsis\core\cmsis_gcc.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\devices\cc23x0r2\driverlib\cpu.h

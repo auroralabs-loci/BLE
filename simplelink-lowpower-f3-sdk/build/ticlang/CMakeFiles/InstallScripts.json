@@ -1,0 +1,20 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/kernel/freertos/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/kernel/nortos/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/third_party/ecc/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/third_party/fatfs/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/third_party/hsmddk/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/third_party/spiffs/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/devices/cc23x0r2/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/devices/cc23x0r5/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/display/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/drivers/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/log/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/utils/cmake_install.cmake",
+		"C:/Users/melisa/BLE/simplelink-lowpower-f3-sdk/build/ticlang/source/ti/utils/json/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

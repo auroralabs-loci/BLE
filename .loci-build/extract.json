@@ -1,0 +1,23 @@
+{
+  "architecture": "cortexm",
+  "timing_architecture": "armv6-m",
+  "functions": {
+    "Connection_getConnhandle": {
+      "assembly": "     178:  cmp r0, #0\n     17a:  beq #0x182\n     17c:  movs r0, #0\n     17e:  mvns r0, r0\n     180:  b #0x186\n     182:  ldr r0, [pc, #8]\n     184:  ldrh r0, [r0]\n     186:  uxth r0, r0\n     188:  bx lr\n     18a:  mov r8, r8\n     18c:  .byte  #  ",
+      "start_address": "0x00000178",
+      "size": 44,
+      "instruction_count": 11
+    }
+  },
+  "timing_csv": "function_name,assembly_code\r\nConnection_getConnhandle_0x178,\"cmp r0, #0\nbeq #0x182\n\"\r\nConnection_getConnhandle_0x17c,\"movs r0, #0\nmvns r0, r0\nb #0x186\n\"\r\nConnection_getConnhandle_0x182,\"ldr r0, [pc, #8]\nldrh r0, [r0]\n\"\r\nConnection_getConnhandle_0x186,\"uxth r0, r0\nbx lr\n\"\r\nConnection_getConnhandle_0x18a,\"mov r8, r8\n\"\r\n",
+  "timing_csv_chunks": [
+    "function_name,assembly_code\r\nConnection_getConnhandle_0x178,\"cmp r0, #0\nbeq #0x182\n\"\r\nConnection_getConnhandle_0x17c,\"movs r0, #0\nmvns r0, r0\nb #0x186\n\"\r\nConnection_getConnhandle_0x182,\"ldr r0, [pc, #8]\nldrh r0, [r0]\n\"\r\nConnection_getConnhandle_0x186,\"uxth r0, r0\nbx lr\n\"\r\nConnection_getConnhandle_0x18a,\"mov r8, r8\n\"\r\n"
+  ],
+  "control_flow_graph": "function: Connection_getConnhandle (entry: bb_0x178)\n\n[Connection_getConnhandle_0x178] 0x178-0x17c  (entry)\nsource: nan\n  cmp r0, #0\n  beq #0x182\n  -> bb_0x17c (ne=fallthrough), bb_0x182 (eq=taken)\n\n[Connection_getConnhandle_0x17c] 0x17c-0x182\nsource: nan\n  movs r0, #0\n  mvns r0, r0\n  b #0x186\n  -> bb_0x186\n\n[Connection_getConnhandle_0x182] 0x182-0x186\nsource: nan\n  ldr r0, [pc, #8]\n  ldrh r0, [r0]\n  -> bb_0x186\n\n[Connection_getConnhandle_0x186] 0x186-0x18a  (exit)\nsource: nan\n  uxth r0, r0\n  bx lr\n\n[Connection_getConnhandle_0x18a] 0x18a-0x18c  (exit)\nsource: nan\n  mov r8, r8\n",
+  "warnings": [
+    {
+      "code": "RUNTIME",
+      "detail": "cxxfilt unavailable (no libc on Windows?), using mangled names"
+    }
+  ]
+}

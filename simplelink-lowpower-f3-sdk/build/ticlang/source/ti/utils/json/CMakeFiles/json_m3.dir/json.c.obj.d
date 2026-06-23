@@ -1,0 +1,21 @@
+CMakeFiles/json_m3.dir/json.c.obj: \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\utils\json\json.c \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\utils\json\json.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\stdlib.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\_ti_config.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\linkage.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\alloca.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\cdefs.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\string.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\xlocale\_string.h \
+  C:\Users\melisa\BLE\simplelink-lowpower-f3-sdk\source\ti\utils\json\json_engine.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\lib\clang\18\include\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\_stdint40.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\_types.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_types.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_limits.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\machine\_stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\include\c\sys\_stdint.h \
+  C:\ti\ccs2040\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS\lib\clang\18\include\stdbool.h
