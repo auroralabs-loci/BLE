@@ -1,0 +1,93 @@
+version: 1
+
+entries:
+  - text: "Pairing_pairStateHandler must never exceed 384 bytes of stack"
+    kind: budget
+    function: Pairing_pairStateHandler
+    signal: stack_depth
+    bound: { max: 384, unit: B }
+    severity: fail
+
+  - text: "Peripheral_GAPConnEventHandler stack depth should not regress more than 10% from its current measurement"
+    kind: regression
+    function: Peripheral_GAPConnEventHandler
+    signal: stack_depth
+    bound: { max_delta: "+10 %" }
+    severity: caution
+
+  - text: "Peripheral_GAPConnEventHandler must not exceed response time (worst path) of 3,557.8 ns"
+    kind: budget
+    function: Peripheral_GAPConnEventHandler
+    signal: worst_path_time
+    bound: { max: 3557.8, unit: ns }
+    severity: fail
+
+  - text: "GATT_EventHandler's hot path may not regress more than 10%"
+    kind: regression
+    function: GATT_EventHandler
+    signal: hot_path_time
+    bound: { max_delta: "+10 %" }
+
+  - text: "Pairing_passcodeHandler's energy may not regress more than 10%"
+    kind: regression
+    function: Pairing_passcodeHandler
+    signal: energy
+    bound: { max_delta: "+10 %" }
+
+  - text: "no unbounded recursion anywhere — worst-case depth must stay computable"
+    kind: invariant
+    signal: unbounded_recursion
+    bound: { max: 0 }
+    severity: fail
+
+  - text: "every indirect call must have a statically resolvable target"
+    kind: invariant
+    signal: indirect_calls
+    bound: { max: 0 }
+    severity: fail
+
+  - text: "no callees missing from the binary — declaration and linkage stay clean"
+    kind: invariant
+    signal: unknown_callees
+    bound: { max: 0 }
+
+  - text: "Connection_ConnEventHandler must not regress its  memory more than 15% of the current"
+    kind: regression
+    function: Connection_ConnEventHandler
+    signal: rom_size
+    bound: { max_delta: "+15 %" }
+    severity: fail
+
+  - text: "SimpleGatt_start must never exceed 384 bytes of stack"
+    kind: budget
+    function: SimpleGatt_start
+    signal: stack_depth
+    bound: { max: 384, unit: B }
+    severity: fail
+
+  - text: "SimpleGattProfile_writeAttrCB's stack depth should not regress more than 5%"
+    kind: regression
+    function: SimpleGattProfile_writeAttrCB
+    signal: stack_depth
+    bound: { max_delta: "+5 %" }
+    severity: caution
+
+  - text: "DevInfo_readAttrCB must not exceed its current worst-path response time by more than 5%"
+    kind: regression
+    function: DevInfo_readAttrCB
+    signal: worst_path_time
+    bound: { max_delta: "+5 %" }
+    severity: fail
+
+  - text: "Connection_HciGAPEventHandler's worst path may not regress more than 10%"
+    kind: regression
+    function: Connection_HciGAPEventHandler
+    signal: worst_path_time
+    bound: { max_delta: "+10 %" }
+
+  - text: "DevInfo_readAttrCB energy must not exceed 125nWs"
+    kind: budget
+    function: DevInfo_readAttrCB
+    signal: energy
+    bound: { max: 125, unit: nWs }
+    severity: fail
