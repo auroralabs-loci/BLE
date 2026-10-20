@@ -91,3 +91,10 @@ entries:
     signal: energy
     bound: { max: 125, unit: nWs }
     severity: fail
+
+  - text: "Connection_ConnEventHandler must not regress more than 10% of the current worst time."
+    kind: regression
+    function: Connection_ConnEventHandler
+    signal: worst_path_time
+    bound: { max_delta: "+10 %" }
+    severity: fail
