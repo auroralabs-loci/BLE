@@ -51,6 +51,11 @@ $Release Date: PACKAGE RELEASE DATE $
 * LOCAL FUNCTIONS
 */
 void *BLEAppUtil_Task(void *arg);
+static void BLEAppUtil_handleStackCbEvt(BLEAppUtil_msgHdr_t *pMsgData);
+static void BLEAppUtil_handleAdvCbEvt(BLEAppUtil_msgHdr_t *pMsgData);
+static void BLEAppUtil_handleScanCbEvt(BLEAppUtil_msgHdr_t *pMsgData);
+static void BLEAppUtil_handleCallInContextEvt(BLEAppUtil_msgHdr_t *pMsgData);
+static void BLEAppUtil_freeMsgData(BLEAppUtil_msgHdr_t *pMsgData, bool freeMsg);
 
 /*********************************************************************
  * EXTERN FUNCTIONS
@@ -127,6 +132,176 @@ status_t BLEAppUtil_enqueueMsg(uint8_t event, void *pData)
 }
 
 /*********************************************************************
+ * @fn      BLEAppUtil_handleStackCbEvt
+ *
+ * @brief   Dispatches a BLEAPPUTIL_EVT_STACK_CALLBACK message to the
+ *          appropriate per-event-type processing function and performs
+ *          packet-specific cleanup for HCI_CTRL_TO_HOST_EVENT.
+ *
+ * @param   pMsgData - pointer to the stack callback message header
+ *
+ * @return  None
+ */
+static void BLEAppUtil_handleStackCbEvt(BLEAppUtil_msgHdr_t *pMsgData)
+{
+    switch (pMsgData->event)
+    {
+        case GAP_MSG_EVENT:
+            BLEAppUtil_processGAPEvents(pMsgData);
+            break;
+
+        case GATT_MSG_EVENT:
+            BLEAppUtil_processGATTEvents(pMsgData);
+            break;
+
+        case L2CAP_DATA_EVENT:
+            BLEAppUtil_processL2CAPDataMsg(pMsgData);
+            break;
+
+        case L2CAP_SIGNAL_EVENT:
+            BLEAppUtil_processL2CAPSignalEvents(pMsgData);
+            break;
+
+        case HCI_GAP_EVENT_EVENT:
+            BLEAppUtil_processHCIGAPEvents(pMsgData);
+            break;
+
+        case HCI_DATA_EVENT:
+            BLEAppUtil_processHCIDataEvents(pMsgData);
+            break;
+
+        case HCI_SMP_EVENT_EVENT:
+            BLEAppUtil_processHCISMPEvents(pMsgData);
+            break;
+
+        case HCI_SMP_META_EVENT_EVENT:
+            BLEAppUtil_processHCISMPMetaEvents(pMsgData);
+            break;
+
+        case HCI_CTRL_TO_HOST_EVENT:
+        {
+            BLEAppUtil_processHCICTRLToHostEvents(pMsgData);
+            hciPacket_t *pBuf = (hciPacket_t *)pMsgData;
+            switch (pBuf->pData[0])
+            {
+                case HCI_ACL_DATA_PACKET:
+                case HCI_SCO_DATA_PACKET:
+                    BM_free(pBuf->pData);
+                default:
+                    break;
+            }
+            break;
+        }
+
+        default:
+            break;
+    }
+}
+
+/*********************************************************************
+ * @fn      BLEAppUtil_handleAdvCbEvt
+ *
+ * @brief   Processes a BLEAPPUTIL_EVT_ADV_CB_EVENT message and frees
+ *          the payload buffer when the event is not an insufficient-memory
+ *          notification and a buffer is present.
+ *
+ * @param   pMsgData - pointer to the message header
+ *                     (cast internally to BLEAppUtil_AdvEventData_t)
+ *
+ * @return  None
+ */
+static void BLEAppUtil_handleAdvCbEvt(BLEAppUtil_msgHdr_t *pMsgData)
+{
+    BLEAppUtil_AdvEventData_t *pAdvData = (BLEAppUtil_AdvEventData_t *)pMsgData;
+
+    BLEAppUtil_processAdvEventMsg(pMsgData);
+
+    if (pAdvData->event != BLEAPPUTIL_ADV_INSUFFICIENT_MEMORY && pAdvData->pBuf)
+    {
+        BLEAppUtil_free(pAdvData->pBuf);
+    }
+}
+
+/*********************************************************************
+ * @fn      BLEAppUtil_handleScanCbEvt
+ *
+ * @brief   Processes a BLEAPPUTIL_EVT_SCAN_CB_EVENT message and frees
+ *          the advertising-report data pointer and the payload buffer
+ *          when applicable.
+ *
+ * @param   pMsgData - pointer to the message header
+ *                     (cast internally to BLEAppUtil_ScanEventData_t)
+ *
+ * @return  None
+ */
+static void BLEAppUtil_handleScanCbEvt(BLEAppUtil_msgHdr_t *pMsgData)
+{
+    BLEAppUtil_ScanEventData_t *pScanData = (BLEAppUtil_ScanEventData_t *)pMsgData;
+
+    BLEAppUtil_processScanEventMsg(pMsgData);
+
+    if (pScanData->event == BLEAPPUTIL_ADV_REPORT && pScanData->pBuf->pAdvReport.pData)
+    {
+        BLEAppUtil_free(pScanData->pBuf->pAdvReport.pData);
+    }
+    if (pScanData->event != BLEAPPUTIL_SCAN_INSUFFICIENT_MEMORY && pScanData->pBuf)
+    {
+        BLEAppUtil_free(pScanData->pBuf);
+    }
+}
+
+/*********************************************************************
+ * @fn      BLEAppUtil_handleCallInContextEvt
+ *
+ * @brief   Handles a BLEAPPUTIL_EVT_CALL_IN_BLEAPPUTIL_CONTEXT event
+ *          by invoking the requested callback and freeing associated
+ *          data when it is not NULL.
+ *
+ * @param   pMsgData - pointer to the message header
+ *                     (cast internally to BLEAppUtil_CallbackToInvoke_t)
+ *
+ * @return  None
+ */
+static void BLEAppUtil_handleCallInContextEvt(BLEAppUtil_msgHdr_t *pMsgData)
+{
+    BLEAppUtil_CallbackToInvoke_t *pCb = (BLEAppUtil_CallbackToInvoke_t *)pMsgData;
+
+    pCb->callback(pCb->data);
+
+    if (pCb->data != NULL)
+    {
+        BLEAppUtil_free(pCb->data);
+    }
+}
+
+/*********************************************************************
+ * @fn      BLEAppUtil_freeMsgData
+ *
+ * @brief   Frees the message data after event dispatch, selecting the
+ *          appropriate deallocation path based on whether the message
+ *          originated from the BLE stack callback (freeMsg=TRUE, uses
+ *          BLEAppUtil_freeMsg) or was allocated by the application
+ *          (freeMsg=FALSE, uses BLEAppUtil_free).
+ *
+ * @param   pMsgData - pointer to the message data to free (may be NULL)
+ * @param   freeMsg  - TRUE to use BLEAppUtil_freeMsg, FALSE to use
+ *                     BLEAppUtil_free
+ *
+ * @return  None
+ */
+static void BLEAppUtil_freeMsgData(BLEAppUtil_msgHdr_t *pMsgData, bool freeMsg)
+{
+    if (pMsgData && freeMsg)
+    {
+        BLEAppUtil_freeMsg(pMsgData);
+    }
+    else if (pMsgData)
+    {
+        BLEAppUtil_free(pMsgData);
+    }
+}
+
+/*********************************************************************
  * @fn      BLEAppUtil_Task
  *
  * @brief   The BLEAppUtil task function.
@@ -161,92 +336,18 @@ void *BLEAppUtil_Task(void *arg)
             switch (pAppEvt.event)
             {
               case BLEAPPUTIL_EVT_STACK_CALLBACK:
-              {
-                  // Set the flag to true to indicate that BLEAppUtil_freeMsg
-                  // should be used to free the msg
+                  // BLEAppUtil_freeMsg must be used to free stack callback messages
                   freeMsg = TRUE;
-
-                  switch (pMsgData->event)
-                  {
-                      case GAP_MSG_EVENT:
-                          BLEAppUtil_processGAPEvents(pMsgData);
-                          break;
-
-                      case GATT_MSG_EVENT:
-                          BLEAppUtil_processGATTEvents(pMsgData);
-                          break;
-
-                      case L2CAP_DATA_EVENT:
-                          BLEAppUtil_processL2CAPDataMsg(pMsgData);
-                          break;
-
-                      case L2CAP_SIGNAL_EVENT:
-                          BLEAppUtil_processL2CAPSignalEvents(pMsgData);
-                          break;
-
-                      case HCI_GAP_EVENT_EVENT:
-                          BLEAppUtil_processHCIGAPEvents(pMsgData);
-                          break;
-
-                      case HCI_DATA_EVENT:
-                          BLEAppUtil_processHCIDataEvents(pMsgData);
-                          break;
-
-                      case HCI_SMP_EVENT_EVENT:
-                          BLEAppUtil_processHCISMPEvents(pMsgData);
-                          break;
-
-                      case HCI_SMP_META_EVENT_EVENT:
-                          BLEAppUtil_processHCISMPMetaEvents(pMsgData);
-                          break;
-
-                    case HCI_CTRL_TO_HOST_EVENT:
-                    {
-                        BLEAppUtil_processHCICTRLToHostEvents(pMsgData);
-                        hciPacket_t *pBuf = (hciPacket_t *)pMsgData;
-                        switch (pBuf->pData[0])
-                        {
-                          case HCI_ACL_DATA_PACKET:
-                          case HCI_SCO_DATA_PACKET:
-                            BM_free(pBuf->pData);
-                          default:
-                            break;
-                        }
-                        break;
-                    }
-
-
-                    default:
-                        break;
-                }
-                break;
-            }
-              case BLEAPPUTIL_EVT_ADV_CB_EVENT:
-              {
-                  BLEAppUtil_processAdvEventMsg(pMsgData);
-                  if (((BLEAppUtil_AdvEventData_t *)pMsgData)->event != BLEAPPUTIL_ADV_INSUFFICIENT_MEMORY &&
-                      ((BLEAppUtil_AdvEventData_t *)pMsgData)->pBuf)
-                  {
-                      BLEAppUtil_free(((BLEAppUtil_AdvEventData_t *)pMsgData)->pBuf);
-                  }
+                  BLEAppUtil_handleStackCbEvt(pMsgData);
                   break;
-              }
+
+              case BLEAPPUTIL_EVT_ADV_CB_EVENT:
+                  BLEAppUtil_handleAdvCbEvt(pMsgData);
+                  break;
 
               case BLEAPPUTIL_EVT_SCAN_CB_EVENT:
-              {
-                  BLEAppUtil_processScanEventMsg(pMsgData);
-                  if (((BLEAppUtil_ScanEventData_t *)pMsgData)->event == BLEAPPUTIL_ADV_REPORT &&
-                      ((BLEAppUtil_ScanEventData_t *)pMsgData)->pBuf->pAdvReport.pData)
-                  {
-                      BLEAppUtil_free(((BLEAppUtil_ScanEventData_t *)pMsgData)->pBuf->pAdvReport.pData);
-                  }
-                  if (((BLEAppUtil_ScanEventData_t *)pMsgData)->event != BLEAPPUTIL_SCAN_INSUFFICIENT_MEMORY &&
-                      ((BLEAppUtil_ScanEventData_t *)pMsgData)->pBuf)
-                  {
-                      BLEAppUtil_free(((BLEAppUtil_ScanEventData_t *)pMsgData)->pBuf);
-                  }
+                  BLEAppUtil_handleScanCbEvt(pMsgData);
                   break;
-              }
 
               case BLEAPPUTIL_EVT_PAIRING_STATE_CB:
                   BLEAppUtil_processPairStateMsg(pMsgData);
@@ -261,32 +362,14 @@ void *BLEAppUtil_Task(void *arg)
                   break;
 
               case BLEAPPUTIL_EVT_CALL_IN_BLEAPPUTIL_CONTEXT:
-              {
-                  ((BLEAppUtil_CallbackToInvoke_t *)pMsgData)->callback(((BLEAppUtil_CallbackToInvoke_t *)pMsgData)->data);
-
-                  // Verify that the data is not NULL before freeing it
-                  if(((BLEAppUtil_CallbackToInvoke_t *)pMsgData)->data != NULL)
-                  {
-                      BLEAppUtil_free(((BLEAppUtil_CallbackToInvoke_t *)pMsgData)->data);
-                  }
+                  BLEAppUtil_handleCallInContextEvt(pMsgData);
                   break;
-              }
 
               default:
                   break;
             }
 
-            // Free the data
-            if (pMsgData && freeMsg)
-            {
-                // Use freeMsg
-                BLEAppUtil_freeMsg(pMsgData);
-            }
-            else if (pMsgData)
-            {
-                // Use free
-                BLEAppUtil_free(pMsgData);
-            }
+            BLEAppUtil_freeMsgData(pMsgData, freeMsg);
         }
     }
 }
