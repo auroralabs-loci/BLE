@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -47,36 +47,59 @@ const MAX_CAP_ARRAY = 0x3F;
 const MAX_HSM_SIZE = 0x07;
 
 const moduleDesc = `
-The CCFG area is a dedicated flash memory sector and must contain a
-Customer Configuration section (CCFG) that is used by boot ROM and TI provided
-drivers to configure the device. It starts at 0x4E020000 and has a size of 0x800
-bytes. In addition, there is an SCFG area that must contain a valid Security
-Configuration. It starts at 0x4E040000 and has a size of 0x400 bytes. Both of
-these configurations are done by simply letting SysConfig generate the file
-ti_devices_config.c and including it in the project.`;
+The device has 3 dedicated configuration areas in flash that must contain a valid configuration
+
+* The Customer Configuration Area (CCFG) is used by boot ROM and TI provided drivers to configure the device. It starts at 0x4E020000 and has a size of 0x800 bytes.
+* The Security Configuration Area (SCFG) must contain a valid Security Configuration. It starts at 0x4E040000 and has a size of 0x400 bytes.
+* The HSM OTP area (HSMOTP) must contain a valid configuration for the HSM. It starts at 0x4E020800 and has a size of 0x800 bytes.
+
+All of these configurations are done by simply letting SysConfig generate file ti_devices_config.c and including it in the project.`;
+
+let board = system.deviceData.board;
+let defaultOverrideHfxtCapArray = false;
+let defaultHfxtCapArrayQ1 = 0x00;
+let defaultHfxtCapArrayQ2 = 0x00;
+
+/* Override cap array values for LP_EM_CC2745R10_Q1 */
+if (board !== undefined) {
+    if (board.name.match(/LP_EM_CC2745R10_Q1/)) {
+        defaultOverrideHfxtCapArray = true;
+        defaultHfxtCapArrayQ1 = 0x27;
+        defaultHfxtCapArrayQ2 = 0x27;
+    }
+}
 
 let devSpecific = {
     longDescription: moduleDesc,
+    templates: {
+        /* Contributes CRC symbols to linker file */
+        "/ti/utils/build/GenMap.cmd.xdt": { modName: "/ti/devices/CCFG", getLinkerSyms: getLinkerSyms }
+    },
     moduleStatic: {
+        modules: modules,
         validate: validate,
-        config : [
+        config: [
             {
                 name: "srcClkLF",
                 displayName: "Low Frequency Clock Source",
                 description: "Low frequency clock source",
+                longDescription: `When choosing the external clock, supply
+a 31.25 kHz square wave, with a peak voltage of 3V and an offset of 1.5V to the appropriate pin.`,
                 readOnly: false,
                 hidden: false,
                 options: [
-                    {name: "LF XOSC"},
-                    {name: "LF RCOSC"}
+                    { name: "LF XOSC" },
+                    { name: "LF RCOSC" },
+                    { name: "External LF clock" }
                 ],
-                default: "LF XOSC"
+                default: "LF XOSC",
+                onChange: onChangeSrcClkLF
             },
             {
                 name: "overrideHfxtCapArray",
                 displayName: "Override HFXT Cap Array Trims",
                 description: "Enables setting the HFXT cap-array ramp and target values",
-                default: false,
+                default: defaultOverrideHfxtCapArray,
                 readOnly: false,
                 hidden: false,
                 onChange: (inst, ui) => {
@@ -97,10 +120,10 @@ let devSpecific = {
                 longDescription: `The cap-array Q1 value is used when turning on HFXT.
 The crystal's frequency offset can be controlled by changing this value.
 Q1 and Q2 should not differ by more than one step.`,
-                displayFormat: {radix: "hex", bitSize: 2},
-                default: 0x00,
+                displayFormat: { radix: "hex", bitSize: 2 },
+                default: defaultHfxtCapArrayQ1,
                 readOnly: false,
-                hidden: true
+                hidden: !defaultOverrideHfxtCapArray
             },
             {
                 name: "hfxtCapArrayQ2",
@@ -109,10 +132,53 @@ Q1 and Q2 should not differ by more than one step.`,
                 longDescription: `The cap-array Q2 value is used when turning on HFXT.
 The crystal's frequency offset can be controlled by changing this value.
 Q1 and Q2 should not differ by more than one step.`,
-                displayFormat: {radix: "hex", bitSize: 2},
-                default: 0x00,
+                displayFormat: { radix: "hex", bitSize: 2 },
+                default: defaultHfxtCapArrayQ2,
                 readOnly: false,
-                hidden: true
+                hidden: !defaultOverrideHfxtCapArray
+            },
+            {
+                name: "enableInitialHfxtAmpComp",
+                displayName: "Initial HFXT Amplitude Compensation",
+                longDescription: `This enables the [__Initial HFXT Amplitude Compensation__][1] feature.
+
+[1]: /drivers/doxygen/html/_power_c_c27_x_x_8h#ti_drivers_PowerCC27XX_Initial_HFXT_Amplitude_Compensation "Initial HFXT Amplitude Compensation"
+`,
+                default: false
+            },
+            {
+                name: "lfoscCompConfig",
+                displayName: "LFOSC Compensation",
+                longDescription: `Settings for LFOSC compensation. When LFOSC Compensation is enabled, HFXT will
+periodically be turned on to calibrate the LFOSC.
+
+Note, the LFOSC Compensation is to be considered beta quality. An improved
+accuracy of LFOSC is expected with best effort, but an absolute accuracy cannot
+be guaranteed.`,
+                config: [
+                    {
+                        name: "enableLfoscComp",
+                        displayName: "Enable LFOSC Compensation",
+                        hidden: true,
+                        default: false,
+                        onChange: onChangeLfoscComp
+                    },
+                    {
+                        displayName: "Default Compensation Profile",
+                        longDescription: `Selects the default LFOSC Compensation Profile to be used after startup.
+If a profile is selected, the Board_init() function will configure the LFOSC
+Compensation to use the selected profile and also enable LFOSC Compensation.
+If no profile is selected, the application must set the profile and
+enable compensation.`,
+                        hideNoneOption: false,
+                        isArray: false,
+                        hidden: true,
+                        name: "defaultLfoscCompProfile",
+                        options: function (inst) {
+                            return system.modules["/ti/drivers/power/PowerLPF3LfoscCompProfiles"].$instances;
+                        }
+                    }
+                ]
             },
             {
                 displayName: "Bootloader Configuration",
@@ -122,12 +188,12 @@ Q1 and Q2 should not differ by more than one step.`,
                         displayName: "Bootloader Configration",
                         longDescription: `This configurable chooses whether to use default bootloader,
 default bootloader with customer settings, or user-specific bootloader`,
-                        default: "Default FCFG bootloader",
+                        default: "Default FCFG bootloader, with CCFG settings",
                         options: [
-                            {name: "Default FCFG bootloader"},
-                            {name: "Default FCFG bootloader, with CCFG settings"},
-                            {name: "User-specific bootloader"},
-                            {name: "Any bootloader forbidden"}
+                            { name: "Default FCFG bootloader" },
+                            { name: "Default FCFG bootloader, with CCFG settings" },
+                            { name: "User-specific bootloader" },
+                            { name: "Any bootloader forbidden" }
                         ],
                         onChange: function (inst, ui) {
                             updateBldrVisibility(inst, ui);
@@ -138,8 +204,8 @@ default bootloader with customer settings, or user-specific bootloader`,
                         displayName: "Bootloader Vector Table",
                         description: "Bootloader vector table address",
                         longDescription: `This configurable sets the address of the user-specific bootloader`,
-                        hidden: true,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        hidden: false,
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0x00000000
                     },
                     {
@@ -149,8 +215,8 @@ default bootloader with customer settings, or user-specific bootloader`,
                         longDescription: `Pointer to application vector table. Used by bootloader upon exit
 or invoked directly by boot sequence if neither user bootloader nor default bootloader is allowed.
 0xFFFFFFFF: No user application vector table`,
-                        hidden: true,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        hidden: false,
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0x00000000
                     },
                     {
@@ -158,7 +224,7 @@ or invoked directly by boot sequence if neither user bootloader nor default boot
                         displayName: "Enable Serial Bootloader",
                         longDescription: `true: All serial bootloader commands are accepted.
 false: All serial bootloader commands except BLDR_CMD_GET_STATUS are rejected.`,
-                        hidden: true,
+                        hidden: false,
                         default: false,
                         onChange: (inst, ui) => {
                             updateBldrVisibility(inst, ui);
@@ -196,9 +262,9 @@ false: All serial bootloader commands except BLDR_CMD_GET_STATUS are rejected.`,
 to be triggered during boot. Only valid if pin triggering is enabled.`,
                         hidden: true,
                         default: "LOW",
-                        options :[
-                            {name: "HIGH"},
-                            {name: "LOW"}
+                        options: [
+                            { name: "HIGH" },
+                            { name: "LOW" }
                         ]
                     }
                 ]
@@ -212,7 +278,7 @@ to be triggered during boot. Only valid if pin triggering is enabled.`,
                         description: "Hardware Options 1",
                         longDescription: `Value written to both the PMCTL:HWOPT0 and CLKCTL:HWOPT0 registers by ROM code
 on PRODDEV at execution transfer from boot code/bootloader to application image`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0xFFFFFFFF
                     },
                     {
@@ -221,7 +287,7 @@ on PRODDEV at execution transfer from boot code/bootloader to application image`
                         description: "Hardware Options 2",
                         longDescription: `Value written to both the PMCTL:HWOPT1 and CLKCTL:HWOPT1 registers by ROM code
 on PRODDEV at execution transfer from boot code/bootloader to application image`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0xFFFFFFFF
                     }
                 ]
@@ -317,7 +383,7 @@ Any other: (2^saciTimeout)*64 ms`,
                         description: "Sets write/erase protection for main sectors 0-31 (1 sector/bit)",
                         longDescription: `Value is written to VIMS:WEPRA register by ROM code on PRODDEV at execution transfer
 from boot code/bootloader to application image. Each bit corresponds to 1 sector. The register has sticky-0 bits.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0xFFFFFFFF
                     },
                     {
@@ -326,7 +392,7 @@ from boot code/bootloader to application image. Each bit corresponds to 1 sector
                         description: "Sets write/erase protection for main sectors 32-255 (8 sectors/bit)",
                         longDescription: `Value is written to VIMS:WEPRB0 register by ROM code on PRODDEV at execution transfer
 from boot code/bootloader to application image. Each bit corresponds to 8 sectors. The register has sticky-0 bits.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0xFFFFFFFF
                     },
                     {
@@ -335,7 +401,7 @@ from boot code/bootloader to application image. Each bit corresponds to 8 sector
                         description: "Sets write/erase protection for main sectors 256-511 (8 sectors/bit)",
                         longDescription: `Value is written to VIMS:WEPRB1 register by ROM code on PRODDEV at execution transfer
 from boot code/bootloader to application image. Each bit corresponds to 8 sectors. The register has sticky-0 bits.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0xFFFFFFFF
                     },
                     {
@@ -375,7 +441,7 @@ from boot code/bootloader to application image. Each bit corresponds to 8 sector
                         longDescription: `Read protection for CCFG (16B granular watermark).
 Value is written to the VIMS:RDPRNMN register by ROM code on PRODDEV at execution transfer
 from boot code/bootloader to application image. The register has sticky-0 bits.`,
-                        displayFormat: {radix: "hex", bitSize: 8},
+                        displayFormat: { radix: "hex", bitSize: 8 },
                         default: 0x3F
                     },
                     {
@@ -384,7 +450,7 @@ from boot code/bootloader to application image. The register has sticky-0 bits.`
                         description: "Sets read protection for main sector",
                         longDescription: `Value is written to the VIMS:RDPRMN register by ROM code on PRODDEV at execution transfer
 from boot code/bootloader to application image. The register has sticky-0 bits.`,
-                        displayFormat: {radix: "hex", bitSize: 4},
+                        displayFormat: { radix: "hex", bitSize: 4 },
                         default: 0x0F
                     },
                     {
@@ -392,7 +458,7 @@ from boot code/bootloader to application image. The register has sticky-0 bits.`
                         displayName: "Erase/Retain, Main Sectors 0-31",
                         description: "Sets chip write/erase protection for main sectors 0-31",
                         longDescription: `Used by the SC_FLASH_ERASE_CHIP SACI command for main sector erase protection.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0x00
                     },
                     {
@@ -400,7 +466,7 @@ from boot code/bootloader to application image. The register has sticky-0 bits.`
                         displayName: "Erase/Retain, Main Sectors 32-255",
                         description: "Sets chip write/erase protection for main sectors 32-255",
                         longDescription: `Used by the SC_FLASH_ERASE_CHIP SACI command for main sector erase protection.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
+                        displayFormat: { radix: "hex", bitSize: 32 },
                         default: 0x00
                     },
                     {
@@ -408,8 +474,8 @@ from boot code/bootloader to application image. The register has sticky-0 bits.`
                         displayName: "Erase/Retain, Main Sectors 256-511",
                         description: "Sets chip write/erase protection for main sectors 256-511",
                         longDescription: `Used by the SC_FLASH_ERASE_CHIP SACI command for main sector erase protection.`,
-                        displayFormat: {radix: "hex", bitSize: 32},
-                        default: 0x00
+                        displayFormat: { radix: "hex", bitSize: 32 },
+                        default: 0xFC000000
                     }
                 ]
             },
@@ -479,6 +545,7 @@ The User Record Macro must be defined in the User Record File to be a list of va
                             let setHidden = !(inst.enableUserRecord);
                             ui["userRecordMacro"].hidden = setHidden;
                             ui["userRecordFile"].hidden = setHidden;
+                            ui["userRecordCRC"].hidden = setHidden;
                         }
                     },
                     {
@@ -495,6 +562,14 @@ The User Record Macro must be defined in the User Record File to be a list of va
                         hidden: true,
                         default: "",
                         fileFilter: ".h,.hpp,.txt"
+                    },
+                    {
+                        name: "userRecordCRC",
+                        displayName: "User Record CRC",
+                        longDescription: `Enable generation of user record begin/end symbols in the ELF executable.
+These symbols can be used by ELF-based tools (e.g. crc_tool) to manage the optional user record's CRC.`,
+                        hidden: true,
+                        default: false
                     }
                 ]
             },
@@ -506,9 +581,9 @@ The User Record Macro must be defined in the User Record File to be a list of va
                         displayName: "Debug Authorization Configuration",
                         default: "Debug always allowed",
                         options: [
-                            {name: "Debug always allowed"},
-                            {name: "Require debug authentication"},
-                            {name: "Debug not allowed"}
+                            { name: "Debug always allowed" },
+                            { name: "Require debug authentication" },
+                            { name: "Debug not allowed" }
                         ],
                         onChange: (inst, ui) => {
                             ui["debugAllowBldr"].hidden = (inst.debugAuthorization == "Debug not allowed");
@@ -559,40 +634,70 @@ The User Record Macro must be defined in the User Record File to be a list of va
                         longDescription: `This value is copied to VIMS.CFG.SPLMODE`,
                         default: "Monolithic (0x00)",
                         options: [
-                            {name: "Monolithic (0x00)"},
-                            {name: "Split (0x01)"}
+                            { name: "Monolithic (0x00)" },
+                            { name: "Split (0x01)" }
                         ]
                     }
                 ]
             },
             {
-                name        : "voltageRegulator",
-                displayName : "Voltage Regulator",
-                description : "Choose between using the internal DCDC or GLDO voltage regulator",
-                default     : "DCDC",
+                name: "voltageRegulator",
+                displayName: "Voltage Regulator",
+                description: "Choose between using the internal DCDC or GLDO voltage regulator",
+                default: "DCDC",
                 longDescription: `On the CC27XX devices, the DCDC regulator is
 disabled by default in hardware. This setting enables the DCDC regulator upon
 device startup. It is possible to choose between using the internal DCDC or GLDO
 regulator. Enabling the DCDC regulator means that it is predominantly used, but the GLDO will still
 automatically turn on and take over if the voltage drops too low.
 `,
-                options     :
-                [
-                    {
-                        name: "DCDC",
-                        description: "The internal DCDC regulator will be enabled for use."
-                    },
-                    {
-                        name: "GLDO",
-                        description: "The internal GLDO regulator will be enabled for use."+
-                              "This will disable the DCDC regulator."
-                    }
-                ]
+                options:
+                    [
+                        {
+                            name: "DCDC",
+                            description: "The internal DCDC regulator will be enabled for use."
+                        },
+                        {
+                            name: "GLDO",
+                            description: "The internal GLDO regulator will be enabled for use." +
+                                "This will disable the DCDC regulator."
+                        }
+                    ]
             }
         ]
     }
 };
 
+/*!
+ * ======== getLinkerSyms ========
+ *  Used by GenMaps to define linker symbols, for example CRC checksum symbols
+ */
+function getLinkerSyms(inst) {
+
+    let linkerSyms = [
+
+        { name: "CRC_CCFG_BOOT_CFG_begin", value: 0x4e020000 },
+        { name: "CRC_CCFG_BOOT_CFG_end", value: 0x4e02000B },
+
+        { name: "CRC_CCFG_begin", value: 0x4E020010 },
+        { name: "CRC_CCFG_end", value: 0x4E02074B },
+
+        { name: "CRC_CCFG_DEBUG_begin", value: 0x4E0207D0 },
+        { name: "CRC_CCFG_DEBUG_end", value: 0x4E0207FB },
+
+        { name: "CRC_SCFG_begin", value: 0x4e040000 },
+        { name: "CRC_SCFG_end", value: 0x4e04003B }
+    ];
+
+    if (inst.$static.enableUserRecord && inst.$static.userRecordCRC) {
+        linkerSyms.push(
+            { name: "CRC_CCFG_USER_RECORD_begin", value: 0x4E020750 },
+            { name: "CRC_CCFG_USER_RECORD_end", value: 0x4E0207CB },
+        );
+    }
+
+    return linkerSyms;
+}
 
 /*!
  *  ======== updateBldrVisibility ========
@@ -602,7 +707,7 @@ automatically turn on and take over if the voltage drops too low.
  *  @param inst - CCFG instance to be validated
  *  @param ui   -   GUI state
  */
-function updateBldrVisibility(inst, ui){
+function updateBldrVisibility(inst, ui) {
     let setHidden = inst.bldrSetting == "Any bootloader forbidden" || inst.bldrSetting == "Default FCFG bootloader";
     ui["pBldrVtor"].hidden = setHidden;
     ui["pAppVtor"].hidden = setHidden;
@@ -617,6 +722,26 @@ function updateBldrVisibility(inst, ui){
     ui["pinTriggerLevel"].hidden = setHidden;
 }
 
+/*
+ *  ======== onChangeSrcClkLF ========
+ *  onChange callback function for the srcClkLF config
+ */
+function onChangeSrcClkLF(inst, ui) {
+    ui.enableLfoscComp.hidden = inst.srcClkLF != "LF RCOSC";
+    if (ui.enableLfoscComp.hidden) {
+        inst.enableLfoscComp = false;
+    }
+    onChangeLfoscComp(inst, ui);
+}
+
+/*
+ *  ======== onChangeLfoscComp ========
+ *  onChange callback function for the LFOSC Compensation config
+ */
+function onChangeLfoscComp(inst, ui) {
+    ui.defaultLfoscCompProfile.hidden = !inst.enableLfoscComp;
+}
+
 /*!
  *  ======== validate ========
  *  Validate this module's configuration
@@ -626,26 +751,32 @@ function updateBldrVisibility(inst, ui){
  */
 function validate(inst, validation) {
 
+    if(inst.enableLfoscComp === true)
+    {
+        Common.logInfo(validation, inst, "enableLfoscComp",
+            "The LFOSC Compensation is to be considered beta quality. An improved accuracy of LFOSC is expected with best effort, but an absolute accuracy cannot be guaranteed.");
+    }
+
     if (inst.hfxtCapArrayQ1 > MAX_CAP_ARRAY) {
         Common.logError(validation, inst, "hfxtCapArrayQ1",
-        "Must be less than 0x" + (MAX_CAP_ARRAY + 1).toString(16));
+            "Must be less than 0x" + (MAX_CAP_ARRAY + 1).toString(16));
     }
 
     if (inst.hfxtCapArrayQ2 > MAX_CAP_ARRAY) {
         Common.logError(validation, inst, "hfxtCapArrayQ2",
-        "Must be less than 0x" + (MAX_CAP_ARRAY + 1).toString(16));
+            "Must be less than 0x" + (MAX_CAP_ARRAY + 1).toString(16));
     }
 
-    if (Math.abs(inst.hfxtCapArrayQ1 - inst.hfxtCapArrayQ2 ) > 1) {
+    if (Math.abs(inst.hfxtCapArrayQ1 - inst.hfxtCapArrayQ2) > 1) {
         Common.logError(validation, inst, "hfxtCapArrayQ1",
-        "The Q1 and Q2 cap trims may not differ by more than one step to avoid excessive RF noise.");
+            "The Q1 and Q2 cap trims may not differ by more than one step to avoid excessive RF noise.");
         Common.logError(validation, inst, "hfxtCapArrayQ2",
-        "The Q1 and Q2 cap trims may not differ by more than one step to avoid excessive RF noise.");
+            "The Q1 and Q2 cap trims may not differ by more than one step to avoid excessive RF noise.");
     }
 
     if (inst.pBldrVtor > MAX_PBLDRVTOR) {
         Common.logError(validation, inst, "pBldrVtor",
-        "Must be less than 0x" + (MAX_PBLDRVTOR + 1).toString(16));
+            "Must be less than 0x" + (MAX_PBLDRVTOR + 1).toString(16));
     }
 
     if (inst.serialIoCfgIndex > MAX_SERIALIOCFGINDEX) {
@@ -705,12 +836,12 @@ function validate(inst, validation) {
 
     if (inst.ccfgSector > MAX_READPROT_CCFGSECTOR) {
         Common.logError(validation, inst, "ccfgSector",
-        "Must be less than 0x" + (MAX_READPROT_CCFGSECTOR + 1).toString(16));
+            "Must be less than 0x" + (MAX_READPROT_CCFGSECTOR + 1).toString(16));
     }
 
     if (inst.mainSectors > MAX_READPROT_MAINSECTORS) {
         Common.logError(validation, inst, "mainSectors",
-        "Must be less than 0x" + (MAX_READPROT_MAINSECTORS + 1).toString(16));
+            "Must be less than 0x" + (MAX_READPROT_MAINSECTORS + 1).toString(16));
     }
 
     if (inst.chipEraseRetain_mainSectors0_31 > 0xFFFFFFFF) {
@@ -735,22 +866,122 @@ function validate(inst, validation) {
 
     if (inst.hsmSize > MAX_HSM_SIZE) {
         Common.logError(validation, inst, "hsmSize",
-        "Must be less than 0x" + (MAX_HSM_SIZE + 1).toString(16));
+            "Must be less than 0x" + (MAX_HSM_SIZE + 1).toString(16));
     }
 }
 
+/*
+ *  ======== modules ========
+ */
+function modules(inst) {
+    let tmpModules = [];
+
+    /* If LFOSC compensation is enabled, include the temperature driver. */
+    if (inst.srcClkLF === "LF RCOSC" && inst.enableLfoscComp) {
+        tmpModules.push({
+            name: "Temperature",
+            moduleName: "/ti/drivers/Temperature"
+        });
+    }
+
+    /* If LFOSC compensation is enabled, include LFOSC compensation profiles. */
+    if (inst.srcClkLF === "LF RCOSC" && inst.enableLfoscComp) {
+        tmpModules.push({
+            name: "LF RCOSC Compensation Profiles",
+            moduleName: "/ti/drivers/power/PowerLPF3LfoscCompProfiles"
+        });
+    }
+    return tmpModules;
+}
+
+/*
+ * ======== moduleInstances ========
+ * This overrides the base versions since we want to add our
+ * module instances tot he base ones.
+ */
+function moduleInstances(inst, $super) {
+
+    let modInstances = new Array();
+
+    if (inst.srcClkLF === "External LF clock") {
+        modInstances.push({
+            name: "extlfPinInstance",
+            displayName: "Low Frequency Clock Pin",
+            moduleName: "/ti/drivers/GPIO",
+            collapsed: true,
+            hidden: false,
+            requiredArgs: {
+                parentInterfaceName: "extlf",
+                parentSignalName: "extlfPin",
+                parentSignalDisplayName: "Low frequency clock pin",
+                mode: "Input",
+                doNotConfig: true,
+                invert: false
+            },
+            args: {
+                $name: "CONFIG_GPIO_EXTLF"
+            }
+        });
+    }
+
+
+    /* If LFOSC compensation is enabled, add LFOSC compensation profile instance
+     * adder. Enabling the user to create as many profiles as they want.
+     */
+    if (inst.srcClkLF === "LF RCOSC" && inst.enableLfoscComp) {
+        modInstances.push({
+            name: "lfoscCompProfiles",
+            displayName: "LFOSC Compensation Profiles",
+            moduleName: "/ti/drivers/power/PowerLPF3LfoscCompProfiles",
+            useArray: true, /* Create an instance adder */
+            group: "lfoscCompConfig",
+            collapsed: false
+        });
+    }
+
+    return $super.moduleStatic.moduleInstances().concat(modInstances);
+}
+
+/*
+ *  ======== pinmuxRequirements ========
+ *  Returns peripheral pin requirements of the specified instance
+ */
+function pinmuxRequirements(inst) {
+    let extlfBypass = {
+        name: "extlfPin",    /* config script name */
+        displayName: "External LF clock pin",   /* GUI name */
+        interfaceNames: ["BYPASS"]      /* pinmux tool name */
+    };
+    let extlf = [];
+    if (inst.srcClkLF === "External LF clock") {
+        extlf.push({
+            name: "extlf",
+            displayName: "External LF clock",
+            interfaceName: "LFXT",
+            resources: [extlfBypass]
+        });
+    }
+
+    return (extlf);
+}
 
 /*
  *  ======== extend ========
  */
-function extend(base)
-{
+function extend(base) {
     /* merge and overwrite base module attributes */
     let result = Object.assign({}, base, devSpecific);
 
-    /* moduleInstances should be retained from base */
-    result.moduleStatic.moduleInstances = base.moduleStatic.moduleInstances;
+    /* moduleInstances should be retained from base, but we are
+     * also adding our own modules. This is needed so the shown module
+     * instances update dynamically.
+     */
+    result.moduleStatic.moduleInstances =
+        function (inst) {
+            return moduleInstances(inst, base);
+        };
 
+    result.moduleStatic.pinmuxRequirements = pinmuxRequirements;
     /* concatenate device-specific configs */
     result.moduleStatic.config = base.moduleStatic.config.concat(devSpecific.moduleStatic.config);
 

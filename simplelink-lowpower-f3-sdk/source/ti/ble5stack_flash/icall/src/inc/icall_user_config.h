@@ -8,7 +8,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -56,10 +56,6 @@ extern "C"
  */
 
 #include <stdlib.h>
-
-#ifndef USE_RCL
-#include "rf_hal.h"
-#endif
 
 #if !defined(CC23X0) && !defined(CC33xx)
 #include "nvintf.h"

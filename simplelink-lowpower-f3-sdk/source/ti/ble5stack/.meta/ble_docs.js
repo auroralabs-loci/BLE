@@ -114,9 +114,8 @@ __Default__: False (unchecked)\n`
 // Long description for the L2CAPCOC configuration parameter
 const L2CAPCOCLongDescription = `Enable/Disable the use of L2CAP Connection Oriented Channels. \
 The BLE5-Stack provides APIs to create L2CAP CoC channels to transfer bidirectional data between \
-two Bluetooth Low Energy devices supporting this feature. For more information, refer to the \
-[BLE Stack User's Guide](/ble5stack/ble_user_guide/html/ble-stack-common/l2cap.html#connection\
--oriented-channels-example).\n
+two Bluetooth Low Energy devices supporting this feature. \
+For more information, refer to the User Guide \n
 __Default__: False (unchecked)\n`
 
 // Long description for the delayingAttReadReq configuration parameter
@@ -133,6 +132,11 @@ ble-stack-5.x/hci.html).\n
 __Default__: None \n
 __Note__: When using PTM configuration please choose \`None\` \n`
 
+// Long description for the bleHealth configuration parameter
+const bleHealthLongDescription = `Enable/Disable the use of Health Toolkit.\n
+For more information, refer to the User Guide \n
+__Default__: False (unchecked)\n`
+
 
  // Exports the long descriptions for each configurable
  exports = {
@@ -145,5 +149,6 @@ __Note__: When using PTM configuration please choose \`None\` \n`
     gattNoClientLongDescription: gattNoClientLongDescription,
     L2CAPCOCLongDescription: L2CAPCOCLongDescription,
     delayingAttReadReqLongDescription: delayingAttReadReqLongDescription,
-    trensLayerLongDescription: trensLayerLongDescription
+    trensLayerLongDescription: trensLayerLongDescription,
+    bleHealthLongDescription: bleHealthLongDescription
 };

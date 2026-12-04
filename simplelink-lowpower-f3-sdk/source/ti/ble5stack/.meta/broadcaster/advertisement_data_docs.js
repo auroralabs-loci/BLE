@@ -80,6 +80,14 @@ LE General Discoverable Mode |
 BR/EDR Not Supported |\n\n
 __Note__: If the Flags AD type is not present in a non-connectable advertisement,\
 the Flags should be considered as unknown and no assumptions should be made by the scanner.\n
+__Note__:\n
+When using Limited Discoverable Mode with enableOptions of type GAP_ADV_ENABLE_OPTIONS_USE_DURATION,\
+ the duration should be between 10 [ms] to 180 [s].\n
+When using Limited Discoverable Mode with enableOptions of type GAP_ADV_ENABLE_OPTIONS_USE_MAX_EVENTS,\
+ the number of events 'n' should be a value which satisfies one of the following terms:\n
+1. n = 1
+2. (1 < n < 256) __and__ (n * (intervalMin + 10 [ms]) <= 180000 [ms])\n
+where intervalMin is the Primary PHY Interval Minimum value in milliseconds\n
 __Default__: False (unchecked)\n
 For more information, refer to the [Bluetooth Core Specification Supplement Document]\
 (https://www.bluetooth\.com/specifications/bluetooth-core-specification/)\n`
@@ -189,8 +197,8 @@ __Default__: 0 \n
 __Range__: To see the valid values refer to the "Default Tx Power" parameter \
 in the Radio section \n`
 
-// Long description for the GAP_ADTYPE_PERIPHERAL_CONN_INTERVAL_RANGE configuration parameter
-const GAP_ADTYPE_PERIPHERAL_CONN_INTERVAL_RANGELongDescription = `Contains the Peripheral’s
+// Long description for the connIntervalRange configuration parameter
+const connIntervalRangeLongDescription = `Contains the Peripheral’s
 preferred connection interval range. \n
 Configure Min and Max values of the connection interval. \n
 For more information, refer to the [Bluetooth Core Specification Supplement\
@@ -348,7 +356,7 @@ const additionalDataLongDescription = `Additional Data in HEX format.\n\n__Defau
     GAP_ADTYPE_128BIT_COMPLETELongDescription: GAP_ADTYPE_128BIT_COMPLETELongDescription,
     GAP_ADTYPE_POWER_LEVELLongDescription: GAP_ADTYPE_POWER_LEVELLongDescription,
     TXPowerLongDescription: TXPowerLongDescription,
-    GAP_ADTYPE_PERIPHERAL_CONN_INTERVAL_RANGELongDescription: GAP_ADTYPE_PERIPHERAL_CONN_INTERVAL_RANGELongDescription,
+    connIntervalRangeLongDescription: connIntervalRangeLongDescription,
     minConnIntervalLongDescription: minConnIntervalLongDescription,
     maxConnIntervalLongDescription: maxConnIntervalLongDescription,
     GAP_ADTYPE_SERVICES_LIST_16BITLongDescription: GAP_ADTYPE_SERVICES_LIST_16BITLongDescription,

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023, Texas Instruments Incorporated
+ * Copyright (c) 2021-2024, Texas Instruments Incorporated
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -65,6 +65,10 @@
  *  |--------------------------|
  *  | SHA2_HASH_TYPE_256       |
  *
+ */
+
+/* !!!!!!!!!!!!! WARNING !!!!!!!!!!!!!
+ * For CC27XX implementation, please refer to SHA2LPF3HSM.h instead
  */
 
 #ifndef ti_drivers_sha2_SHA2LPF3SW__include

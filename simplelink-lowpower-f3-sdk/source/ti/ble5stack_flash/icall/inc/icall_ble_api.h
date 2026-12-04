@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -148,6 +148,7 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define HCI_LE_ReadChannelMapCmd(...)               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_ReadChannelMapCmd , ##__VA_ARGS__))
 #define HCI_LE_ReadRemoteUsedFeaturesCmd(...)       (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_ReadRemoteUsedFeaturesCmd , ##__VA_ARGS__))
 #define HCI_LE_SetHostChanClassificationCmd(...)    (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetHostChanClassificationCmd , ##__VA_ARGS__))
+#define HCI_LE_SetHostFeature(...)                  (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetHostFeature , ##__VA_ARGS__))
 /* HCI V4.2 DLE API */
 /*******************/
 #define HCI_LE_SetDataLenCmd(...)                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetDataLenCmd , ##__VA_ARGS__))
@@ -194,15 +195,16 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define LE_SetExtScanRspData(...)                         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_SetExtScanRspData, ##__VA_ARGS__))
 #define LE_SetExtAdvEnable(...)                           (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_SetExtAdvEnable, ##__VA_ARGS__))
 #define LE_RemoveAdvSet(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_RemoveAdvSet, ##__VA_ARGS__))
-#define LE_ClearAdvSets(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ClearAdvSets, ##__VA_ARGS__))
+#define LE_ClearAdvSets(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ClearAdvSets))
 #define LE_SetExtScanParams(...)                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_SetExtScanParams, ##__VA_ARGS__))
 #define LE_SetExtScanEnable(...)                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_SetExtScanEnable, ##__VA_ARGS__))
-#define LE_ReadMaxAdvDataLen(...)                         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ReadMaxAdvDataLen, ##__VA_ARGS__))
-#define LE_ReadNumSupportedAdvSets(...)                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ReadNumSupportedAdvSets, ##__VA_ARGS__))
+#define LE_ReadMaxAdvDataLen(...)                         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ReadMaxAdvDataLen))
+#define LE_ReadNumSupportedAdvSets(...)                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ReadNumSupportedAdvSets))
 #define LL_AE_RegCBack(...)                               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LL_AE_RegCBack, ##__VA_ARGS__))
 #define LE_ExtCreateConn(...)                             (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_LE_ExtCreateConn, ##__VA_ARGS__))
-
-
+/* HCI V5.2 SC API */
+/********************/
+#define HCI_LE_GenerateDHKeyV2Cmd(...)                    (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_GenerateDHKeyV2Cmd , ##__VA_ARGS__))
 //ROLES
 #define HCI_LE_SetAdvParamCmd(...)                        (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetAdvParamCmd , ##__VA_ARGS__))
 #define HCI_LE_SetAdvDataCmd(...)                         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetAdvDataCmd , ##__VA_ARGS__))
@@ -245,12 +247,11 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define HCI_LE_SetExtAdvData(...)                         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetExtAdvData , ##__VA_ARGS__))
 #define HCI_LE_SetAdvStatus(...)                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_SetAdvStatus , ##__VA_ARGS__))
 
-/* HCI Extented API */
+/* HCI Extended API */
 /********************/
 #define HCI_EXT_SetFastTxResponseTimeCmd(...)                      (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetFastTxResponseTimeCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetPeripheralLatencyOverrideCmd(...)               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetPeripheralLatencyOverrideCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetSlaveLatencyOverrideCmd(...)                    (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetPeripheralLatencyOverrideCmd , ##__VA_ARGS__))
-#define HCI_EXT_SetTxPowerCmd(...)                                 (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetTxPowerCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetTxPowerDbmCmd(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetTxPowerDbmCmd , ##__VA_ARGS__))
 #define HCI_EXT_BuildRevisionCmd(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_BuildRevisionCmd , ##__VA_ARGS__))
 #define HCI_EXT_DelaySleepCmd(...)                                 (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_DelaySleepCmd , ##__VA_ARGS__))
@@ -266,7 +267,6 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define HCI_EXT_SetBDADDRCmd(...)                                  (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetBDADDRCmd , ##__VA_ARGS__))
 #define HCI_EXT_ResetSystemCmd(...)                                (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_ResetSystemCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetLocalSupportedFeaturesCmd(...)                  (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetLocalSupportedFeaturesCmd , ##__VA_ARGS__))
-#define HCI_EXT_SetMaxDtmTxPowerCmd(...)                           (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetMaxDtmTxPowerCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetMaxDtmTxPowerDbmCmd(...)                        (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetMaxDtmTxPowerDbmCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetRxGainCmd(...)                                  (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetRxGainCmd , ##__VA_ARGS__))
 #define HCI_EXT_ExtendRfRangeCmd(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_ExtendRfRangeCmd))
@@ -298,6 +298,9 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define HCI_EXT_SetQOSDefaultParameters(...)                       (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetQOSDefaultParameters , ##__VA_ARGS__))
 #define HCI_EXT_SetHostDefChanClassificationCmd(...)               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetHostDefChanClassificationCmd , ##__VA_ARGS__))
 #define HCI_EXT_SetHostConnChanClassificationCmd(...)              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_SetHostConnChanClassificationCmd , ##__VA_ARGS__))
+#define HCI_EXT_GetRxStatisticsCmd(...)                            (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_GetRxStatisticsCmd , ##__VA_ARGS__))
+#define HCI_EXT_GetTxStatisticsCmd(...)                            (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_GetTxStatisticsCmd , ##__VA_ARGS__))
+#define HCI_EXT_GetCoexStatisticsCmd(...)                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_EXT_GetCoexStatisticsCmd , ##__VA_ARGS__))
 
 /* HCI API Cont'd */
 /******************/
@@ -310,6 +313,7 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define HCI_CommandStatusEvent(...)                                (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_CommandStatusEvent, ##__VA_ARGS__))
 #define HCI_CommandCompleteEvent(...)                              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_CommandCompleteEvent, ##__VA_ARGS__))
 #define HCI_bm_alloc(...)                                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_bm_alloc , ##__VA_ARGS__))
+#define HCI_bm_free(...)                                           (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_bm_free , ##__VA_ARGS__))
 /* the following API are not available for now */
 
 #define HCI_TestAppTaskRegister(...)                               (AssertHandler(0,0)) // icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_TestAppTaskRegister , ##__VA_ARGS__) // =>need taskId
@@ -397,6 +401,7 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 #define GAP_SendSlaveSecurityRequest(...)                                               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_GAP_SendPeripheralSecurityRequest , ##__VA_ARGS__))
 #define GAP_Signable(...)                                                               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_GAP_Signable , ##__VA_ARGS__))
 #define GAP_Bond(...)                                                                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_GAP_Bond , ##__VA_ARGS__))
+#define Gap_ReplyToLTKReq(...)                                                          (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_Gap_ReplyToLTKReq , ##__VA_ARGS__))
 /* the following API are not available for now */
 #define GAP_PasscodeUpdate(...)                                                         (AssertHandler(0,0))
 
@@ -679,6 +684,23 @@ extern void *GATT_bm_alloc(uint16 connHandle, uint8 opcode, uint16 size,
 /* Osal Bufmgr API      */
 /************************/
 #define osal_bm_reg_callback(...)               (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_osal_bm_reg_callback , ##__VA_ARGS__))
+
+/* HCI CS API */
+/**************/
+#define HCI_CS_ReadLocalSupportedCapabilities(...)    (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_CS_ReadLocalSupportedCapabilities , ##__VA_ARGS__))
+#define HCI_CS_ReadRemoteSupportedCapabilities(...)   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_CS_ReadRemoteSupportedCapabilities , ##__VA_ARGS__))
+#define HCI_LE_CS_CreateConfig(...)                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_CreateConfig , ##__VA_ARGS__))
+#define HCI_LE_CS_SecurityEnable(...)                 (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_SecurityEnable , ##__VA_ARGS__))
+#define HCI_LE_CS_SetDefaultSettings(...)             (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_SetDefaultSettings , ##__VA_ARGS__))
+#define HCI_LE_CS_ReadLocalFAETable(...)              (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_ReadLocalFAETable , ##__VA_ARGS__))
+#define HCI_LE_CS_ReadRemoteFAETable(...)             (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_ReadRemoteFAETable , ##__VA_ARGS__))
+#define HCI_LE_CS_WriteRemoteFAETable(...)            (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_WriteRemoteFAETable , ##__VA_ARGS__))
+#define HCI_LE_CS_RemoveConfig(...)                   (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_RemoveConfig , ##__VA_ARGS__))
+#define HCI_LE_CS_SetChannelClassification(...)       (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_SetChannelClassification , ##__VA_ARGS__))
+#define HCI_LE_CS_SetProcedureParameters(...)         (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_SetProcedureParameters , ##__VA_ARGS__))
+#define HCI_LE_CS_ProcedureEnable(...)                (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_ProcedureEnable , ##__VA_ARGS__))
+#define HCI_LE_CS_Test(...)                           (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_Test , ##__VA_ARGS__))
+#define HCI_LE_CS_TestEnd(...)                        (icall_directAPI(ICALL_SERVICE_CLASS_BLE, (uint32_t) IDX_HCI_LE_CS_TestEnd , ##__VA_ARGS__))
 
 #endif /* ICALL_LITE */
 #ifdef __cplusplus

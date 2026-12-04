@@ -1,0 +1,2 @@
+/home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/bin/tiarmar qc lib/ticlang/m0p/spiffs/spiffs.a CMakeFiles/spiffs_m0p.dir/spiffs_cache.c.obj CMakeFiles/spiffs_m0p.dir/spiffs_check.c.obj CMakeFiles/spiffs_m0p.dir/spiffs_gc.c.obj CMakeFiles/spiffs_m0p.dir/spiffs_hydrogen.c.obj CMakeFiles/spiffs_m0p.dir/spiffs_nucleus.c.obj CMakeFiles/spiffs_m0p.dir/SPIFFSNVS.c.obj
+/usr/bin/ranlib lib/ticlang/m0p/spiffs/spiffs.a

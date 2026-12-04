@@ -1,17 +1,47 @@
 /******************************************************************************
 
- @file  main.c
+ @file  main_freertos.c
 
  @brief main entry of the BLE stack sample application.
 
  Group: WCS, BTS
- $Target Device: DEVICES $
+ Target Device: cc23xx
 
  ******************************************************************************
- $License: BSD3 2013 $
+ 
+ Copyright (c) 2013-2024, Texas Instruments Incorporated
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ *  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+ *  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ *  Neither the name of Texas Instruments Incorporated nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
  ******************************************************************************
- $Release Name: PACKAGE NAME $
- $Release Date: PACKAGE RELEASE DATE $
+ 
+ 
  *****************************************************************************/
 
 /*******************************************************************************
@@ -26,7 +56,6 @@
     #include <DLib_Threads.h>
 #endif
 #include <ti/drivers/Power.h>
-#include <ti/drivers/power/PowerCC23X0.h>
 #include <ti/display/Display.h>
 #include <ti/drivers/UART2.h>
 #include <ti/common/cc26xx/uartlog/UartLog.h>
@@ -119,9 +148,7 @@ int main()
 void vApplicationStackOverflowHook(TaskHandle_t pxTask, char *pcTaskName)
 {
     //Handle FreeRTOS Stack Overflow
-    while(1)
-    {
-    }
+    AssertHandler(HAL_ASSERT_CAUSE_STACK_OVERFLOW_ERROR, 0);
 }
 
 /*******************************************************************************
@@ -203,6 +230,12 @@ void AssertHandler(uint8_t assertCause, uint8_t assertSubcause)
         Log_error0("***ERROR***");
         Log_error0(">> WRONG API CALL!");
         //HAL_ASSERT_SPINLOCK;
+        break;
+
+    case HAL_ASSERT_CAUSE_STACK_OVERFLOW_ERROR:
+        Log_error0("***ERROR***");
+        Log_error0(">> STACK OVERFLOW!");
+        HAL_ASSERT_SPINLOCK;
         break;
 
     default:

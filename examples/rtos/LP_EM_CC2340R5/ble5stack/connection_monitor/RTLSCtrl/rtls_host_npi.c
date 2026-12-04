@@ -1,17 +1,47 @@
 /******************************************************************************
 
- @file  rtls_host.c
+ @file  rtls_host_npi.c
 
  @brief This file contains the uNPI specific implementation of a RTLS Host
 
  Group: WCS, BTS
- $Target Device: DEVICES $
+ Target Device: cc23xx
 
  ******************************************************************************
- $License: BSD3 2018 $
+ 
+ Copyright (c) 2018-2024, Texas Instruments Incorporated
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ *  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+ *  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ *  Neither the name of Texas Instruments Incorporated nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
  ******************************************************************************
- $Release Name: PACKAGE NAME $
- $Release Date: PACKAGE RELEASE DATE $
+ 
+ 
  *****************************************************************************/
 
 /*********************************************************************
@@ -32,10 +62,6 @@
 #include "npi_task.h"
 #include "npi_util.h"
 
-#ifndef USE_RCL
-#include <driverlib/ioc.h>
-#define NPITask_freeFrameData NPITask_freeFrame
-#endif
 /*********************************************************************
  * MACROS
  */
@@ -93,7 +119,7 @@ pfnRtlsCtrlProcessMsgCb gRtlsCtrlProcessMsgCb = NULL;
  */
 
 void RTLSHost_processNpiMessage(_npiFrame_t *pNpiMsg);
-static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen);
+uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen);
 
 /*********************************************************************
  * PUBLIC FUNCTIONS
@@ -114,13 +140,8 @@ void RTLSHost_openHostIf(pfnRtlsCtrlProcessMsgCb rtlsAppCb)
   NPITask_Params_init(NPI_SERIAL_TYPE_UART, &npiPortParams);
 
   npiPortParams.stackSize = NPI_TASK_STACK_SIZE;
-#ifdef USE_RCL
   npiPortParams.mrdyGpioIndex = 0 /*MRDY_GPIO*/;
   npiPortParams.srdyGpioIndex = 0 /*SRDY_GPIO*/;
-#else
-  npiPortParams.mrdyGpioIndex = MRDY_GPIO;
-  npiPortParams.srdyGpioIndex = SRDY_GPIO;
-#endif
   npiPortParams.bufSize   = NPI_MSG_BUFF_SIZE;
   npiPortParams.portParams.uartParams.baudRate = 460800;
 
@@ -142,8 +163,7 @@ void RTLSHost_openHostIf(pfnRtlsCtrlProcessMsgCb rtlsAppCb)
 #endif
 }
 
-#ifdef USE_RCL
-static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
+uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
 {
     _npiFrame_t npiMsg;
 
@@ -174,38 +194,7 @@ static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNp
     }
     return SUCCESS;
 }
-#else
-static uint8_t RTLSHost_createAndSendNpiMessage(uint8_t cmdId, uint8_t cmdTypeNpi, uint8_t *pData, uint16_t dataLen)
-{
-    _npiFrame_t *npiMsg = NULL;
 
-    npiMsg = (_npiFrame_t *)NPIUtil_malloc(sizeof(_npiFrame_t) + dataLen);
-
-    // Build and send the NPI message
-    if (npiMsg != NULL)
-    {
-      npiMsg->dataLen = dataLen;
-      npiMsg->cmd0 = cmdTypeNpi;
-      npiMsg->cmd1 = cmdId;
-
-      // If we have any data to send
-      if ((pData != NULL) && (0 != dataLen))
-      {
-        npiMsg->pData = (uint8_t *)((uint32_t)npiMsg + sizeof(_npiFrame_t));
-        memcpy(npiMsg->pData, pData, dataLen);
-      }
-
-      // Forward npiFrame to uNPI
-      if (NPITask_sendToHost(npiMsg) != NPI_SUCCESS)
-      {
-       NPIUtil_free((uint8_t *)npiMsg);
-
-       return FAILURE;
-      }
-    }
-    return SUCCESS;
-}
-#endif
 /*********************************************************************
  * @fn      RTLSHost_sendMsg
  *

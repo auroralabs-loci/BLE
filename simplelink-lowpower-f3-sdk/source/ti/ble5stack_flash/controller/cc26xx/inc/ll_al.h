@@ -11,7 +11,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -90,9 +90,6 @@
  * INCLUDES
  */
 
-#ifndef USE_RCL
-#include "rf_hal.h"
-#endif
 #include "bcomdef.h"
 #include "ll.h"
 #include "ll_config.h"
@@ -105,7 +102,7 @@
 // Note: Assumes alEntryFlags = accept list entry's flags.
 
 #define CLR_AL_ENTRY( alEntryFlags )                                           \
-  (alEntryFlags) = 0;
+  (alEntryFlags) = 0
 
 #define SET_AL_ENTRY_FREE( alEntryFlags )                                      \
   (alEntryFlags) &= ~BV(0)
@@ -114,10 +111,10 @@
   (alEntryFlags) |= BV(0)
 
 #define IS_AL_ENTRY_FREE( alEntryFlags )                                       \
-  ((alEntryFlags) & BV(0)) == 0
+  (((alEntryFlags) & BV(0)) == 0)
 
 #define IS_AL_ENTRY_BUSY( alEntryFlags )                                       \
-  ((alEntryFlags) & BV(0)) == 1
+  (((alEntryFlags) & BV(0)) == 1)
 
 #define SET_AL_ENTRY_PUBLIC( alEntryFlags )                                    \
   (alEntryFlags) &= ~BV(1)
@@ -134,7 +131,6 @@
 #define SET_AL_ENTRY_IGNORE( alEntryFlags )                                    \
   (alEntryFlags) |= BV(2)
 
-#ifdef USE_RCL
 #define SET_AL_ENTRY_PRIV_IGNORE( alEntryFlags )                               \
   (alEntryFlags) |= BV(3)
 
@@ -143,17 +139,6 @@
 
 #define GET_AL_TABLE_POINTER( pAlEntry )                                       \
     ((alTable_t *)((uint8 *)(pAlEntry) - sizeof(alTable_t) + sizeof(uint32_t)))
-
-#else
-#define SET_AL_ENTRY_PRIV_IGNORE( alEntryFlags )                               \
-  (alEntryFlags) |= BV(4)
-
-#define CLR_AL_ENTRY_PRIV_IGNORE( alEntryFlags )                               \
-  (alEntryFlags) &= ~BV(4)
-
-#define GET_AL_TABLE_POINTER( pAlEntry )                                       \
-    ((alTable_t *)((uint8 *)(pAlEntry) - sizeof(alTable_t)))
-#endif
 
 /*******************************************************************************
  * CONSTANTS
@@ -168,12 +153,24 @@
 #define BLE_MAX_NUM_AL_ENTRIES         (alSize)  // at 8 bytes per AL entry
 #define BLE_NO_AL_MATCH_FOUND          0xFF
 
+#ifdef CC23X0
+#define BLE_MAX_NUM_AL_SCAN_ENTRIES    15
+#else
+#define BLE_MAX_NUM_AL_SCAN_ENTRIES    BLE_MAX_NUM_AL_ENTRIES
+#endif
+
+#define BLE_NUM_AL_ENTRIES_ZERO        0   // Error return value for number of accept list entries
+
+#ifdef USE_DFL
+#define BLE_NUM_AL_ENTRIES             (BLE_MAX_NUM_AL_ENTRIES)
+#else
 #define BLE_NUM_AL_ENTRIES             ((BLE_MAX_NUM_AL_ENTRIES) + (2 * (BLE_RESOLVING_LIST_SIZE)) + 1)
+#endif
 
 /*******************************************************************************
  * TYPEDEFS
  */
-#ifdef USE_RCL
+
 // BLE Filter List Flags
 // | 15..4 |        3       |        2          |      1       |      0       |
 // |  N/A  | Privacy Ignore | Duplicate Ignored | Address Type | Entry In Use |
@@ -182,7 +179,7 @@ typedef uint16_t alFlgs_t;
 
 // Accept List Entry
 // Note: see RCL filter list entry struct (RCL_FL_Entry).
-PACKED_TYPEDEF_STRUCT
+PACKED_TYPEDEF_STRUCT /* Creates a warning in other compilers as it is passed to RCL API which expects a non-packed structure */
 {
   alFlgs_t alFlags;                    // W:  accept list flags (RW for bit 2)
   uint8    devAddr[BLE_BDADDR_SIZE];   // W:  BLE address
@@ -201,35 +198,6 @@ PACKED_TYPEDEF_STRUCT
   // while the RCL filterList will point to the numEntries (start of the RCL_FilterList)
 } alTable_t;
 
-#else
-// BLE Accept List Flags
-// | 7..5 |        4       |  3  |        2         |      1       |      0       |
-// |  N/A | Privacy Ignore | N/A | AL Entry Ignored | Address Type | Entry In Use |
-//
-typedef uint8 alFlgs_t;
-
-// Accept List Entry
-// Note: The layout of this structure can not be changed.
-PACKED_TYPEDEF_STRUCT
-{
-  uint8    numEntries;                 // W:  number of accept list entries
-  alFlgs_t alFlags;                    // W:  accept list flags (RW for bit 2)
-  uint8    devAddr[BLE_BDADDR_SIZE];   // W:  BLE address
-} alEntry_t;
-
-// Accept List Entry Table
-// Note: The layout of this structure can be changed as long as pAlEntries is
-//       aligned on a word boundary.
-PACKED_TYPEDEF_STRUCT
-{
-  uint8     numAlEntries;
-  uint8     numBusyAlEntries;
-  uint16    reserve;
-  alEntry_t *pAlEntries;
-} alTable_t;
-
-#endif
-
 /*******************************************************************************
  * LOCAL VARIABLES
  */
@@ -246,6 +214,8 @@ extern alTable_t *alTableScan;
  */
 
 extern void       AL_Init( alTable_t * );
+
+extern void       AL_Scan_Init( alTable_t * );
 
 extern llStatus_t AL_Clear( alTable_t * );
 
@@ -270,6 +240,8 @@ extern alEntry_t *AL_Alloc( uint8 );
 extern void       AL_Free( alEntry_t * );
 
 extern alEntry_t *AL_Copy( alEntry_t *, alEntry_t * );
+
+extern alTable_t *AL_GetALPtr( void );
 
 /*******************************************************************************
  */

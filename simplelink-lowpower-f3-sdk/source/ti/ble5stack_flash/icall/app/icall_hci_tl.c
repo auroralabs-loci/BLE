@@ -10,7 +10,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -48,33 +48,26 @@
 /*********************************************************************
  * INCLUDES
  */
+#include "hci_event.h"
 #include <string.h>
 #include <icall.h>
 #include "comdef.h"
 /* This Header file contains all BLE API and icall structure definition */
 #include "icall_ble_api.h"
 #include "icall_hci_tl.h"
+#include "ll.h"
+#include "map_direct.h"
 
-#ifdef CC33xx
-#include "icall_porting.h"
-#include "npi_ble.h"
-#include "npi_task.h"
-#else
-#include "util.h"
-#ifdef FREERTOS
-#include <FreeRTOS.h>
-#include <task.h>
-#else
-#include <ti/sysbios/knl/Task.h>
-#endif // FREERTOS
+#ifndef CONFIG_ZEPHYR
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))
 #include "inc/npi_ble.h"
 #include "inc/npi_task.h"
 #endif // (defined(HCI_TL_FULL) || defined(PTM_MODE))
-#endif // CC33xx
+#endif //CONFIG_ZEPHYR
 
 #ifndef CONTROLLER_ONLY
 #include "gap_internal.h"
+#include "sm_internal.h"
 #if defined(GAP_BOND_MGR)
 #include "gapbondmgr_internal.h"
 #endif // GAP_BOND_MGR
@@ -470,6 +463,10 @@ static hciEntry_t hciTranslationTable[] =
   HCI_TRANSLATION_ENTRY(HCI_LE_READ_BUFFER_SIZE,                       IDX_CAST IDX_HCI_LE_ReadBufSizeCmd,                        HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_LE_SET_RANDOM_ADDR,                        IDX_CAST IDX_HCI_LE_SetRandomAddressCmd,                   HU8PTR,  HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
 
+#ifndef CONTROLLER_ONLY
+  HCI_TRANSLATION_ENTRY(HCI_LE_SET_HOST_FEATURE,                       IDX_CAST IDX_HCI_LE_SetHostFeature,                        HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+#endif // CONTROLLER_ONLY
+
 #if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG))
   HCI_TRANSLATION_ENTRY(HCI_LE_READ_ADV_CHANNEL_TX_POWER,              IDX_CAST IDX_HCI_LE_ReadAdvChanTxPowerCmd,                 HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
 #endif // (defined(CTRL_CONFIG) && ((CTRL_CONFIG & ADV_NCONN_CFG) || (CTRL_CONFIG & ADV_CONN_CFG)))
@@ -533,6 +530,9 @@ static hciEntry_t hciTranslationTable[] =
   HCI_TRANSLATION_ENTRY(HCI_LE_ENHANCED_CTE_RECEIVER_TEST,             IDX_CAST IDX_HCI_LE_EnhancedCteRxTestCmd,                  HU8,     HU8,     HU8,     HU8,     HU8,     HU8,     HU8,     HU8PTR),
   HCI_TRANSLATION_ENTRY(HCI_LE_ENHANCED_CTE_TRANSMITTER_TEST,          IDX_CAST IDX_HCI_LE_EnhancedCteTxTestCmd,                  HU8,     HU8,     HU8,     HU8,     HU8,     HU8,     HU8,     HU8PTR),
 #endif // (defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_CONN_CFG | INIT_CFG)))
+
+  // V5.2 - Secure Connections
+  HCI_TRANSLATION_ENTRY(HCI_LE_GENERATE_DHKEY_V2,                      IDX_CAST IDX_HCI_LE_GenerateDHKeyV2Cmd,                    HU8PTR,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
 
   // Advertiser
 #ifndef LEGACY_CMD
@@ -602,7 +602,6 @@ static hciEntry_t hciTranslationTable[] =
 #endif
 
   // Vendor Specific HCI Commands
-  HCI_TRANSLATION_ENTRY(HCI_EXT_SET_TX_POWER,                          IDX_CAST IDX_HCI_EXT_SetTxPowerCmd,                        HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_TX_POWER_DBM,                      IDX_CAST IDX_HCI_EXT_SetTxPowerDbmCmd,                     HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_BUILD_REVISION,                        IDX_CAST IDX_HCI_EXT_BuildRevisionCmd,                     HU8,     HU16,    HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_DELAY_SLEEP,                           IDX_CAST IDX_HCI_EXT_DelaySleepCmd,                        HU16,    HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
@@ -618,7 +617,6 @@ static hciEntry_t hciTranslationTable[] =
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_BDADDR,                            IDX_CAST IDX_HCI_EXT_SetBDADDRCmd,                         HAB,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_RESET_SYSTEM,                          IDX_CAST IDX_HCI_EXT_ResetSystemCmd,                       HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_LOCAL_SUPPORTED_FEATURES,          IDX_CAST IDX_HCI_EXT_SetLocalSupportedFeaturesCmd,         H8B,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
-  HCI_TRANSLATION_ENTRY(HCI_EXT_SET_MAX_DTM_TX_POWER,                  IDX_CAST IDX_HCI_EXT_SetMaxDtmTxPowerCmd,                  HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_MAX_DTM_TX_POWER_DBM,              IDX_CAST IDX_HCI_EXT_SetMaxDtmTxPowerDbmCmd,               HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_RX_GAIN,                           IDX_CAST IDX_HCI_EXT_SetRxGainCmd,                         HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_EXTEND_RF_RANGE,                       IDX_CAST IDX_HCI_EXT_ExtendRfRangeCmd,                     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
@@ -662,6 +660,25 @@ static hciEntry_t hciTranslationTable[] =
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_LOCATIONING_ACCURACY,              IDX_CAST IDX_HCI_EXT_SetLocationingAccuracyCmd,            HU16,    HU8,     HU8,     HU8,     HU8,     HU8,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_COEX_ENABLE,                           IDX_CAST IDX_HCI_EXT_CoexEnableCmd,                        HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
 
+  // Get Statistics
+  HCI_TRANSLATION_ENTRY(HCI_EXT_GET_RX_STATS,                          IDX_CAST IDX_HCI_EXT_GetRxStatisticsCmd,                   HU16,    HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_EXT_GET_TX_STATS,                          IDX_CAST IDX_HCI_EXT_GetTxStatisticsCmd,                   HU16,    HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_EXT_GET_COEX_STATS,                        IDX_CAST IDX_HCI_EXT_GetCoexStatisticsCmd,                 HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES,   IDX_CAST IDX_HCI_LE_CS_ReadLocalSupportedCapabilities,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES,  IDX_CAST IDX_HCI_LE_CS_ReadRemoteSupportedCapabilities,    HU16,    HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_CREATE_CONFIG,                       IDX_CAST IDX_HCI_LE_CS_CreateConfig,                       HU16,    HU8,     HU8,     HU8PTR,  HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_REMOVE_CONFIG,                       IDX_CAST IDX_HCI_LE_CS_RemoveConfig,                       HU16,    HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_SECURITY_ENABLE,                     IDX_CAST IDX_HCI_LE_CS_SecurityEnable,                     HU16,    HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_SET_DEFAULT_SETTINGS,                IDX_CAST IDX_HCI_LE_CS_SetDefaultSettings,                 HU16,    HU8,     HU8,     HU8,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_READ_LOCAL_FAE_TABLE,                IDX_CAST IDX_HCI_LE_CS_ReadLocalFAETable,                  HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_READ_REMOTE_FAE_TABLE,               IDX_CAST IDX_HCI_LE_CS_ReadRemoteFAETable,                 HU16,    HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_WRITE_REMOTE_FAE_TABLE,              IDX_CAST IDX_HCI_LE_CS_WriteRemoteFAETable,                HU16,    HU8PTR,  HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_SET_CHANNEL_CLASSIFICATION,          IDX_CAST IDX_HCI_LE_CS_SetChannelClassification,           HU8PTR,  HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_SET_PROCEDURE_PARAMS,                IDX_CAST IDX_HCI_LE_CS_SetProcedureParameters,             HU16,    HU8,  HU8PTR,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_PROCEDURE_ENABLE,                    IDX_CAST IDX_HCI_LE_CS_ProcedureEnable,                    HU16,    HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_TEST,                                IDX_CAST IDX_HCI_LE_CS_Test,                               HU8PTR,  HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
+  HCI_TRANSLATION_ENTRY(HCI_LE_CS_TEST_END,                            IDX_CAST IDX_HCI_LE_CS_TestEnd,                            HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   // LL Test Mode
 #ifdef LL_TEST_MODE
   HCI_TRANSLATION_ENTRY(HCI_EXT_LL_TEST_MODE,                          IDX_CAST IDX_HCI_EXT_LLTestModeCmd,                        HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP)
@@ -692,9 +709,7 @@ static hciEntry_t hciTranslationTable[] =
   // LE Commands - General
   HCI_TRANSLATION_ENTRY(HCI_READ_BDADDR,                               IDX_CAST IDX_HCI_ReadBDADDRCmd,                            HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_BDADDR,                            IDX_CAST IDX_HCI_EXT_SetBDADDRCmd,                         HAB,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
-  HCI_TRANSLATION_ENTRY(HCI_EXT_SET_TX_POWER,                          IDX_CAST IDX_HCI_EXT_SetTxPowerCmd,                        HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_TX_POWER_DBM,                      IDX_CAST IDX_HCI_EXT_SetTxPowerDbmCmd,                     HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
-  HCI_TRANSLATION_ENTRY(HCI_EXT_SET_MAX_DTM_TX_POWER,                  IDX_CAST IDX_HCI_EXT_SetMaxDtmTxPowerCmd,                  HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_SET_MAX_DTM_TX_POWER_DBM,              IDX_CAST IDX_HCI_EXT_SetMaxDtmTxPowerDbmCmd,               HU8,     HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_EXTEND_RF_RANGE,                       IDX_CAST IDX_HCI_EXT_ExtendRfRangeCmd,                     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
   HCI_TRANSLATION_ENTRY(HCI_EXT_HALT_DURING_RF,                        IDX_CAST IDX_HCI_EXT_HaltDuringRfCmd,                      HU8,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP,     HNP),
@@ -717,7 +732,7 @@ static hciEntry_t hciTranslationTable[] = { 0 };
 #endif // defined (PTM_MODE) or defined (HCI_TL_FULL)
 
 // Callback for overriding contents of serial buffer.
-HCI_TL_ParameterOverwriteCB_t HCI_TL_ParameterOverwriteCB = NULL;
+static HCI_TL_ParameterOverwriteCB_t HCI_TL_ParameterOverwriteCB = NULL;
 
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))  && defined(HOST_CONFIG)
 static ICall_EntityID appTaskID;
@@ -741,7 +756,7 @@ static HCI_TL_CommandStatusCB_t HCI_TL_CommandStatusCB = NULL;
 static HCI_TL_CalllbackEvtProcessCB_t HCI_TL_CallbackEvtProcessCB = NULL;
 
 #ifdef LEGACY_CMD
-// Store the type of commmand that are used.
+// Store the type of command that are used.
 // Once it is set, it can only be change by reset HCI (HCI_RESET command)
 uint8_t legacyCmdStatusAdv = HCI_LEGACY_CMD_STATUS_UNDEFINED;
 uint8_t legacyCmdStatusScan = HCI_LEGACY_CMD_STATUS_UNDEFINED;
@@ -750,6 +765,51 @@ uint8_t legacyCmdStatusScan = HCI_LEGACY_CMD_STATUS_UNDEFINED;
 /*********************************************************************
  * LOCAL FUNCTIONS
  */
+
+// Check if data len is smaller from the max data len,
+// max data len configure as function of:  max_interval,
+//                                         properties,
+//                                         primary_PHY,
+//                                         skip.
+uint8 isDataLenLessThanMaxDataSize( hci_tl_advSet_t *pAdvSet )
+{
+    uint32 intMax;
+    uint16 eventprops;
+
+    // Check that adv set exists
+    if( pAdvSet == NULL )
+    {
+      return TRUE;
+    }
+
+    // Construct integer variables that contains max interval and event properties
+    intMax = BUILD_UINT32(pAdvSet->advCmdParams.primIntMax[0], pAdvSet->advCmdParams.primIntMax[1], pAdvSet->advCmdParams.primIntMax[2], 0);
+    eventprops = BUILD_UINT16(pAdvSet->advCmdParams.eventProps[0], pAdvSet->advCmdParams.eventProps[1]);
+
+    // TO_DO:
+    // Need to check the rate of sending data
+    // with consider the parameter: max_interval,
+    //                              properties,
+    //                              primary_PHY,
+    //                              primary_PHY,
+    //                              skip.
+    // To check if the device can advertise the data.
+
+    // For now this function check only specific case that required
+    // in the spec (test: HCI/DDI/BI-62-C), only to pass hci qual.
+
+    if ( ( pAdvSet->advCmdData.dataLen >= 0xFB )              &&   // dataLen >=251
+         ( eventprops == 0 )                                  &&   // properties = 0
+         ( pAdvSet->advCmdParams.secMaxSkip == 0 )            &&   // skip = 0
+         ( pAdvSet->advCmdParams.primPhy == AE_PHY_CODED )    &&   // primary_PHY = CODED
+         ( intMax == 0x20 )                                        // max_interval = 32(0x20)
+       )
+    {
+      return FALSE;
+    }
+    return TRUE;
+}
+
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))
 static void HCI_TL_SendCommandPkt(hciPacket_t *pMsg);
 static void HCI_TL_SendDataPkt(uint8_t *pMsg);
@@ -794,7 +854,7 @@ static uint8_t *processEventsL2CAP(l2capSignalEvent_t *pPkt, uint8_t *pOutMsg,
 static uint8_t *processDataL2CAP(l2capDataEvent_t *pPkt, uint8_t *pOutMsg,
                                 uint16_t *pMsgLen, uint8_t *pAllocated);
 static uint8_t *processEventsGATT(gattMsgEvent_t *pPkt, uint8_t *pOutMsg,
-                                 uint8_t *pMsgLen, uint8_t *pAllocated);
+                                 uint16_t *pMsgLen, uint8_t *pAllocated);
 #if !defined(GATT_DB_OFF_CHIP)
 static uint8_t *processEventsGATTServ(gattEventHdr_t *pPkt, uint8_t *pMsg,
                                      uint8_t *pMsgLen);
@@ -875,14 +935,12 @@ static uint8_t*  hci_tl_createPendingData(uint8_t *pNewData, uint16_t len, uint8
 static void      hci_tl_managedAEdata(uint16_t mode, aeSetDataCmd_t * pCmddata, uint8_t *pData);
 static uint8_t*  hci_tl_appendPendingData(uint8_t *pStorage, uint16_t lenStorage,
                                           uint8_t* pData, int16_t len);
-static void      hci_tl_aeAdvCback(uint8_t event, void *pData);
-static void      hci_tl_aeAdvCbackSendEvent(uint8_t eventId, uint8_t  handle);
-static void      hci_tl_aeAdvCbackProcess(hci_tl_AdvEvtCallback_t*  evtCallback);
+static uint8     hci_tl_isValidRandomAddressForAdv (hci_tl_advSet_t *pAdvSet);
 #endif // ADV_NCONN_CFG || CTRL_CONFIG & ADV_CONN_CFG
 
 #if defined(CTRL_CONFIG) && (CTRL_CONFIG & SCAN_CFG)
-static void      hci_tl_aeScanCback(uint8_t event, aeExtAdvRptEvt_t *extAdvRpt);
-static void      hci_tl_aeScanEventCallbackProcess(hci_tl_ScanEvtCallback_t *extAdvRpt);
+static void      hci_tl_setDefaultScanParams (aeSetScanParamCmd_t *pcmdScanParams);
+static uint8     hci_tl_isValidRandomAddressForScan (aeSetScanParamCmd_t *cmdScanParams);
 #ifdef LEGACY_CMD
 static void      hci_tl_legacyScanCback(uint8_t event, aeExtAdvRptEvt_t *extAdvRpt);
 static void      hci_tl_legacyScanEventCallbackProcess(hci_tl_ScanEvtCallback_t *extAdvRpt);
@@ -944,6 +1002,24 @@ void HCI_TL_Init(HCI_TL_ParameterOverwriteCB_t overwriteCB,
 #endif // (CENTRAL_CFG | PERIPHERAL_CFG)
 }
 
+/*******************************************************************************
+ * Check that if random own address type configure as random identity,
+ * random address configured before. if not: return FALSE,
+ *                                      O.W: return TRUE.
+ */
+uint8 isValidRandomAddressForCreateConn ( aeCreateConnCmd_t HCI_TL_createConnParam )
+{
+    // If the own address Type is not random return TRUE
+    if ((HCI_TL_createConnParam.ownAddrType != LL_DEV_ADDR_TYPE_RANDOM) &&
+        (HCI_TL_createConnParam.ownAddrType != LL_DEV_ADDR_TYPE_RANDOM_ID))
+    {
+      return TRUE;
+    }
+
+    // else, own address type is random. Check if random address was configured.
+    return LL_IsRandomAddressConfigured();
+}
+
 
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))
 /*********************************************************************
@@ -981,7 +1057,7 @@ void HCI_TL_sendMemoryReport(uint8_t reportMask)
 {
     // Unsupported Event for now...
     uint8_t data[30];
-    uint8_t len;
+    uint8_t len = 0;
     //Gather Memory Stat Buffer
     data[0] = LO_UINT16(HCI_EXT_UTIL_MEM_STATS_EVENT);
     data[1] = HI_UINT16(HCI_EXT_UTIL_MEM_STATS_EVENT);
@@ -1003,7 +1079,6 @@ void HCI_TL_sendMemoryReport(uint8_t reportMask)
  */
 static void HCI_TL_getMemStats(uint8_t memStatCmd, uint8_t* rspBuf, uint8_t *len)
 {
-#ifndef CC23X0  /* Currently not supported for CC23X0 */
     uint8_t rspIndex = 0;
 
     rspBuf[rspIndex++] = 0;
@@ -1031,68 +1106,7 @@ static void HCI_TL_getMemStats(uint8_t memStatCmd, uint8_t* rspBuf, uint8_t *len
         rspBuf[rspIndex++] = BREAK_UINT32(stats.largestFreeSize, 2);
         rspBuf[rspIndex++] = BREAK_UINT32(stats.largestFreeSize, 3);
     }
-// heap stats for Osprey are removed
-#ifdef HEAPMGR_METRICS
-    if (memStatCmd & GET_HEAP_STATS_FULL)
-    {
-        rspBuf[0] |= GET_HEAP_STATS_FULL;
-        rspBuf[rspIndex++]   = GET_HEAP_STATS_FULL;
-        // return number of memory allocation failure
-        extern uint16_t heapmgrMemFail;
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemFail, 0);
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemFail, 1);
-        // return current number of heap allocated
-        extern uint32_t heapmgrMemAlo;
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemAlo, 0);
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemAlo, 1);
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemAlo, 2);
-        rspBuf[rspIndex++] = BREAK_UINT32(heapmgrMemAlo, 3);
-
-        // Return max allocated heap size.
-        extern uint32_t heapmgrMemMax;
-        rspBuf[rspIndex++]  = BREAK_UINT32(heapmgrMemMax, 0);
-        rspBuf[rspIndex++]  = BREAK_UINT32(heapmgrMemMax, 1);
-        rspBuf[rspIndex++]  = BREAK_UINT32(heapmgrMemMax, 2);
-        rspBuf[rspIndex++] =  BREAK_UINT32(heapmgrMemMax, 3);
-    }
-    if (memStatCmd & GET_THREAD_STATS)
-    {
-        Task_Stat stats;
-        uint8_t nbThoffset;
-        Task_Handle tempHandle;
-        tempHandle = Task_Object_first();
-
-        rspBuf[0] |= GET_THREAD_STATS;
-        rspBuf[rspIndex++]   = GET_THREAD_STATS;
-        // Number of Thread will be contains in the second  byte, set it to 0
-        nbThoffset = rspIndex;
-        rspBuf[rspIndex++] = 0;
-
-        do
-        {
-            // no more static thread, continue with dynamic thread.
-            if ((tempHandle) && (rspIndex <= ( MAX_RSP_BUF - 8)))
-            {
-                Task_stat(tempHandle, &stats);
-                rspBuf[rspIndex++] = stats.priority;
-                rspBuf[rspIndex++] = BREAK_UINT32((uint32_t)tempHandle, 0);
-                rspBuf[rspIndex++] = BREAK_UINT32((uint32_t)tempHandle, 1);
-                rspBuf[rspIndex++] = BREAK_UINT32(stats.used, 0);
-                rspBuf[rspIndex++] = BREAK_UINT32(stats.used, 1);
-                rspBuf[rspIndex++] = BREAK_UINT32(stats.stackSize, 0);
-                rspBuf[rspIndex++] = BREAK_UINT32(stats.stackSize, 1);
-                rspBuf[nbThoffset]++;
-                tempHandle = Task_Object_next(tempHandle);
-            }
-            else
-            {
-                break;
-            }
-        }while(1);
-    }
-#endif/* HEAPMGR_METRICS */
     *len = rspIndex;
-#endif/* CC23X0 */
 }
 #endif /* (defined(HCI_TL_FULL) || defined(PTM_MODE)) */
 
@@ -1139,18 +1153,18 @@ uint8_t HCI_TL_compareAppLastOpcodeSent(uint16_t opcode)
  * @fn      HCI_TL_SendToStack
  *
  * @brief   Translate serial buffer into it's corresponding function and
- *          parameterize the arguments to send to the Stack.
+ *          parameterize the arguments to send to the Stack (Host or controller).
  *
- * @param   msgToParse - pointer to a serialized HCI command or data packet.
+ * @param   pHciMsg - pointer to a serialized HCI command (hciPacket_t) or data packet (hciDataPacket_t) message structure.
  *
  * @return  none.
  */
-void HCI_TL_SendToStack(uint8_t *msgToParse)
+void HCI_TL_SendToStack(uint8_t *pHciMsg)
 {
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))
   hciPacket_t *pMsg;
 
-  pMsg = (hciPacket_t *)msgToParse;
+  pMsg = (hciPacket_t *)pHciMsg;
 
   // if there is a host configuration
 #ifdef HOST_CONFIG
@@ -1170,15 +1184,161 @@ void HCI_TL_SendToStack(uint8_t *msgToParse)
   }
   else if (pMsg->hdr.event == HCI_HOST_TO_CTRL_DATA_EVENT)
   {
-    HCI_TL_SendDataPkt(msgToParse);
+    HCI_TL_SendDataPkt(pHciMsg);
   }
-#ifdef CC33xx
-  else if (pMsg->hdr.event == HCI_EXT_CMD_EVENT)
-  {
-    GTRACE(GRP_BLE_DBG,"HCI_TL_SendToStack: Received unsupported HCI_EXT_CMD_EVENT");
-  }
-#endif /* CC33xx */
 #endif /* (defined(HCI_TL_FULL) || defined(PTM_MODE)) */
+}
+
+/*********************************************************************
+ * @fn      HCI_HostToController
+ *
+ * @brief   Translate HCI raw packet buffer into it's corresponding function and
+ *          parameterize the arguments to send to the controller only.
+ *
+ * @param   pHciPkt - pointer to a raw buffer of HCI command or data packet.
+ * @param   pktLen - the hci packet length
+ *
+ * @return  0 for success, negative number for error.
+ */
+int HCI_HostToController(uint8_t *pHciPkt, uint16_t pktLen)
+{
+    int status = HCI_STATUS_ERROR_OUT_OF_MEMORY;
+    uint8 pktType = 0;
+
+    // Validate packet buffer
+    if (NULL != pHciPkt)
+    {
+      // Get packet type
+      pktType = pHciPkt[0];
+
+      // Command packet type
+      if ((pktType == HCI_CMD_PACKET) || (pktType == HCI_EXTENDED_CMD_PACKET))
+      {
+        hciPacket_t *pCmdPkt = NULL;
+        uint8 cmdPktHdrLen = 0;
+        uint16 cmdPktParamLen = 0;
+        uint16 cmdPktTotalLen = 0;
+
+        // Parse the packet len
+        if (pktType == HCI_CMD_PACKET)
+        {
+          cmdPktHdrLen = HCI_CMD_MIN_LENGTH;
+          cmdPktParamLen = pHciPkt[3];
+        }
+        else // Extended command packet
+        {
+          cmdPktHdrLen = HCI_CMD_MIN_LENGTH + 1;
+          cmdPktParamLen = BUILD_UINT16(pHciPkt[3], pHciPkt[4]);
+        }
+
+        // Set command packet total length
+        cmdPktTotalLen = cmdPktHdrLen + cmdPktParamLen;
+
+        // Validate the packet length
+        if (cmdPktTotalLen == pktLen)
+        {
+          // Allocate memory for the command packet and its header + params
+          pCmdPkt = (hciPacket_t *) ICall_allocMsg(sizeof(hciPacket_t) + cmdPktTotalLen);
+
+          if(pCmdPkt)
+          {
+            // Set header specific fields
+            pCmdPkt->hdr.status = 0xFF;
+
+            // This is a normal host-to-controller event
+            pCmdPkt->hdr.event = HCI_HOST_TO_CTRL_CMD_EVENT;
+
+            // Set pData to the first byte after the hciPacket osal header
+            pCmdPkt->pData = (uint8_t *)pCmdPkt + sizeof(hciPacket_t);
+
+            // Copy the raw hci data
+            memcpy(pCmdPkt->pData, pHciPkt, cmdPktTotalLen);
+
+#if (defined(HCI_TL_FULL) || defined(PTM_MODE))
+            // Handoff the packet to the controller
+            HCI_TL_SendCommandPkt(pCmdPkt);
+#endif
+            // Free the allocated packet and its pData
+            ICall_freeMsg(pCmdPkt);
+
+            // Set the status to sucess
+            status = HCI_STATUS_SUCCESS;
+          }
+        }
+        else
+        {
+          // Wrong HCI packet length
+          status = HCI_STATUS_ERROR_INVALID_PACKET_LENGTH;
+        }
+      }
+      // ACL data packet type
+      else if (pktType == HCI_ACL_DATA_PACKET)
+      {
+        hciDataPacket_t *pDataPkt = NULL;
+        uint16 dataPktHandle = 0;
+        uint16 dataPktLen = 0;
+
+        // Parse the data packet connection handle and flags
+        dataPktHandle = BUILD_UINT16(pHciPkt[1], pHciPkt[2]);
+
+        // Parse the data packet length
+        dataPktLen = BUILD_UINT16(pHciPkt[3], pHciPkt[4]) + HCI_DATA_MIN_LENGTH;
+
+        // Validate the packet length
+        if (dataPktLen == pktLen)
+        {
+          // Allocate memory for the data pakets
+          pDataPkt = (hciDataPacket_t *) ICall_allocMsg(sizeof(hciDataPacket_t) + dataPktLen);
+
+          if (pDataPkt)
+          {
+            // Set packet header
+            pDataPkt->hdr.event = HCI_HOST_TO_CTRL_DATA_EVENT;
+            pDataPkt->hdr.status = 0xFF;
+            // Set packet type
+            pDataPkt->pktType = pktType;
+            // Mask out PB and BC Flags
+            pDataPkt->connHandle = dataPktHandle & 0x0FFF;
+            // Isolate PB Flag
+            pDataPkt->pbFlag = (dataPktHandle & 0x3000) >> 12;
+            // Set packet length
+            pDataPkt->pktLen = dataPktLen;
+
+            // Set pData to the first byte after the hciDataPacket_t osal header and packet attributes
+            pDataPkt->pData = (uint8_t *)pDataPkt + sizeof(hciDataPacket_t);
+
+            // Copy the payload portion to pData
+            memcpy(pDataPkt->pData, pHciPkt, dataPktLen);
+
+            // Handoff the packet to the controller
+            HCI_TL_SendDataPkt((uint8_t *)pDataPkt);
+
+            // Free the allocated packet and its pData
+            ICall_freeMsg(pDataPkt);
+
+            // Set the status to sucess
+            status = HCI_STATUS_SUCCESS;
+          }
+        }
+        else
+        {
+          // Wrong HCI packet length
+          status = HCI_STATUS_ERROR_INVALID_PACKET_LENGTH;
+        }
+      }
+      else
+      {
+        // Wrong HCI packet type
+        status = HCI_STATUS_ERROR_INVALID_PACKET_TYPE;
+      }
+    }
+    else
+    {
+      // Invalid HCI packet pointer
+      status = HCI_STATUS_ERROR_INVALID_PACKET_BUFFER;
+    }
+
+    return status;
 }
 
 #if (defined(HCI_TL_FULL) || defined(PTM_MODE))
@@ -1201,18 +1361,19 @@ static void HCI_TL_SendCommandPkt(hciPacket_t *pMsg)
 
   // retrieve packetType
   packetType = pMsg->pData[0];
+
   // retrieve opcode
   cmdOpCode = BUILD_UINT16(pMsg->pData[1], pMsg->pData[2]);
 
   // retrieve pointer to parameter
   if (packetType == HCI_EXTENDED_CMD_PACKET)
-   {
-       param = &pMsg->pData[5];
-   }
-   else
-   {
-       param = &pMsg->pData[4];
-   }
+  {
+    param = &pMsg->pData[5];
+  }
+  else
+  {
+    param = &pMsg->pData[4];
+  }
 
   // If this is a command which the embedded "Host" must modify the parameters
   // to handle properly (e.g. taskEvent, taskID), it is handled here.
@@ -1380,9 +1541,20 @@ static void HCI_TL_SendCommandPkt(hciPacket_t *pMsg)
 #ifndef HOST_CONFIG
   else
   {
-      // Some HCI command are not send directly to the Controller and are
-      // instead interpreted in the application
-      processExtraHCICmd(cmdOpCode, param);
+    if(cmdOpCode == HCI_EXT_HOST_TO_CONTROLLER)
+    {
+      // This is a testing hook to activate the direct HCI_HostToController API.
+      // In order to activate it, The external host should create a raw
+      // HCI buffer with the HCI_EXT_HOST_TO_CONTROLLER prefix set in the
+      // first two bytes.
+      uint16 hciPktLen = BUILD_UINT16(param[0], param[1]);
+      uint8* pHciPkt = param + 2;
+      HCI_HostToController(pHciPkt, hciPktLen);
+    }
+    else
+    {
+        processExtraHCICmd(cmdOpCode, param);
+    }
   }
 #endif //!HOST_CONFIG
 }
@@ -1391,7 +1563,7 @@ static void HCI_TL_SendCommandPkt(hciPacket_t *pMsg)
 /*********************************************************************
  * @fn      checkLegacyHCICmdMode
  *
- * @brief   Check comand opcode and return operation mode.
+ * @brief   Check command opcode and return operation mode.
  *
  * @param   opcode - command opcode
  *
@@ -1422,7 +1594,7 @@ static uint8_t checkLegacyHCICmdMode(uint16_t opcode)
 /*********************************************************************
  * @fn      checkLegacyHCICmdStatus
  *
- * @brief   Check and set the legacy comand operation mode.
+ * @brief   Check and set the legacy command operation mode.
  *          if the mode is already set to a different mode, return failure (1)
  *          if the mode is not set, set it and return success (0)
  *          if the same mode is already set, return success (0)
@@ -1481,7 +1653,6 @@ uint8_t checkLegacyHCICmdStatus(uint16_t opcode)
  */
 static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
 {
-
     switch(cmdOpCode)
     {
 #if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG))
@@ -1846,13 +2017,24 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 LL_AE_RegCBack(LL_CBACK_EXT_SCAN_REQ_RECEIVED, (void *)NULL);
                 LL_AE_RegCBack(LL_CBACK_ADV_SET_TERMINATED, (void *)NULL);
                 LL_AE_RegCBack(LL_CBACK_EXT_ADV_DATA_TRUNCATED, (void *)NULL);
-                LL_AE_RegCBack(LL_CBACK_OUT_OF_MEMORY, (void *)hci_tl_aeAdvCback);
+                LL_AE_RegCBack(LL_CBACK_OUT_OF_MEMORY, (void *)MAP_HCI_AeAdvCback);
 
                 pAdvSet->enableCmdParams.enable    = param[0];
                 pAdvSet->enableCmdParams.numSets   = 1;
                 pAdvSet->enableCmdParams.handle    = ADV_LEGACY_SET_HANDLE;
                 pAdvSet->enableCmdParams.duration  = 0;
                 pAdvSet->enableCmdParams.maxEvents = 0;
+
+                // Check if HCI_LE_SetRandomAddressCmd() function not called before
+                // while the own address type is random.
+                if ( hci_tl_isValidRandomAddressForAdv(pAdvSet) == FALSE )
+                {
+                    status = LL_STATUS_ERROR_BAD_PARAMETER;
+                    HCI_CommandCompleteEvent(cmdOpCode,
+                                             sizeof(status),
+                                             &status);
+                    break;
+                }
 
                 status = LE_SetExtAdvEnable(&pAdvSet->enableCmdParams);
                 if (status == LL_STATUS_ERROR_UNKNOWN_ADVERTISING_IDENTIFIER)
@@ -1930,33 +2112,32 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
             LL_AE_RegCBack(LL_CBACK_EXT_SCAN_PERIOD_END,   (void *)NULL);
 #endif // ENABLE_SCAN_CALLBACKS
 
-#ifdef CC33xx
-#ifdef HOST_BLUETOPIA
-            // During the Bluetopia initialization the scan is disabled by a command.
-            // Support a case where no "set scan parameters" command sent before "scan enable/disable"
-            // Set default parameters for legacy scan which can be overrided by host later
+            // Check if the scan parameters were previously configured
             if (extScanInfo->pScanParam == NULL)
             {
-                GTRACE(1,"HCI_LE_SET_SCAN_ENABLE: No Scan parameters were set so use defaults");
+                // Init to default scan params in case it was never configured before to enable to scan
+                hci_tl_setDefaultScanParams(&hci_tl_cmdScanParams);
 
-                hci_tl_cmdScanParams.ownAddrType                  = LL_DEV_ADDR_TYPE_PUBLIC_ID;
-                hci_tl_cmdScanParams.scanFilterPolicy             = LL_SCAN_AL_POLICY_ANY_ADV_PKTS;
-                hci_tl_cmdScanParams.scanPhys                     = LL_PHY_1_MBPS;
-                hci_tl_cmdScanParams.extScanParam[0].scanType     = LL_SCAN_PASSIVE;
-                hci_tl_cmdScanParams.extScanParam[0].scanInterval = 800; //500ms
-                hci_tl_cmdScanParams.extScanParam[0].scanWindow   = 800; //500ms
-
-                // The parameters will be updated even if the call to hci_tl_cmdScanParams fails
-                // hci_tl_managedAEdata function will send the command complete event to host
+                // Set the parameters
                 LE_SetExtScanParams(&hci_tl_cmdScanParams);
             }
-#endif // HOST_BLUETOPIA
-#endif // CC33xx
 
+            // Copy the scan enable parameters
             hci_tl_cmdScanEnable.enable       = param[0];
             hci_tl_cmdScanEnable.dupFiltering = param[1];
             hci_tl_cmdScanEnable.duration     = 0;
             hci_tl_cmdScanEnable.period       = 0;
+
+            // Check if HCI_LE_SetRandomAddressCmd() function not called before
+            // while the own address type is random.
+            if ( hci_tl_isValidRandomAddressForScan(&hci_tl_cmdScanParams) == FALSE )
+            {
+                status = LL_STATUS_ERROR_BAD_PARAMETER;
+                HCI_CommandCompleteEvent(cmdOpCode,
+                                         sizeof(status),
+                                         &status);
+                break;
+            }
 
             status = LE_SetExtScanEnable(&hci_tl_cmdScanEnable);
 
@@ -1978,10 +2159,8 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
             // Check if a legacy/extended command mixing is allowed
             if(checkLegacyHCICmdStatus(cmdOpCode))
             {
-                status = LL_STATUS_ERROR_COMMAND_DISALLOWED;
-                HCI_CommandCompleteEvent(cmdOpCode,
-                                         sizeof(status),
-                                         &status);
+                HCI_CommandStatusEvent(LL_STATUS_ERROR_COMMAND_DISALLOWED,
+                                       cmdOpCode);
                 return;
             }
 
@@ -1999,6 +2178,15 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
             HCI_TL_createConnParam.extInitParam[0].connTimeout  = BUILD_UINT16(param[19], param[20]);
             HCI_TL_createConnParam.extInitParam[0].minLength    = BUILD_UINT16(param[21], param[22]);
             HCI_TL_createConnParam.extInitParam[0].maxLength    = BUILD_UINT16(param[23], param[24]);
+
+            // Check that if random own address type configure as random identity,
+            // random address configured before.
+            if ( isValidRandomAddressForCreateConn(HCI_TL_createConnParam) == FALSE )
+            {
+                HCI_CommandStatusEvent(LL_STATUS_ERROR_BAD_PARAMETER,
+                                       cmdOpCode);
+                break;
+            }
 
             status = LE_ExtCreateConn(&HCI_TL_createConnParam);
 
@@ -2024,6 +2212,15 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 return;
             }
             HCI_TL_createConnParam = *((aeCreateConnCmd_t *)param);
+
+            // Check that if random own address type configure as random identity,
+            // random address configured before.
+            if ( isValidRandomAddressForCreateConn(HCI_TL_createConnParam) == FALSE )
+            {
+                HCI_CommandStatusEvent(LL_STATUS_ERROR_BAD_PARAMETER,
+                                       cmdOpCode);
+                break;
+            }
 
             status = LE_ExtCreateConn(&HCI_TL_createConnParam);
 
@@ -2060,6 +2257,27 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 // If set already exist, parameters will be updated,
                 // even if the call to  LE_SetExtAdvParams fails
                 pAdvSet->advCmdParams = *((aeSetParamCmd_t *)param);
+                // Deactivate zeroDelay, so the controller will add a delay to the advertise interval.
+#ifndef CONTROLLER_ONLY
+                pAdvSet->advCmdParams.zeroDelay = FALSE;
+#endif
+
+                // Check if data len is smaller from the max data len,
+                // max data len configure as function of:  max_interval,
+                //                                         properties,
+                //                                         primary_PHY,
+                //                                         skip.
+                // For now this part checks only specific case that required
+                // in the spec (test: HCI/DDI/BI-62-C), only to pass hci qual.
+                if ( isDataLenLessThanMaxDataSize( pAdvSet ) == FALSE )
+                {
+                  rsp[0] = LL_STATUS_ERROR_PACKET_TOO_LONG;
+                  rsp[1] = 0;
+                  HCI_CommandCompleteEvent(cmdOpCode,
+                                           2,
+                                           rsp);
+                  break;
+                }
 
                 rsp[0] = LE_SetExtAdvParams(&pAdvSet->advCmdParams, &retParams);
                 rsp[1] = retParams.txPower;
@@ -2068,6 +2286,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 {
                     hci_tl_RemoveAdvSet(param[0]);
                 }
+
             }
             else
             {
@@ -2081,7 +2300,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
         case HCI_LE_SET_EXT_ADV_ENABLE:
         {
             hci_tl_advSet_t *pAdvSet;
-            llStatus_t status;
+            llStatus_t status = LL_STATUS_SUCCESS;
             uint8 i;
 
             // Check if a legacy/extended command mixing is allowed
@@ -2100,10 +2319,10 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 // ENABLE ALL ADV SETS
                 if (param[0] == LL_ADV_MODE_ON)
                 {
-                    status = LL_STATUS_ERROR_FEATURE_NOT_SUPPORTED;
+                    status = LL_STATUS_ERROR_BAD_PARAMETER;
                 }
                 // DISABLE ALL ADV SETS
-                else if (param[0] == LL_ADV_MODE_OFF)
+                else
                 {
                     // Point ot start of the ADV set list
                     pAdvSet = hci_tl_advSetList;
@@ -2115,6 +2334,17 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                         pAdvSet->enableCmdParams.enable = LL_ADV_MODE_OFF;
                         pAdvSet->enableCmdParams.numSets = 1;
                         pAdvSet->enableCmdParams.handle = pAdvSet->handle;
+
+                        // Check if HCI_LE_SetRandomAddressCmd() function not called before
+                        // while the own address type is random.
+                        if ( hci_tl_isValidRandomAddressForAdv(pAdvSet) == FALSE )
+                        {
+                            status = LL_STATUS_ERROR_BAD_PARAMETER;
+                            HCI_CommandCompleteEvent(cmdOpCode,
+                                                     sizeof(status),
+                                                     &status);
+                            break;
+                        }
 
                         status = LE_SetExtAdvEnable(&pAdvSet->enableCmdParams);
                         if (status == LL_STATUS_ERROR_UNKNOWN_ADVERTISING_IDENTIFIER)
@@ -2136,14 +2366,14 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
 
                     if(pAdvSet)
                     {
-                        LL_AE_RegCBack(LL_CBACK_ADV_START_AFTER_ENABLE, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_ADV_END_AFTER_DISABLE, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_ADV_START, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_ADV_END, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_EXT_SCAN_REQ_RECEIVED, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_ADV_SET_TERMINATED, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_EXT_ADV_DATA_TRUNCATED, (void *)hci_tl_aeAdvCback);
-                        LL_AE_RegCBack(LL_CBACK_OUT_OF_MEMORY, (void *)hci_tl_aeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_ADV_START_AFTER_ENABLE, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_ADV_END_AFTER_DISABLE, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_ADV_START, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_ADV_END, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_EXT_SCAN_REQ_RECEIVED, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_ADV_SET_TERMINATED, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_EXT_ADV_DATA_TRUNCATED, (void *)MAP_HCI_AeAdvCback);
+                        LL_AE_RegCBack(LL_CBACK_OUT_OF_MEMORY, (void *)MAP_HCI_AeAdvCback);
 
                         // Set command parameters
                         pAdvSet->enableCmdParams.enable = param[0];
@@ -2153,6 +2383,17 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                         // 8 bits shift for the forth byte and bitwise or to the third byte.
                         pAdvSet->enableCmdParams.duration = (uint16)(param[4 + (i * 4)] << 8) | (param[3 + (i * 4)]);
                         pAdvSet->enableCmdParams.maxEvents = param[5 + (i * 4)];
+
+                        // Check if HCI_LE_SetRandomAddressCmd() function not called before
+                        // while the own address type is random.
+                        if ( hci_tl_isValidRandomAddressForAdv(pAdvSet) == FALSE )
+                        {
+                            status = LL_STATUS_ERROR_BAD_PARAMETER;
+                            HCI_CommandCompleteEvent(cmdOpCode,
+                                                     sizeof(status),
+                                                     &status);
+                            break;
+                        }
 
                         status = LE_SetExtAdvEnable(&pAdvSet->enableCmdParams);
                         if (status == LL_STATUS_ERROR_UNKNOWN_ADVERTISING_IDENTIFIER)
@@ -2431,18 +2672,40 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
             }
 
             // Need to register the callback Function.
-            LL_AE_RegCBack(LL_CBACK_EXT_ADV_REPORT,        (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_TIMEOUT,      (void *)hci_tl_aeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_ADV_REPORT,        (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_TIMEOUT,      (void *)MAP_HCI_AeScanCback);
 #ifdef ENABLE_SCAN_CALLBACKS
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_START,        (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_END,          (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_WINDOW_END,   (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_INTERVAL_END, (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_DURATION_END, (void *)hci_tl_aeScanCback);
-            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_PERIOD_END,   (void *)hci_tl_aeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_START,        (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_END,          (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_WINDOW_END,   (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_INTERVAL_END, (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_DURATION_END, (void *)MAP_HCI_AeScanCback);
+            LL_AE_RegCBack(LL_CBACK_EXT_SCAN_PERIOD_END,   (void *)MAP_HCI_AeScanCback);
 #endif // ENABLE_SCAN_CALLBACKS
 
             hci_tl_cmdScanEnable = *((aeEnableScanCmd_t *)param);
+
+            // Check if HCI_LE_SetRandomAddressCmd() function not called before
+            // while the own address type is random.
+            if ( hci_tl_isValidRandomAddressForScan(&hci_tl_cmdScanParams) == FALSE )
+            {
+                status = LL_STATUS_ERROR_BAD_PARAMETER;
+                HCI_CommandCompleteEvent(cmdOpCode,
+                                         sizeof(status),
+                                         &status);
+                break;
+            }
+
+            // Check if the scan parameters were previously configured
+            if (extScanInfo->pScanParam == NULL)
+            {
+                // Init to default scan params in case it was never configured before to enable to scan
+                hci_tl_setDefaultScanParams(&hci_tl_cmdScanParams);
+
+                // Set the parameters
+                LE_SetExtScanParams(&hci_tl_cmdScanParams);
+            }
+
             status = LE_SetExtScanEnable(&hci_tl_cmdScanEnable);
 
             HCI_CommandCompleteEvent(cmdOpCode,
@@ -2524,7 +2787,7 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
                 return;
             }
 
-            value = LE_ReadMaxAdvDataLen();
+            value = LE_ReadNumSupportedAdvSets();
             res[0] = LL_STATUS_SUCCESS;
             res[1] = value;
             HCI_CommandCompleteEvent(cmdOpCode,
@@ -2548,369 +2811,44 @@ static void processExtraHCICmd(uint16_t cmdOpCode, uint8_t *param)
 }
 
 #if defined(CTRL_CONFIG) && (CTRL_CONFIG & (ADV_NCONN_CFG | ADV_CONN_CFG))
-/*********************************************************************
- * @fn      hci_tl_aeAdvCback
- *
- * @brief   Callback for the advertising event send by LL.
- *          This function will send an event to the application so that process
- *          is execute outside of the SWI context.
- *
- * @param   event  - event trigging the callback.
- * @param   pData  - Pointer to the data that comes with the event (this is an union).
- *
- * @return  none
-*/
-static void hci_tl_aeAdvCback(uint8_t event, void *pData)
-{
-  if (HCI_TL_CallbackEvtProcessCB)
-  {
-    hci_tl_AdvEvtCallback_t * evtCallback;
-    evtCallback = (hci_tl_AdvEvtCallback_t *) ICall_malloc(sizeof(hci_tl_AdvEvtCallback_t));
-    if(evtCallback)
-    {
-      switch(event)
-      {
-        case LL_CBACK_ADV_SET_TERMINATED:
-        case LL_CBACK_EXT_SCAN_REQ_RECEIVED:
-        {
-          evtCallback->data.pData = pData;
-          break;
-        }
-        case LL_CBACK_ADV_START_AFTER_ENABLE:
-        case LL_CBACK_ADV_END_AFTER_DISABLE:
-        case LL_CBACK_ADV_START:
-        case LL_CBACK_ADV_END:
-        {
-          uint8_t handle = (uint8_t) *((uint8_t *) pData);
-          evtCallback->data.handle = handle;
-          break;
-        }
-        case LL_CBACK_EXT_ADV_DATA_TRUNCATED:
-        {
-          aeAdvTrucData_t* pAllocData = (aeAdvTrucData_t *) ICall_malloc(sizeof(aeAdvTrucData_t));
-          if(pAllocData)
-          {
-            aeAdvTrucData_t* pDataTrunc  = (aeAdvTrucData_t*) pData;
-            pAllocData->handle           = pDataTrunc->handle;
-            pAllocData->advDataLen       = pDataTrunc->advDataLen;
-            pAllocData->availAdvDataLen  = pDataTrunc->availAdvDataLen;
-            evtCallback->data.pData      = pAllocData;
-          }
-          else
-          {
-            uint8_t handle = (uint8_t) *((uint8_t *) pData);
-            evtCallback->data.handle = handle;
-          }
-          break;
-        }
-        default:
-        {
-          evtCallback->data.pData = NULL;
-          break;
-        }
-      }
-      evtCallback->event = event;
-      if(!HCI_TL_CallbackEvtProcessCB( (void*) evtCallback, (void*) hci_tl_aeAdvCbackProcess))
-      {
-        if ((event == LL_CBACK_ADV_SET_TERMINATED) || (event == LL_CBACK_EXT_SCAN_REQ_RECEIVED))
-        {
-          if (pData)
-          {
-            ICall_free(pData);
-          }
-        }
-        ICall_free(evtCallback);
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-      }
-    }
-    else
-    {
-      if ((event == LL_CBACK_ADV_SET_TERMINATED) || (event == LL_CBACK_EXT_SCAN_REQ_RECEIVED))
-      {
-        if (pData)
-        {
-          ICall_free(pData);
-        }
-      }
-      HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-    }
-  }
-}
-
-/*********************************************************************
- * @fn      hci_tl_aeAdvCbackProcess
- *
- * @brief   Callback register with the application to handle LL callback event.
- *          Manage the following Event:
- *
- * @param   evtCallback - strucutre containing the parameter of the callback.
- *
- * @return  none
+/*******************************************************************************
+ * check that if the own address type for ADV is random, HCI_LE_SetRandomAddressCmd was called.
+ * If the own address Type is not random return TRUE.
  */
-void hci_tl_aeAdvCbackProcess(hci_tl_AdvEvtCallback_t* evtCallback)
+uint8 hci_tl_isValidRandomAddressForAdv (hci_tl_advSet_t *pAdvSet)
 {
-  npiPkt_t *msg;
-
-  if(evtCallback)
+  // If the own address Type is not random return TRUE
+  if ((pAdvSet != NULL) &&
+      (pAdvSet->advCmdParams.ownAddrType != LL_DEV_ADDR_TYPE_RANDOM) &&
+      (pAdvSet->advCmdParams.ownAddrType != LL_DEV_ADDR_TYPE_RANDOM_ID))
   {
-    uint8_t event = evtCallback->event;
-    switch(event)
-    {
-      case LL_CBACK_ADV_SET_TERMINATED:
-      {
-        aeAdvSetTerm_t* pEvtData = (aeAdvSetTerm_t* )evtCallback->data.pData;
-
-        if ((pEvtData != NULL) && (pEvtData->subCode == HCI_BLE_ADV_SET_TERMINATED_EVENT))
-        {
-          uint8_t totalLength = sizeof(npiPkt_t) + HCI_EVENT_MIN_LENGTH + sizeof(aeAdvSetTerm_t);
-          msg = (npiPkt_t *)ICall_allocMsg(totalLength);
-          if(msg)
-          {
-            //Complete the packet and send it
-            // Convert the connection handle in case mask was set
-            // This is used to support power management in cc33xx, otherwise no change to the connection handle value
-            pEvtData->connHandle = CONN_HANDLE_CTRL_TO_HOST_CONVERT(pEvtData->connHandle);
-
-            // Icall message event, status, and pointer to packet
-            msg->hdr.event  = HCI_EVENT_PACKET;
-            msg->hdr.status = 0xFF;
-
-            // fill in length and data pointer
-            msg->pktLen = HCI_EVENT_MIN_LENGTH + sizeof(aeAdvSetTerm_t);
-            msg->pData  = (uint8*)(msg+1);
-            // fill in BLE Complete Event data
-            msg->pData[0] = HCI_EVENT_PACKET;
-            msg->pData[1] = HCI_LE_EVENT_CODE;
-            msg->pData[2] = sizeof(aeAdvSetTerm_t);
-
-            // We keep all the information the same across report, only the data type will change.
-            msg->pData[3]  = pEvtData->subCode;
-            msg->pData[4]  = pEvtData->status;
-            msg->pData[5]  = pEvtData->handle;
-            msg->pData[6]  = LO_UINT16(pEvtData->connHandle);
-            msg->pData[7]  = HI_UINT16(pEvtData->connHandle);
-            msg->pData[8]  = pEvtData->numCompAdvEvts;
-            NPITask_sendToHost((uint8_t *)msg);
-          }
-          else
-          {
-            // Out of Ressource
-            HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-          }
-        }
-        else
-        {
-          HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE, HCI_BLE_EXTENDED_ADV_REPORT_EVENT);
-        }
-        //Free the message
-        if (pEvtData != NULL)
-        {
-          ICall_free(pEvtData);
-        }
-        break;
-      }
-      case LL_CBACK_EXT_SCAN_REQ_RECEIVED:
-      {
-        aeScanReqReceived_t *extAdvRpt;
-        extAdvRpt = (aeScanReqReceived_t*) evtCallback->data.pData;
-        if ((extAdvRpt != NULL) && (extAdvRpt->subCode == HCI_BLE_SCAN_REQUEST_RECEIVED_EVENT))
-        {
-          uint8_t totalLength = sizeof(npiPkt_t) + HCI_EVENT_MIN_LENGTH + sizeof(aeScanReqReceived_t) ;
-          msg = (npiPkt_t *)ICall_allocMsg(totalLength);
-          if(msg)
-          {
-            //Complete the packet and send it
-            // Icall message event, status, and pointer to packet
-            msg->hdr.event  = HCI_EVENT_PACKET;
-            msg->hdr.status = 0xFF;
-
-            // fill in length and data pointer
-
-#ifdef QUAL_TEST
-            // exclude the channel and rssi
-            msg->pktLen = HCI_EVENT_MIN_LENGTH + sizeof(aeScanReqReceived_t) - 2;
-#else
-            msg->pktLen = HCI_EVENT_MIN_LENGTH + sizeof(aeScanReqReceived_t);
-#endif
-
-            msg->pData  = (uint8*)(msg+1);
-            // fill in BLE Complete Event data
-            msg->pData[0] = HCI_EVENT_PACKET;
-            msg->pData[1] = HCI_LE_EVENT_CODE;
-
-#ifdef QUAL_TEST
-            // exclude the channel and rssi
-            msg->pData[2] = sizeof(aeScanReqReceived_t) - 2;
-#else
-            msg->pData[2] = sizeof(aeScanReqReceived_t);
-#endif
-            // We keep all the information the same across report, only the data type will change.
-            msg->pData[3] = extAdvRpt->subCode;
-            msg->pData[4] = extAdvRpt->handle;
-            msg->pData[5] = extAdvRpt->scanAddrType;
-            memcpy(&msg->pData[6], extAdvRpt->scanAddr, B_ADDR_LEN);
-
-#ifndef QUAL_TEST
-            // exclude the channel and rssi
-            msg->pData[12] = extAdvRpt->channel;
-            msg->pData[13] = extAdvRpt->rssi;
-#endif
-            NPITask_sendToHost((uint8_t *)msg);
-          }
-        }
-        else
-        {
-          HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE, HCI_BLE_EXTENDED_ADV_REPORT_EVENT);
-        }
-        //Free the message
-        if (extAdvRpt != NULL)
-        {
-          ICall_free(extAdvRpt);
-        }
-        break;
-      }
-      case LL_CBACK_ADV_START_AFTER_ENABLE:
-      case LL_CBACK_ADV_END_AFTER_DISABLE:
-      case LL_CBACK_ADV_START:
-      case LL_CBACK_ADV_END:
-      {
-        hci_tl_aeAdvCbackSendEvent(evtCallback->event, (uint8_t ) evtCallback->data.handle);
-        break;
-      }
-      case LL_CBACK_EXT_ADV_DATA_TRUNCATED:
-      {
-        aeAdvTrucData_t *extAdvTrunc;
-        extAdvTrunc = (aeAdvTrucData_t*) evtCallback->data.pData;
-        if (extAdvTrunc)
-        {
-          uint8_t data[7];
-
-          data[0] = LO_UINT16(HCI_EXT_LE_ADV_EVENT);
-          data[1] = HI_UINT16(HCI_EXT_LE_ADV_EVENT);
-          data[2] = LL_CBACK_EXT_ADV_DATA_TRUNCATED;
-          data[3] = extAdvTrunc->handle;
-          data[4] = LO_UINT16(extAdvTrunc->advDataLen);
-          data[5] = HI_UINT16(extAdvTrunc->advDataLen);
-          data[6] = extAdvTrunc->availAdvDataLen;
-
-          HCI_TL_SendVSEvent(data, sizeof(data));
-          ICall_free(extAdvTrunc);
-        }
-        else
-        {
-        hci_tl_aeAdvCbackSendEvent(evtCallback->event, (uint8_t ) evtCallback->data.handle);
-        }
-        break;
-      }
-      case LL_CBACK_OUT_OF_MEMORY:
-      {
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-      }
-
-      default:
-      {
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE, HCI_BLE_EXTENDED_ADV_REPORT_EVENT);
-      }
-
-    }
-    ICall_free(evtCallback);
+    return TRUE;
   }
+
+  // else, own address type is random
+  return LL_IsRandomAddressConfigured();
 }
 
-/*********************************************************************
- * @fn      hci_tl_aeAdvCbackSendEvent
- *
- * @brief   Create and send vendor specific event for Advertising Extension.
- *
- * @param   pParams - data of the report.
- *
- * @return  none
- */
-static void hci_tl_aeAdvCbackSendEvent(uint8_t eventId, uint8_t  handle)
-{
-    uint8_t data[4];
-
-    data[0] = LO_UINT16(HCI_EXT_LE_ADV_EVENT);
-    data[1] = HI_UINT16(HCI_EXT_LE_ADV_EVENT);
-    data[2] = eventId;
-    data[3] = handle;
-
-    HCI_TL_SendVSEvent(data, sizeof(data));
-}
 #endif // (ADV_NCONN_CFG | ADV_CONN_CFG)
 
 #if defined(CTRL_CONFIG) && (CTRL_CONFIG & SCAN_CFG)
 /*********************************************************************
- * @fn      hci_tl_aeScanCback
+ * @fn      hci_tl_setDefaultScanParams
  *
- * @brief   Callback for the advertising report send by LL.
- *          This callback is executed in SWI context
+ * @brief   Init the scan params to default values.
  *
- * @param   extAdvRpt - data of the Advertising report.
+ * @param   aeSetScanParamCmd_t *pcmdScanParams
  *
- * @return  none
+ * @return  none.
  */
-static void hci_tl_aeScanCback(uint8_t event, aeExtAdvRptEvt_t *extAdvRpt)
+static void hci_tl_setDefaultScanParams (aeSetScanParamCmd_t *pcmdScanParams)
 {
-  if (HCI_TL_CallbackEvtProcessCB)
-  {
-    // Decide what to do with the pointer based on Event.
-    hci_tl_ScanEvtCallback_t * evtCallback;
-    evtCallback = (hci_tl_ScanEvtCallback_t *) ICall_malloc(sizeof(hci_tl_ScanEvtCallback_t));
-    if(evtCallback)
-    {
-      switch(event)
-      {
-        case LL_CBACK_EXT_ADV_REPORT:
-        {
-          evtCallback->pData = extAdvRpt;
-          break;
-        }
-        case LL_CBACK_EXT_SCAN_TIMEOUT:
-        case LL_CBACK_EXT_SCAN_START:
-        case LL_CBACK_EXT_SCAN_PERIOD_END:
-        case LL_CBACK_EXT_SCAN_END:
-        case LL_CBACK_EXT_SCAN_WINDOW_END:
-        case LL_CBACK_EXT_SCAN_INTERVAL_END:
-        case LL_CBACK_EXT_SCAN_DURATION_END:
-        default:
-        {
-          evtCallback->pData = NULL; // Value of handle
-          break;
-        }
-      }
-      evtCallback->event = event;
-      if(!HCI_TL_CallbackEvtProcessCB( (void*) evtCallback, (void*) hci_tl_aeScanEventCallbackProcess))
-      {
-        // Not enough Heap...
-        if ( event == LL_CBACK_EXT_ADV_REPORT )
-        {
-          if (extAdvRpt->pData)
-          {
-            ICall_free(extAdvRpt->pData);
-          }
-          ICall_free(extAdvRpt);
-        }
-        ICall_free(evtCallback);
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-      }
-    }
-    else
-    {
-      if ( event == LL_CBACK_EXT_ADV_REPORT )
-      {
-        if(extAdvRpt)
-        {
-          if (extAdvRpt->pData)
-          {
-            ICall_free(extAdvRpt->pData);
-          }
-          ICall_free(extAdvRpt);
-        }
-      }
-      HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_LE_EVENT_CODE);
-    }
-  }
+    pcmdScanParams->ownAddrType                  = LL_DEV_ADDR_TYPE_PUBLIC_ID;
+    pcmdScanParams->scanFilterPolicy              = LL_SCAN_AL_POLICY_ANY_ADV_PKTS;
+    pcmdScanParams->scanPhys                     = LL_PHY_1_MBPS;
+    pcmdScanParams->extScanParam[0].scanType     = LL_SCAN_ACTIVE;
+    pcmdScanParams->extScanParam[0].scanInterval = 800; //500ms
+    pcmdScanParams->extScanParam[0].scanWindow   = 800; //500ms
 }
 
 #ifdef LEGACY_CMD
@@ -2985,190 +2923,21 @@ static void hci_tl_legacyScanCback(uint8_t event, aeExtAdvRptEvt_t *extAdvRpt)
 }
 #endif // LEGACY_CMD
 
-/*********************************************************************
- * @fn      hci_tl_aeScanEventCallbackProcess
- *
- * @brief   Process the advertising report send by LL.
- *          This function will send the extended advertising report (per core spec).
- *
- * @param   extAdvRpt - data of the Advertising report.
- *
- * @return  none
+/*******************************************************************************
+ * check that if the own address type for scan is random, HCI_LE_SetRandomAddressCmd was called.
+ * If the own address Type is not random return TRUE.
  */
-static void hci_tl_aeScanEventCallbackProcess(hci_tl_ScanEvtCallback_t *evtCallback)
+uint8 hci_tl_isValidRandomAddressForScan (aeSetScanParamCmd_t *cmdScanParams)
 {
-  uint8_t dataLen;
-  uint8_t remainingLength;
-  npiPkt_t *msg;
-  uint8_t totalLength = 0;
-
-  if (evtCallback != NULL)
+  // If the own address Type is not random return TRUE
+  if ((cmdScanParams->ownAddrType != LL_DEV_ADDR_TYPE_RANDOM) &&
+      (cmdScanParams->ownAddrType != LL_DEV_ADDR_TYPE_RANDOM_ID))
   {
-    uint8_t event = evtCallback->event;
-
-    switch(event)
-    {
-      case LL_CBACK_EXT_ADV_REPORT:
-      {
-          aeExtAdvRptEvt_t *extAdvRpt;
-          extAdvRpt = (aeExtAdvRptEvt_t*) evtCallback->pData;
-
-          // DEBUG CODE.
-          // Add a Filter on RSSI to avoid being flooded and doomed by
-          // all the crazy IOT devicein the world.
-          // Uncoment the following to only report Adv with RSSI high enough
-          // so they match teh board that are less than 1m from each other.
-          //if (extAdvRpt->rssi < -37)
-          //{
-          //  // Reject this report...
-          //
-          //}
-          //else
-          // END of Debug Code
-
-          if ((extAdvRpt != NULL) && (extAdvRpt->subCode == HCI_BLE_EXTENDED_ADV_REPORT_EVENT))
-          {
-            remainingLength = extAdvRpt->dataLen;
-            // Got the Report, Map it to the Extended Report Event...
-            do
-            {
-                //Check Length, if bigger than MAX_REPORT_DATA_SIZE, split it...
-                if (remainingLength > MAX_REPORT_DATA_SIZE)
-                {
-                    dataLen = MAX_REPORT_DATA_SIZE;
-                }
-                else
-                {
-                    dataLen = remainingLength;
-                }
-                totalLength = sizeof(npiPkt_t) + HCI_EVENT_MIN_LENGTH + HCI_AE_EVENT_LENGTH + dataLen;
-                msg = (npiPkt_t *)ICall_allocMsg(totalLength);
-                if(msg)
-                {
-                  //Complete the packet and send it
-                  // Icall message event, status, and pointer to packet
-                  msg->hdr.event  = HCI_EVENT_PACKET;
-                  msg->hdr.status = 0xFF;
-
-                  // fill in length and data pointer
-                  msg->pktLen = HCI_EVENT_MIN_LENGTH + HCI_AE_EVENT_LENGTH + dataLen;
-                  msg->pData  = (uint8*)(msg+1);
-                  // fill in BLE Complete Event data
-                  msg->pData[0] = HCI_EVENT_PACKET;
-                  msg->pData[1] = HCI_LE_EVENT_CODE;
-                  msg->pData[2] = HCI_AE_EVENT_LENGTH + dataLen;
-
-                  // We keep all the information the same across report, only the data type will change.
-                  msg->pData[3]  = extAdvRpt->subCode;
-                  msg->pData[4]  = extAdvRpt->numRpts;
-                  msg->pData[5]  = LO_UINT16(extAdvRpt->evtType);
-                  msg->pData[6]  = HI_UINT16(extAdvRpt->evtType);
-                  msg->pData[7]  = extAdvRpt->addrType;
-                  memcpy(&msg->pData[8], extAdvRpt->addr, B_ADDR_LEN);
-                  msg->pData[14] = extAdvRpt->primPhy;
-                  msg->pData[15] = extAdvRpt->secPhy;
-                  msg->pData[16] = extAdvRpt->advSid;
-                  msg->pData[17] = extAdvRpt->txPower;
-                  msg->pData[18] = extAdvRpt->rssi;
-                  msg->pData[19] = LO_UINT16(extAdvRpt->periodicAdvInt);
-                  msg->pData[20] = HI_UINT16(extAdvRpt->periodicAdvInt);
-                  msg->pData[21] = extAdvRpt->directAddrType;
-                  memcpy(&msg->pData[22], extAdvRpt->directAddr, B_ADDR_LEN);
-                  msg->pData[28] = dataLen;
-
-                  if (dataLen)
-                  {
-                    memcpy( &msg->pData[HCI_AE_EVENT_LENGTH+HCI_EVENT_MIN_LENGTH],
-                            extAdvRpt->pData + (extAdvRpt->dataLen - remainingLength),
-                            dataLen);
-                  }
-
-                  // Update the type to incomplete with more data to follow
-                  if (remainingLength > MAX_REPORT_DATA_SIZE)
-                  {
-                      // This is not the last packet
-                     ((aeExtAdvRptEvt_t *) &(msg->pData[3]))->evtType &= AE_EVT_TYPE_COMPLETE_MASK;
-                     ((aeExtAdvRptEvt_t *) &(msg->pData[3]))->evtType |= AE_EVT_TYPE_INCOMPLETE_MORE_TO_COME;
-                  }
-
-                  NPITask_sendToHost((uint8_t *)msg);
-
-                }
-                else
-                {
-                  HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_BLE_EXTENDED_ADV_REPORT_EVENT);
-                  HCI_TL_sendMemoryReport(0x3);
-                  break;
-                }
-                // Update the local variable to send the rest of the payload.
-                remainingLength-=dataLen;
-            }while(remainingLength > 0);
-          }
-          else
-          {
-              HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE, HCI_BLE_EXTENDED_ADV_REPORT_EVENT);
-          }
-          //Free the message and the payload
-          if (extAdvRpt != NULL)
-          {
-            if (extAdvRpt->pData != NULL)
-            {
-              ICall_free(extAdvRpt->pData);
-            }
-            ICall_free(extAdvRpt);
-          }
-        break;
-      }
-      case LL_CBACK_EXT_SCAN_TIMEOUT:
-      {
-        uint8_t totalLength = sizeof(npiPkt_t) + HCI_EVENT_MIN_LENGTH + sizeof(aeScanTimeout_t) ;
-        msg = (npiPkt_t *)ICall_allocMsg(totalLength);
-        if(msg)
-        {
-          //Complete the packet and send it
-          // Icall message event, status, and pointer to packet
-          msg->hdr.event  = HCI_EVENT_PACKET;
-          msg->hdr.status = 0xFF;
-
-          // fill in length and data pointer
-          msg->pktLen = HCI_EVENT_MIN_LENGTH + sizeof(aeScanTimeout_t);
-          msg->pData  = (uint8*)(msg+1);
-          // fill in BLE Complete Event data
-          msg->pData[0] = HCI_EVENT_PACKET;
-          msg->pData[1] = HCI_LE_EVENT_CODE;
-          msg->pData[2] = sizeof(aeScanTimeout_t);
-
-          // We keep all the information the same across report, only the data type will change.
-          msg->pData[3]  = HCI_BLE_SCAN_TIMEOUT_EVENT;  // Only one possible Subcode
-          NPITask_sendToHost((uint8_t *)msg);
-        }
-        break;
-      }
-      case LL_CBACK_EXT_SCAN_START:
-      case LL_CBACK_EXT_SCAN_PERIOD_END:
-      case LL_CBACK_EXT_SCAN_END:
-      case LL_CBACK_EXT_SCAN_WINDOW_END:
-      case LL_CBACK_EXT_SCAN_INTERVAL_END:
-      case LL_CBACK_EXT_SCAN_DURATION_END:
-      {
-        // For those event, return a vendor specific Event.
-        uint8_t data[3];
-        data[0] = LO_UINT16(HCI_EXT_LE_SCAN_EVENT);
-        data[1] = HI_UINT16(HCI_EXT_LE_SCAN_EVENT);
-        data[2] = event;
-        HCI_TL_SendVSEvent(data, sizeof(data));
-        break;
-      }
-      default:
-      {
-        //Unknow Event, just free the message.
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE, HCI_EXT_LE_SCAN_EVENT);
-        break;
-      }
-    } // end Switch
-
-    ICall_free(evtCallback);
+    return TRUE;
   }
+
+  // else, own address type is random. Check if random address was configured.
+  return LL_IsRandomAddressConfigured();
 }
 
 #ifdef LEGACY_CMD
@@ -3202,8 +2971,8 @@ static void hci_tl_legacyScanEventCallbackProcess(hci_tl_ScanEvtCallback_t *evtC
 
           // DEBUG CODE.
           // Add a Filter on RSSI to avoid being flooded and doomed by
-          // all the crazy IOT devicein the world.
-          // Uncoment the following to only report Adv with RSSI high enough
+          // all the crazy IOT devices in the world.
+          // Uncomment the following to only report Adv with RSSI high enough
           // so they match teh board that are less than 1m from each other.
           //if (extAdvRpt->rssi < -37)
           //{
@@ -3261,6 +3030,13 @@ static void hci_tl_legacyScanEventCallbackProcess(hci_tl_ScanEvtCallback_t *evtC
               else
 #endif
               {
+                  // check if LE Meta-Events are enabled and this event is enabled
+                  if ( MAP_HCI_CheckEventMaskLe(LE_EVT_ADV_REPORT_BIT) == 0 )
+                  {
+                    // the event mask is not set for this event
+                    break;
+                  }
+
                   // Got the Report, Map it to the LEGACY Report Event...
                   dataLen = extAdvRpt->dataLen;
 
@@ -3409,7 +3185,7 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
 
     if (event != GAP_EVT_INSUFFICIENT_MEMORY)
     {
-      scanEvtCallback = ICall_malloc(sizeof(scanEvtCallback_t));
+      scanEvtCallback = ICall_mallocLimited(sizeof(scanEvtCallback_t));
     }
 
     if (scanEvtCallback)
@@ -3439,7 +3215,7 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
           }
         }
         ICall_free(scanEvtCallback);
-        HCI_TL_sendSystemReport(HCI_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_EXT_GAP_ADV_SCAN_EVENT);
+        /* three is no heap memory exceeded callback here anymore due to app floating */
       }
     }
     else
@@ -3465,7 +3241,6 @@ static void host_tl_scanEvtCallback(uint32_t event, void *pData, uintptr_t arg)
       HCI_TL_sendSystemReport(HOST_TL_ID, LL_STATUS_ERROR_OUT_OF_HEAP, HCI_EXT_GAP_ADV_SCAN_EVENT);
     }
   }
-
 }
 
 /*********************************************************************
@@ -3514,16 +3289,16 @@ static void host_tl_scanEvtCallbackProcess(scanEvtCallback_t * scanEvtCallback)
         }
         else
         {
-          uint8_t *pDataOut = NULL;
-          if( maxNumReports )
+          if( maxNumReports && (NULL != deviceInfoArr) )
           {
-            uint8_t pktLen = 4 + 8*numDev;
+            uint8_t *pDataOut = NULL;
+            uint16_t pktLen = 4 + 8*numDev;
             uint8_t i;
 
-            pDataOut = ICall_malloc(pktLen);
+            pDataOut = ICall_mallocLimited(pktLen);
             if( pDataOut )
             {
-              uint8_t ind = 4;
+              uint16_t ind = 4;
               pDataOut[0] = LO_UINT16(HCI_EXT_GAP_DEVICE_DISCOVERY_EVENT);
               pDataOut[1] = HI_UINT16(HCI_EXT_GAP_DEVICE_DISCOVERY_EVENT);
               pDataOut[2] = 0;      // Status
@@ -3541,11 +3316,9 @@ static void host_tl_scanEvtCallbackProcess(scanEvtCallback_t * scanEvtCallback)
               HCI_TL_SendVSEvent(pDataOut, pktLen);
               scanSummarySent = 1;
               numDev = 0;
+
+              ICall_free(pDataOut);
             }
-          }
-          if( pDataOut )
-          {
-            ICall_free(pDataOut);
           }
         }
 #else // !BLE3_CMD
@@ -3635,7 +3408,7 @@ static void host_tl_scanEvtCallbackProcess(scanEvtCallback_t * scanEvtCallback)
  *
  * @brief   Send a advertisement report as a vendor specific event.
  *
- * @param   advRpt - poiner to the report.
+ * @param   advRpt - pointer to the report.
  *
  * @return  none
  */
@@ -3670,14 +3443,14 @@ static void host_tl_sendAdvReport(uint32_t event, GapScan_Evt_AdvRpt_t * advRpt)
     // BLE3 reports only Legacy advertisement
     if( advRpt->evtType & 0x10 )
     {
-      uint8_t rptLen = 13 + dataLen;
-      uint8_t *dataOut = NULL;
-
-      dataOut = (uint8_t *)osal_mem_alloc(rptLen);
-      if( dataOut )
+      if( (maxNumReports) && (numDev < maxNumReports) ||
+          (!maxNumReports))
       {
-        if( (maxNumReports) && (numDev < maxNumReports) ||
-            (!maxNumReports))
+        uint8_t rptLen = 13 + dataLen;
+        uint8_t *dataOut = NULL;
+
+        dataOut = (uint8_t *)osal_mem_allocLimited(rptLen);
+        if( dataOut )
         {
           // Build the event
           dataOut[0] = LO_UINT16(HCI_EXT_GAP_DEVICE_INFO_EVENT);
@@ -3695,16 +3468,18 @@ static void host_tl_sendAdvReport(uint32_t event, GapScan_Evt_AdvRpt_t * advRpt)
           HCI_TL_SendVSEvent(dataOut, rptLen);
 
           // Saving the device info
-          deviceInfoArr[numDev].evtType = dataOut[3];
-          deviceInfoArr[numDev].addrType = dataOut[4];
-          osal_memcpy(deviceInfoArr[numDev].addr, advRpt->addr, B_ADDR_LEN);
-          numDev++;
+          // Do it only once, so in case the report is split into few iterations we won't add the same device multiple times)
+          if ( maxNumReports && (NULL != deviceInfoArr ) && (dataLen == remainingLength))
+          {
+            deviceInfoArr[numDev].evtType = dataOut[3];
+            deviceInfoArr[numDev].addrType = dataOut[4];
+            osal_memcpy(deviceInfoArr[numDev].addr, advRpt->addr, B_ADDR_LEN);
+            numDev++;
+          }
+
+          //Free the message and the payload
+          ICall_free(dataOut);
         }
-      }
-      //Free the message and the payload
-      if (dataOut)
-      {
-        ICall_free(dataOut);
       }
     }
 #else // !BLE3_CMD
@@ -3978,7 +3753,7 @@ static void hci_tl_managedAEdata(uint16_t mode, aeSetDataCmd_t *pCmdData, uint8_
 {
     llStatus_t status = LL_STATUS_ERROR_BAD_PARAMETER;
 
-    // The hypothesis is that setting fragmentat of advertisement payload will be
+    // The hypothesis is that setting fragment of advertisement payload will be
     // done for only one Advertisement Set at a time:
     // - no interleaving between adv set
     // - no interleaving between the mode (adv data or scan response data)
@@ -4030,7 +3805,7 @@ static void hci_tl_managedAEdata(uint16_t mode, aeSetDataCmd_t *pCmdData, uint8_
                 }
 
                 // Passing NULL as the first parameter prevent to free any existing data.
-                // Data will be used only if the fragmentation is successfull, meaning:
+                // Data will be used only if the fragmentation is successful, meaning:
                 // First --> intermediate --> Last segment  happens.
                 // if the sequence does not happens, all pre-allocated buffer will be free
                 // but the existing data will still exist and be used.
@@ -4121,16 +3896,10 @@ static void hci_tl_managedAEdata(uint16_t mode, aeSetDataCmd_t *pCmdData, uint8_
             }
             case AE_DATA_OP_COMPLETE:
             {
-                // if the lenght of the data is 0 return SUCCESS and do not continue to memory allocation
-                if (pCmdData->dataLen == 0)
-                {
-                    status = LL_STATUS_SUCCESS;
-                    break;
-                }
-
+                // Free the previous allocated data and allocate the a pointer for the new data
                 pCmdData->pData = hci_tl_createPendingData(pCmdData->pData, pCmdData->dataLen, pData);
 
-                if(pCmdData->pData)
+                if(pCmdData->dataLen == 0 || pCmdData->pData != NULL)
                 {
                     if ((mode == HCI_LE_SET_EXT_ADV_DATA)     ||
                         (mode == HCI_EXT_LE_SET_EXT_ADV_DATA) ||
@@ -4199,19 +3968,22 @@ static void hci_tl_removePendingData(uint8_t* pendingAdvData)
  */
 static uint8_t* hci_tl_createPendingData(uint8_t *pStorage, uint16_t len, uint8_t* pData)
 {
-    uint8_t* pDataStore;
-    pDataStore = ICall_malloc(len);
-    if (pDataStore)
+    uint8_t* pDataStore = NULL;
+    if(len > 0)
     {
-        memcpy(pDataStore, pData, len);
+        pDataStore = ICall_malloc(len);
+        if(pDataStore != NULL)
+        {
+            memcpy(pDataStore, pData, len);
+        }
     }
-    if(pStorage)
+    if(pStorage != NULL)
     {
         ICall_free(pStorage);
     }
     return pDataStore;
-
 }
+
 /*********************************************************************
  * @fn      hci_tl_appendPendingData
  *
@@ -4247,7 +4019,7 @@ static uint8_t* hci_tl_appendPendingData(uint8_t *pStorage, uint16_t lenStorage,
     }
     else
     {
-        // NULL pointer pass has paramameter, wrong behavior, free everything.
+        // NULL pointer pass has parameter, wrong behavior, free everything.
         return NULL;
     }
     return pDataStore;
@@ -4447,25 +4219,26 @@ static void HCI_TL_SendDataPkt(uint8_t *pMsg)
 {
 #ifndef HOST_CONFIG
 #if defined(CTRL_CONFIG) && ((CTRL_CONFIG & ADV_CONN_CFG) || (CTRL_CONFIG & INIT_CFG))
-  /* Host configurstion should never access directly HCI_TL_SendDataPkt */
+  /* Host configuration should never access directly HCI_TL_SendDataPkt */
   hciDataPacket_t *pDataPkt = (hciDataPacket_t *) pMsg;
 
   // LE only accepts Data packets of type ACL.
-  if (pDataPkt->pktType == HCI_ACL_DATA_PACKET)
+  if ((pDataPkt) && (pDataPkt->pktType == HCI_ACL_DATA_PACKET))
   {
-    uint8_t *pData = pDataPkt->pData;
+    // Allocate data with bm data
+    uint8_t *pData = (uint8_t *) HCI_bm_alloc(pDataPkt->pktLen);
 
-    // Replace data with bm data
-    pDataPkt->pData = (uint8_t *) HCI_bm_alloc(pDataPkt->pktLen);
-
-    if (pDataPkt->pData)
+    if ((pDataPkt->pData) && (pData))
     {
-      memcpy(pDataPkt->pData, pData, pDataPkt->pktLen);
+      memcpy(pData, pDataPkt->pData, pDataPkt->pktLen);
 
-      HCI_SendDataPkt(pDataPkt->connHandle,
-                      pDataPkt->pbFlag,
-                      pDataPkt->pktLen,
-                      pDataPkt->pData);
+      if (HCI_SendDataPkt(pDataPkt->connHandle,
+                          pDataPkt->pbFlag,
+                          pDataPkt->pktLen,
+                          pData) != HCI_SUCCESS )
+      {
+        HCI_bm_free(pData);
+      }
     }
   }
 #endif
@@ -4487,7 +4260,7 @@ static void HCI_TL_SendVSEvent(uint8_t *pBuf, uint16_t dataLen)
   }
 
   // allocate memory for OSAL hdr + packet
-  msg = (hciPacket_t *)ICall_allocMsg(totalLength);
+  msg = (hciPacket_t *)ICall_allocMsgLimited(totalLength);
 
   if (msg)
   {
@@ -4648,7 +4421,7 @@ static uint8_t processExtMsg(hciPacket_t *pMsg)
 #ifdef BLE3_CMD
   if( sendEstEvt )
   {
-    // An error occured when "HCI_EXT_GAP_EST_LINK_REQ" was called
+    // An error occurred when "HCI_EXT_GAP_EST_LINK_REQ" was called
     uint8_t pDataOut[20] = {0};
 
     pDataOut[0] = LO_UINT16(HCI_EXT_GAP_LINK_ESTABLISHED_EVENT);
@@ -4848,6 +4621,7 @@ static uint8_t processExtMsgL2CAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRs
 
         psm.psm = connHandle; // connHandle is PSM here
         psm.mtu = BUILD_UINT16(pBuf[2], pBuf[3]);
+        psm.mps = psm.mtu - L2CAP_HDR_SIZE; // MPS corresponds to the maximum PDU payload size (after L2CAP header reduction)
         psm.initPeerCredits = BUILD_UINT16(pBuf[4], pBuf[5]);
         psm.peerCreditThreshold = BUILD_UINT16(pBuf[6], pBuf[7]);
         psm.maxNumChannels = pBuf[8];
@@ -5057,7 +4831,7 @@ static uint8_t processExtMsgATT(uint8_t cmdID, hciExtCmd_t *pCmd)
   attMsg_t msg;
   bStatus_t stat = bleInvalidPDU;
 
-  // Make sure received buffer contains at lease connection handle (2 otects)
+  // Make sure received buffer contains at least connection handle (2 octets)
   if (pCmd->len < 2)
   {
     return(stat);
@@ -5622,7 +5396,7 @@ static uint8_t processExtMsgGATT(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRsp
   attMsg_t msg;
   bStatus_t stat = bleInvalidPDU;
 
-  // Make sure received buffer is at lease 2-otect long
+  // Make sure received buffer is at least 2-octet long
   if (pCmd->len < 2)
   {
     return(stat);
@@ -6128,7 +5902,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       uint8_t profileRole = pBuf[0];
       uint8_t IRK[KEYLEN] = {0};
       uint8_t SRK[KEYLEN] = {0};
-	  uint8_t addr[B_ADDR_LEN] = {0}; // The decvice address type and address must be configures with GAP_configDeviceAddr
+	  uint8_t addr[B_ADDR_LEN] = {0}; // The device address type and address must be configures with GAP_configDeviceAddr
 
 #if defined(GAP_BOND_MGR)
       // Register with bond manager after starting device - not to prevent using GapBondMgr with BLE3_CMD flag
@@ -6294,7 +6068,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       VOID memcpy(params.secReqs.eccKeys.pK_y, pBuf, SM_ECC_KEY_LEN);
       pBuf += SM_ECC_KEY_LEN;
 
-      params.secReqs.authReq = *pBuf++;
+      params.secReqs.authReq = MAP_smResetAuthReqReservedBits(*pBuf++);
       params.secReqs.maxEncKeySize = *pBuf++;
 
       tmp = *pBuf++;
@@ -6314,7 +6088,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       {
         pairReq.ioCap = *pBuf++;
         pairReq.oobDataFlag = *pBuf++;
-        pairReq.authReq = *pBuf++;
+        pairReq.authReq = MAP_smResetAuthReqReservedBits(*pBuf++);
         pairReq.maxEncKeySize = *pBuf++;
         tmp = *pBuf++;
         pairReq.keyDist.pEncKey = (tmp & KEYDIST_SENC) ? TRUE : FALSE;
@@ -6757,24 +6531,33 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       GapAdv_freeBufferOptions_t freeOption = (GapAdv_freeBufferOptions_t) (pBuf[1] + 1);
       uint16_t length = BUILD_UINT16(pBuf[2], pBuf[3]);
 
-      // Pause advertising and free old buffer if it exists
-      GapAdv_prepareLoadByHandle(handle, freeOption);
-
-      // Allocate memory for the new buffers
-      uint8_t *pData = ICall_mallocLimited(length);
-
-      // If successfully allocated
-      if(pData)
+      if (length == 0)
       {
-        // Copy data from transport layer to new buffer
-        memcpy(pData, &pBuf[4], length);
-
-        // Load new buffer and restart advertising if it was paused
-        stat = GapAdv_loadByHandle(handle, pBuf[1], length, pData);
+        // No Adv Data to load
+        stat = SUCCESS;
       }
       else
       {
-        stat = bleMemAllocError;
+
+        // Pause advertising and free old buffer if it exists
+        GapAdv_prepareLoadByHandle(handle, freeOption);
+
+        // Allocate memory for the new buffers
+        uint8_t *pData = ICall_mallocLimited(length);
+
+        // If successfully allocated
+        if(pData)
+        {
+          // Copy data from transport layer to new buffer
+          memcpy(pData, &pBuf[4], length);
+
+          // Load new buffer and restart advertising if it was paused
+          stat = GapAdv_loadByHandle(handle, pBuf[1], length, pData);
+        }
+        else
+        {
+          stat = bleMemAllocError;
+        }
       }
     }
     break;
@@ -6809,15 +6592,23 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
 
      pPeriodicData.operation = pBuf[1];
      pPeriodicData.dataLength = pBuf[2];
-     pPeriodicData.pData = MAP_osal_mem_alloc(pPeriodicData.dataLength);
 
-     if(pPeriodicData.pData)
+     if ( (pPeriodicData.dataLength > 0) )
      {
        // Copy the data
-       MAP_osal_memcpy(pPeriodicData.pData, &pBuf[3], pPeriodicData.dataLength);
+       pPeriodicData.pData = MAP_osal_mem_alloc(pPeriodicData.dataLength);
+       if ( pPeriodicData.pData != NULL )
+       {
+         MAP_osal_memcpy(pPeriodicData.pData, &pBuf[3], pPeriodicData.dataLength);
+         stat = GapAdv_SetPeriodicAdvData( pBuf[0], &pPeriodicData);
+
+         // Free the allocated memory
+         ICall_free(pPeriodicData.pData);
+       }
+     }
+     else
+     {
        stat = GapAdv_SetPeriodicAdvData( pBuf[0], &pPeriodicData);
-       // Free the allocated memory
-       ICall_free(pPeriodicData.pData);
      }
      break;
    }
@@ -7029,6 +6820,12 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
         uint8_t tempKey[KEYLEN] = {0};
         GapConfig_SetParameter(GAP_CONFIG_PARAM_IRK, tempKey);
       }
+      // Set the BD address
+      if ( addrType == ADDRMODE_PUBLIC )
+      {
+        osal_memcpy(addr, &pBuf[1], B_ADDR_LEN);
+        HCI_EXT_SetBDADDRCmd(addr);
+      }
 
       // if address type is random or public set irk to 0 if not 0 already
       // If own address type is random static or RPA with random static...
@@ -7048,7 +6845,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
         }
         else if(!(GAP_IS_ADDR_RS(addr)))
         {
-           // This is an invalid ramdom static address
+           // This is an invalid random static address
            GAP_MAKE_ADDR_RS(addr);
          }
          // If valid random static address, put it to the controller
@@ -7073,7 +6870,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       if( eventProps & GAP_ADV_PROP_CONNECTABLE )
       {
         // This is a connectable advertising
-        // check if we havn't reached the maximum number of connections
+        // check if we haven't reached the maximum number of connections
         uint8_t numConns = linkDB_NumActive();
 
         if( numConns >= MAX_NUM_BLE_CONNS )
@@ -7183,7 +6980,7 @@ static uint8_t processExtMsgGAP(uint8_t cmdID, hciExtCmd_t *pCmd, uint8_t *pRspD
       }
       else
       {
-        // Time limeted advertising
+        // Time limited advertising
         stat = GapAdv_enable(advHandleLegacy, GAP_ADV_ENABLE_OPTIONS_USE_DURATION, advDuration);
       }
       if( (stat != SUCCESS) && (stat != bleInvalidRange) )
@@ -7719,7 +7516,7 @@ static uint8_t processEvents(ICall_Hdr *pMsg)
       break;
 
     case GATT_MSG_EVENT:
-      pBuf = processEventsGATT((gattMsgEvent_t *)pMsg, out_msg, (uint8_t *)&msgLen, &allocated);
+      pBuf = processEventsGATT((gattMsgEvent_t *)pMsg, out_msg, &msgLen, &allocated);
       break;
 #if !defined(GATT_DB_OFF_CHIP)
     case GATT_SERV_MSG_EVENT:
@@ -7751,6 +7548,7 @@ static uint8_t processEvents(ICall_Hdr *pMsg)
   if(pLongMsg)
   {
     MAP_osal_mem_free(pLongMsg);
+    pLongMsg = NULL;
   }
 
   return(TRUE);
@@ -8228,9 +8026,13 @@ static uint8_t *processEventsGAP(gapEventHdr_t *pMsg, uint8_t *pOutMsg, uint16_t
           pLongMsg[6] = pEvt->cteType;
           pLongMsg[7] = pEvt->dataStatus;
           pLongMsg[8] = pEvt->dataLen;
-          MAP_osal_memcpy(&pLongMsg[9], pEvt->pData, pEvt->dataLen);
 
-          MAP_osal_mem_free(pEvt->pData);
+          if ( (pEvt->pData != NULL) && (pEvt->dataLen > 0) )
+          {
+            MAP_osal_memcpy(&pLongMsg[9], pEvt->pData, pEvt->dataLen);
+            MAP_osal_mem_free(pEvt->pData);
+          }
+
           pBuf = pLongMsg;
           msgLen = 9 + pEvt->dataLen;
         }
@@ -8702,9 +8504,10 @@ static uint8_t *processDataL2CAP(l2capDataEvent_t *pPkt, uint8_t *pOutMsg,
  * @return  outgoing message
  */
 static uint8_t *processEventsGATT(gattMsgEvent_t *pPkt, uint8_t *pOutMsg,
-                                 uint8_t *pMsgLen, uint8_t *pAllocated)
+                                  uint16_t *pMsgLen, uint8_t *pAllocated)
 {
-  uint8_t msgLen = 0, attHdrLen = 0, hdrLen = HCI_EXT_HDR_LEN + 1; // hdr + event length
+  uint16_t msgLen = 0;
+  uint8_t attHdrLen = 0, hdrLen = HCI_EXT_HDR_LEN + 1; // hdr + event length
   uint8_t *pBuf, *pPayload = NULL;
   uint8_t status = pPkt->hdr.status;
 

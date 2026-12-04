@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2023, Texas Instruments Incorporated - https://www.ti.com
+ * Copyright (c) 2018-2024, Texas Instruments Incorporated - https://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -81,15 +81,16 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/SPI",
                 "/ti/drivers/Temperature",
                 "/ti/drivers/Timer",
+                "/ti/drivers/timer/GPTimerCC26XX",
                 "/ti/drivers/TRNG",
                 "/ti/drivers/UART2",
                 "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
+                    "displayName": "TI Driver Apps",
+                    "description": "TI Drivers Apps Configuration",
+                    "modules": [
                         "/ti/drivers/apps/Button",
                         "/ti/drivers/apps/LED"
                     ]
@@ -112,10 +113,11 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/AESCMAC",
                 "/ti/drivers/AESCTR",
                 "/ti/drivers/AESCTRDRBG",
-                "/ti/drivers/AESGCM",
                 "/ti/drivers/AESECB",
+                "/ti/drivers/AESGCM",
                 "/ti/drivers/ANSIX936KDF",
                 "/ti/drivers/Board",
+                "/ti/drivers/CAN",
                 "/ti/drivers/DAC",
                 "/ti/drivers/DMA",
                 "/ti/drivers/ECDH",
@@ -135,15 +137,16 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/SPI",
                 "/ti/drivers/Temperature",
                 "/ti/drivers/Timer",
+                "/ti/drivers/timer/GPTimerCC26XX",
                 "/ti/drivers/TRNG",
                 "/ti/drivers/UART2",
                 "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
+                    "displayName": "TI Driver Apps",
+                    "description": "TI Drivers Apps Configuration",
+                    "modules": [
                         "/ti/drivers/apps/Button",
                         "/ti/drivers/apps/LED"
                     ]
@@ -169,6 +172,7 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/AESECB",
                 "/ti/drivers/ANSIX936KDF",
                 "/ti/drivers/Board",
+                "/ti/drivers/CAN",
                 "/ti/drivers/DAC",
                 "/ti/drivers/DMA",
                 "/ti/drivers/ECDH",
@@ -185,15 +189,16 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/SPI",
                 "/ti/drivers/Temperature",
                 "/ti/drivers/Timer",
+                "/ti/drivers/timer/GPTimerCC26XX",
                 "/ti/drivers/TRNG",
                 "/ti/drivers/UART2",
                 "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
+                    "displayName": "TI Driver Apps",
+                    "description": "TI Drivers Apps Configuration",
+                    "modules": [
                         "/ti/drivers/apps/Button",
                         "/ti/drivers/apps/LED"
                     ]
@@ -222,14 +227,14 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/Board",
                 "/ti/drivers/CAN",
                 "/ti/drivers/Comparator",
-                // "/ti/drivers/DAC",
                 "/ti/drivers/DMA",
                 "/ti/drivers/ECDH",
                 "/ti/drivers/ECDSA",
                 "/ti/drivers/ECIES",
                 "/ti/drivers/GPIO",
                 "/ti/drivers/I2C",
-                // "/ti/drivers/I2S",
+                "/ti/drivers/I2CTarget",
+                "/ti/drivers/LGPTimer",
                 "/ti/drivers/NVS",
                 "/ti/drivers/Power",
                 "/ti/drivers/PWM",
@@ -238,15 +243,14 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/SHA2",
                 "/ti/drivers/SPI",
                 "/ti/drivers/Temperature",
-                "/ti/drivers/LGPTimer",
                 "/ti/drivers/UART2",
                 "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
+                    "displayName": "TI Driver Apps",
+                    "description": "TI Drivers Apps Configuration",
+                    "modules": [
                         "/ti/drivers/apps/Button"
                         // "/ti/drivers/apps/LED"
                     ]
@@ -261,37 +265,40 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
             displayName: displayName,
             description: description,
             modules: [
-                // "/ti/display/Display",
-                // "/ti/drivers/ADC",
+                "/ti/display/Display",
+                "/ti/drivers/ADC",
                 // "/ti/drivers/ADCBuf",
-                // "/ti/drivers/AESCBC",
-                // "/ti/drivers/AESCCM",
-                // "/ti/drivers/AESCMAC",
-                // "/ti/drivers/AESCTR",
+                "/ti/drivers/AESCBC",
+                "/ti/drivers/AESCCM",
+                "/ti/drivers/AESCMAC",
+                "/ti/drivers/AESCTR",
                 // "/ti/drivers/AESCTRDRBG",
-                // "/ti/drivers/AESECB",
-                // "/ti/drivers/BatteryMonitor",
-                // "/ti/drivers/Board",
-                // "/ti/drivers/CAN",
-                // "/ti/drivers/Comparator",
-                // "/ti/drivers/DAC",
+                "/ti/drivers/AESECB",
+                "/ti/drivers/AESGCM",
+                "/ti/drivers/BatteryMonitor",
+                "/ti/drivers/Board",
+                "/ti/drivers/CAN",
+                "/ti/drivers/Comparator",
                 "/ti/drivers/DMA",
-                // "/ti/drivers/ECDH",
-                // "/ti/drivers/ECDSA",
+                "/ti/drivers/ECDH",
+                "/ti/drivers/ECDSA",
                 "/ti/drivers/GPIO",
-                // "/ti/drivers/I2C",
-                // "/ti/drivers/I2S",
-                "/ti/drivers/NVS", 
+                "/ti/drivers/I2C",
+                "/ti/drivers/I2CTarget",
+                "/ti/drivers/I2S",
+                "/ti/drivers/ITM",
+                "/ti/drivers/LGPTimer",
+                "/ti/drivers/NVS",
                 "/ti/drivers/Power",
-                // "/ti/drivers/PWM",
-                // "/ti/drivers/RNG",
-                // "/ti/drivers/SD",
-                // "/ti/drivers/SHA2",
+                "/ti/drivers/PWM",
+                "/ti/drivers/RNG",
+                "/ti/drivers/SD",
+                "/ti/drivers/SHA2",
                 "/ti/drivers/SPI",
-                // "/ti/drivers/Temperature",
-                // "/ti/drivers/LGPTimer",
-                "/ti/drivers/UART2"
-                // "/ti/drivers/Watchdog"
+                "/ti/drivers/Temperature",
+                "/ti/drivers/UART2",
+                "/ti/drivers/VCE",
+                "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
@@ -300,43 +307,6 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                     "modules" : [
                         "/ti/drivers/apps/Button"
                         // "/ti/drivers/apps/LED"
-                    ]
-                }
-            ]
-        }
-    ];
-} else if (deviceId.match(/CC32.*/)) {
-    /* CC32XX */
-    topModules = [
-        {
-            displayName: displayName,
-            description: description,
-            modules: [
-                "/ti/display/Display",
-                "/ti/drivers/ADC",
-                "/ti/drivers/Capture",
-                "/ti/drivers/Crypto",
-                "/ti/drivers/DMA",
-                "/ti/drivers/GPIO",
-                "/ti/drivers/I2C",
-                "/ti/drivers/I2S",
-                "/ti/drivers/ITM",
-                "/ti/drivers/NVS",
-                "/ti/drivers/Power",
-                "/ti/drivers/PWM",
-                "/ti/drivers/SD",
-                "/ti/drivers/SPI",
-                "/ti/drivers/Timer",
-                "/ti/drivers/UART2",
-                "/ti/drivers/Watchdog"
-            ],
-            "categories": [
-                {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
-                        "/ti/drivers/apps/Button",
-                        "/ti/drivers/apps/LED"
                     ]
                 }
             ]
@@ -354,25 +324,25 @@ if (deviceId.match(/CC13.4|CC26.4|CC2653/)) {
                 "/ti/drivers/Board",
                 // "/ti/drivers/Capture",
                 // "/ti/drivers/Crypto",
-                // "/ti/drivers/DMA",
+                "/ti/drivers/DMA",
                 "/ti/drivers/GPIO",
-                // "/ti/drivers/I2C",
+                "/ti/drivers/GPTimer",
+                "/ti/drivers/I2C",
                 // "/ti/drivers/I2S",
                 // "/ti/drivers/ITM",
                 // "/ti/drivers/NVS",
-                "/ti/drivers/Power"
-                // "/ti/drivers/PWM",
+                "/ti/drivers/Power",
+                "/ti/drivers/PWM",
                 // "/ti/drivers/SD",
                 // "/ti/drivers/SPI",
-                // "/ti/drivers/Timer",
-                // "/ti/drivers/UART2",
+                "/ti/drivers/UART2"
                 // "/ti/drivers/Watchdog"
             ],
             "categories": [
                 {
-                    "displayName" : "TI Driver Apps",
-                    "description" : "TI Drivers Apps Configuration",
-                    "modules" : [
+                    "displayName": "TI Driver Apps",
+                    "description": "TI Drivers Apps Configuration",
+                    "modules": [
                         "/ti/drivers/apps/Button"
                         // "/ti/drivers/apps/LED" /* Disable because there is no PWM module yet */
                     ]

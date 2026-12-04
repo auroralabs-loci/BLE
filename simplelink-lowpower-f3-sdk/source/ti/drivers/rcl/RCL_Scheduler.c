@@ -59,9 +59,79 @@ typedef enum
     SchedulerStartAbsTimeNoDelay = 3,
 } SchedulerStartType;
 
-static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_Command *cmd, uint32_t startTime, SchedulerStartType startType);
+static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_CommandTiming *timing, uint32_t startTime, SchedulerStartType startType);
 static void rclSchedulerFindEarliestStopTime(RCL_SchedulerStopInfo *stopInfo);
+static RCL_StopType rclSchedulerSetNewStopTime(RCL_SchedulerStopInfo *stopInfo, uint32_t newStopTime, bool sched);
+static RCL_StopType rclSchedulerCancelStopTime(RCL_SchedulerStopInfo *stopInfo, bool sched);
 
+/*
+ *  ======== RCL_Scheduler_findStopStatus ========
+ */
+RCL_CommandStatus RCL_Scheduler_findStopStatus(RCL_StopType stopType)
+{
+    RCL_CommandStatus status;
+    switch (stopType)
+    {
+        case RCL_StopType_DescheduleOnly:
+            switch (rclSchedulerState.descheduleReason)
+            {
+                case RCL_SchedulerStopReason_Scheduling:
+                    status = RCL_CommandStatus_DescheduledScheduling;
+                    break;
+                case RCL_SchedulerStopReason_Api:
+                    status = RCL_CommandStatus_DescheduledApi;
+                    break;
+                default:
+                    /* Other values should not occur */
+                    status = RCL_CommandStatus_Error;
+                    break;
+            }
+            break;
+        case RCL_StopType_Graceful:
+            switch (rclSchedulerState.gracefulStopInfo.stopReason)
+            {
+                case RCL_SchedulerStopReason_Timeout:
+                    status = RCL_CommandStatus_GracefulStopTimeout;
+                    break;
+                case RCL_SchedulerStopReason_Scheduling:
+                    status = RCL_CommandStatus_GracefulStopScheduling;
+                    break;
+                case RCL_SchedulerStopReason_Api:
+                    status = RCL_CommandStatus_GracefulStopApi;
+                    break;
+                default:
+                    /* Other values should not occur */
+                    status = RCL_CommandStatus_Error;
+                    break;
+            }
+            break;
+        case RCL_StopType_Hard:
+            switch (rclSchedulerState.hardStopInfo.stopReason)
+            {
+                case RCL_SchedulerStopReason_Timeout:
+                    status = RCL_CommandStatus_HardStopTimeout;
+                    break;
+                case RCL_SchedulerStopReason_Scheduling:
+                    status = RCL_CommandStatus_HardStopScheduling;
+                    break;
+                case RCL_SchedulerStopReason_Api:
+                    status = RCL_CommandStatus_HardStopApi;
+                    break;
+                default:
+                    /* Other values should not occur */
+                    status = RCL_CommandStatus_Error;
+                    break;
+            }
+            break;
+        default:
+            /* Other stop types not allowed */
+            status = RCL_CommandStatus_Error;
+    }
+    /* Error status should not be produced if function is used correctly */
+    RCL_Debug_assert(status < RCL_CommandStatus_Error);
+
+    return status;
+}
 
 /*
  *  ======== RCL_Scheduler_setStartStopTime ========
@@ -85,7 +155,7 @@ RCL_CommandStatus RCL_Scheduler_setStartStopTime(const RCL_Command *cmd)
         startTime = 0;
     }
 
-    return rclSchedulerProcessCmdStartStopTime(cmd, startTime, startType);
+    return rclSchedulerProcessCmdStartStopTime(&cmd->timing, startTime, startType);
 }
 
 /*
@@ -123,7 +193,70 @@ RCL_CommandStatus RCL_Scheduler_setStartStopTimeEarliestStart(const RCL_Command 
         startTime = earliestStartTime;
     }
 
-    return rclSchedulerProcessCmdStartStopTime(cmd, startTime, startType);
+    return rclSchedulerProcessCmdStartStopTime(&cmd->timing, startTime, startType);
+}
+
+/*
+ *  ======== RCL_Scheduler_setCustomStartStopTime ========
+ */
+RCL_CommandStatus RCL_Scheduler_setCustomStartStopTime(const RCL_CommandTiming *timing, RCL_ScheduleType scheduling, bool allowDelay)
+{
+    uint32_t startTime;
+    SchedulerStartType startType;
+
+    RCL_Debug_assert(timing != NULL);
+
+    if (scheduling == RCL_Schedule_AbsTime)
+    {
+        startType = allowDelay ? SchedulerStartAbsTimeAllowDelay : SchedulerStartAbsTimeNoDelay;
+        startTime = timing->absStartTime;
+    }
+    else
+    {
+        /* For schedule now, we don't need to check allowDelay here, as delays at this stage will be small */
+        startType = SchedulerStartNow;
+        startTime = 0;
+    }
+
+    return rclSchedulerProcessCmdStartStopTime(timing, startTime, startType);
+}
+
+/*
+ *  ======== RCL_Scheduler_setCustomStartStopTimeEarliestStart ========
+ */
+RCL_CommandStatus RCL_Scheduler_setCustomStartStopTimeEarliestStart(const RCL_CommandTiming *timing, RCL_ScheduleType scheduling, bool allowDelay, uint32_t earliestStartTime)
+{
+    uint32_t startTime;
+    SchedulerStartType startType;
+
+    RCL_Debug_assert(timing != NULL);
+
+    if (scheduling == RCL_Schedule_AbsTime)
+    {
+        startType = allowDelay ? SchedulerStartAbsTimeAllowDelay : SchedulerStartAbsTimeNoDelay;
+        startTime = timing->absStartTime;
+        if (!RCL_Scheduler_isLater(earliestStartTime, startTime))
+        {
+            /* Start time is earlier than indicated - delay start if allowed */
+            if (startType == SchedulerStartAbsTimeNoDelay)
+            {
+                /* Delay not allowed */
+                return RCL_CommandStatus_Error_StartTooLate;
+            }
+            else
+            {
+                startTime = earliestStartTime;
+            }
+        }
+    }
+    else
+    {
+        /* For schedule now, we don't need to check allowDelay here, as delays at this stage will be small */
+        startType = SchedulerStartAbsTimeAllowDelay;
+        startTime = earliestStartTime;
+    }
+
+    return rclSchedulerProcessCmdStartStopTime(timing, startTime, startType);
 }
 
 /*
@@ -133,7 +266,7 @@ RCL_CommandStatus RCL_Scheduler_setCmdStopTimeNoStartTrigger(const RCL_Command *
 {
     RCL_Debug_assert(cmd != NULL);
 
-    return rclSchedulerProcessCmdStartStopTime(cmd, 0, SchedulerNoStart);
+    return rclSchedulerProcessCmdStartStopTime(&cmd->timing, 0, SchedulerNoStart);
 }
 
 /*
@@ -147,9 +280,10 @@ RCL_CommandStatus RCL_Scheduler_setNewStartNow(void)
 /*
  *  ======== RCL_Scheduler_setNewStartAbsTime ========
  */
-RCL_CommandStatus RCL_Scheduler_setNewStartAbsTime(uint32_t startTime)
+RCL_CommandStatus RCL_Scheduler_setNewStartAbsTime(uint32_t startTime, bool allowDelay)
 {
-    return rclSchedulerProcessCmdStartStopTime(NULL, startTime, SchedulerStartAbsTimeAllowDelay);
+    return rclSchedulerProcessCmdStartStopTime(NULL, startTime,
+        allowDelay ? SchedulerStartAbsTimeAllowDelay : SchedulerStartAbsTimeNoDelay);
 }
 
 /*
@@ -165,7 +299,7 @@ RCL_CommandStatus RCL_Scheduler_setNewStartRelTime(uint32_t relStartTime)
 /*
  *  ======== rclSchedulerProcessCmdStartStopTime ========
  */
-static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_Command *cmd, uint32_t startTime, SchedulerStartType startType)
+static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_CommandTiming *timing, uint32_t startTime, SchedulerStartType startType)
 {
     uintptr_t key;
     uint32_t currentTime;
@@ -209,10 +343,10 @@ static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_Command *
     }
 
     /* Set up stop times from command if not already done */
-    if (cmd != NULL && (rclSchedulerState.stopTimeState < RCL_SchedulerStopTimeState_Found))
+    if (timing != NULL && (rclSchedulerState.stopTimeState < RCL_SchedulerStopTimeState_Found))
     {
-        uint32_t relHardStopTime = cmd->timing.relHardStopTime;
-        int32_t relGracefulStopTime = cmd->timing.relGracefulStopTime;
+        uint32_t relHardStopTime = timing->relHardStopTime;
+        int32_t relGracefulStopTime = timing->relGracefulStopTime;
         if (relHardStopTime != 0)
         {
             rclSchedulerState.hardStopInfo.cmdStopTime = startTime + relHardStopTime;
@@ -247,18 +381,18 @@ static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_Command *
     {
         /* Hard stop before modem start */
         HwiP_restore(key);
-        return RCL_CommandStatus_HardStop;
+        return RCL_Scheduler_findStopStatus(RCL_StopType_Hard);
     }
-    else if (rclSchedulerState.hardStopInfo.stopTimeSelect != RCL_SchedulerStopTimeSelect_None)
+    else if (rclSchedulerState.hardStopInfo.stopReason != RCL_SchedulerStopReason_None)
     {
-        uint32_t stopTime = (rclSchedulerState.hardStopInfo.stopTimeSelect == RCL_SchedulerStopTimeSelect_Cmd) ?
+        uint32_t stopTime = (rclSchedulerState.hardStopInfo.stopReason == RCL_SchedulerStopReason_Timeout) ?
             rclSchedulerState.hardStopInfo.cmdStopTime : rclSchedulerState.hardStopInfo.schedStopTime;
 
         if (!RCL_Scheduler_isLater(actualStartTime, stopTime))
         {
             /* Hard stop before modem start */
             HwiP_restore(key);
-            return RCL_CommandStatus_HardStop;
+            return RCL_Scheduler_findStopStatus(RCL_StopType_Hard);
         }
     }
 
@@ -266,24 +400,24 @@ static RCL_CommandStatus rclSchedulerProcessCmdStartStopTime(const RCL_Command *
     {
         /* Graceful stop before modem start */
         HwiP_restore(key);
-        return RCL_CommandStatus_GracefulStop;
+        return RCL_Scheduler_findStopStatus(RCL_StopType_Graceful);
     }
-    else if (rclSchedulerState.gracefulStopInfo.stopTimeSelect != RCL_SchedulerStopTimeSelect_None)
+    else if (rclSchedulerState.gracefulStopInfo.stopReason != RCL_SchedulerStopReason_None)
     {
-        uint32_t stopTime = (rclSchedulerState.gracefulStopInfo.stopTimeSelect == RCL_SchedulerStopTimeSelect_Cmd) ?
+        uint32_t stopTime = (rclSchedulerState.gracefulStopInfo.stopReason == RCL_SchedulerStopReason_Timeout) ?
             rclSchedulerState.gracefulStopInfo.cmdStopTime : rclSchedulerState.gracefulStopInfo.schedStopTime;
 
         if (!RCL_Scheduler_isLater(actualStartTime, stopTime))
         {
             /* Graceful stop before modem start */
             HwiP_restore(key);
-            return RCL_CommandStatus_GracefulStop;
+            return RCL_Scheduler_findStopStatus(RCL_StopType_Graceful);
         }
     }
 
     HwiP_restore(key);
 
-    Log_printf(RclCore, Log_INFO2, "Using PBE start time %08X (current time %08X)", actualStartTime, RCL_Scheduler_getCurrentTime());
+    Log_printf(LogModule_RCL, Log_VERBOSE, "rclSchedulerProcessCmdStartStopTime: Using PBE start time 0x%08X (current time 0x%08X)", actualStartTime, RCL_Scheduler_getCurrentTime());
 
     return RCL_CommandStatus_Active;
 }
@@ -302,9 +436,9 @@ RCL_StopType RCL_Scheduler_setStopTimes(void)
     {
         uintptr_t key = HwiP_disable();
 
-        if (rclSchedulerState.hardStopInfo.stopTimeSelect != RCL_SchedulerStopTimeSelect_None)
+        if (rclSchedulerState.hardStopInfo.stopReason != RCL_SchedulerStopReason_None)
         {
-            uint32_t stopTime = (rclSchedulerState.hardStopInfo.stopTimeSelect == RCL_SchedulerStopTimeSelect_Cmd) ?
+            uint32_t stopTime = (rclSchedulerState.hardStopInfo.stopReason == RCL_SchedulerStopReason_Timeout) ?
                 rclSchedulerState.hardStopInfo.cmdStopTime : rclSchedulerState.hardStopInfo.schedStopTime;
 
             hal_setup_hard_stop_time(stopTime);
@@ -317,9 +451,9 @@ RCL_StopType RCL_Scheduler_setStopTimes(void)
             }
         }
 
-        if (rclSchedulerState.gracefulStopInfo.stopTimeSelect != RCL_SchedulerStopTimeSelect_None)
+        if (rclSchedulerState.gracefulStopInfo.stopReason != RCL_SchedulerStopReason_None)
         {
-            uint32_t stopTime = (rclSchedulerState.gracefulStopInfo.stopTimeSelect == RCL_SchedulerStopTimeSelect_Cmd) ?
+            uint32_t stopTime = (rclSchedulerState.gracefulStopInfo.stopReason == RCL_SchedulerStopReason_Timeout) ?
                 rclSchedulerState.gracefulStopInfo.cmdStopTime : rclSchedulerState.gracefulStopInfo.schedStopTime;
 
             hal_setup_graceful_stop_time(stopTime);
@@ -390,18 +524,47 @@ int32_t RCL_Scheduler_delta(uint32_t refTime, uint32_t chkTime)
  */
 RCL_StopType RCL_Scheduler_setSchedStopTime(RCL_SchedulerStopInfo *stopInfo, uint32_t schedStopTime)
 {
+    return rclSchedulerSetNewStopTime(stopInfo, schedStopTime, true);
+}
+
+/*
+ *  ======== RCL_Scheduler_setCmdStopTime ========
+ */
+RCL_StopType RCL_Scheduler_setCmdStopTime(RCL_SchedulerStopInfo *stopInfo, uint32_t cmdStopTime)
+{
+    return rclSchedulerSetNewStopTime(stopInfo, cmdStopTime, false);
+}
+
+/*
+ *  ======== RCL_Scheduler_cancelSchedStopTime ========
+ */
+RCL_StopType RCL_Scheduler_cancelSchedStopTime(RCL_SchedulerStopInfo *stopInfo)
+{
+    return rclSchedulerCancelStopTime(stopInfo, true);
+}
+
+/*
+ *  ======== RCL_Scheduler_cancelCmdStopTime ========
+ */
+RCL_StopType RCL_Scheduler_cancelCmdStopTime(RCL_SchedulerStopInfo *stopInfo)
+{
+    return rclSchedulerCancelStopTime(stopInfo, false);
+}
+
+static RCL_StopType rclSchedulerSetNewStopTime(RCL_SchedulerStopInfo *stopInfo, uint32_t newStopTime, bool sched)
+{
     RCL_StopType immediateStop = RCL_StopType_None;
 
     /* Store current state of the stop info */
-    RCL_SchedulerStopTimeSelect oldStopTimeSelect = stopInfo->stopTimeSelect;
+    RCL_SchedulerStopReason oldStopReason = stopInfo->stopReason;
     uint32_t oldStopTime;
-    switch (stopInfo->stopTimeSelect)
+    switch (stopInfo->stopReason)
     {
-        case RCL_SchedulerStopTimeSelect_Cmd:
+        case RCL_SchedulerStopReason_Timeout:
             oldStopTime = stopInfo->cmdStopTime;
             break;
 
-        case RCL_SchedulerStopTimeSelect_Sched:
+        case RCL_SchedulerStopReason_Scheduling:
             oldStopTime = stopInfo->schedStopTime;
             break;
         default:
@@ -409,25 +572,105 @@ RCL_StopType RCL_Scheduler_setSchedStopTime(RCL_SchedulerStopInfo *stopInfo, uin
     }
 
     /* Set new stop time and enable it */
-    stopInfo->schedStopTime = schedStopTime;
-    stopInfo->schedStopEnabled = 1;
+    if (sched)
+    {
+        stopInfo->schedStopTime = newStopTime;
+        stopInfo->schedStopEnabled = 1;
+    }
+    else
+    {
+        stopInfo->cmdStopTime = newStopTime;
+        stopInfo->cmdStopEnabled = 1;
+    }
 
     /* Find updated earliest stop time */
     rclSchedulerFindEarliestStopTime(stopInfo);
 
     uint32_t stopTime;
-    /* Scheduler stop time will be active if not cmd, since we just set it */
-    stopTime = (stopInfo->stopTimeSelect == RCL_SchedulerStopTimeSelect_Cmd) ?
+    /* One of the stop times will be set, since we just set it */
+    stopTime = (stopInfo->stopReason == RCL_SchedulerStopReason_Timeout) ?
         stopInfo->cmdStopTime : stopInfo->schedStopTime;
 
     /* Check if stop time has changed */
-    if (oldStopTimeSelect != RCL_SchedulerStopTimeSelect_None || stopTime != oldStopTime)
+    if (oldStopReason != RCL_SchedulerStopReason_None || stopTime != oldStopTime)
     {
         /* Check if stop has been activated */
         if (rclSchedulerState.stopTimeState == RCL_SchedulerStopTimeState_Programmed)
         {
             /* Modify stop time and see if immediate stop is needed */
             immediateStop = RCL_Scheduler_setStopTimes();
+            /* Notify handler that stop time has been changed */
+            RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventStopTimesUpdated);
+        }
+    }
+
+    return immediateStop;
+}
+
+static RCL_StopType rclSchedulerCancelStopTime(RCL_SchedulerStopInfo *stopInfo, bool sched)
+{
+    RCL_StopType immediateStop = RCL_StopType_None;
+
+    /* Store current state of the stop info */
+    RCL_SchedulerStopReason oldStopReason = stopInfo->stopReason;
+    uint32_t oldStopTime;
+    switch (stopInfo->stopReason)
+    {
+        case RCL_SchedulerStopReason_Timeout:
+            oldStopTime = stopInfo->cmdStopTime;
+            break;
+
+        case RCL_SchedulerStopReason_Scheduling:
+            oldStopTime = stopInfo->schedStopTime;
+            break;
+        default:
+            oldStopTime = 0;
+    }
+
+    /* Disable applicable stop time */
+    if (sched)
+    {
+        stopInfo->schedStopEnabled = 0;
+    }
+    else
+    {
+        stopInfo->cmdStopEnabled = 0;
+    }
+
+    /* Find updated earliest stop time */
+    rclSchedulerFindEarliestStopTime(stopInfo);
+
+    if (stopInfo->stopReason == RCL_SchedulerStopReason_None)
+    {
+        if (oldStopReason != RCL_SchedulerStopReason_None && rclSchedulerState.stopTimeState == RCL_SchedulerStopTimeState_Programmed)
+        {
+            /* Cancel stop time */
+            if (stopInfo == &rclSchedulerState.hardStopInfo)
+            {
+                hal_cancel_hard_stop_time();
+            }
+            else
+            {
+                hal_cancel_graceful_stop_time();
+            }
+        }
+    }
+    else
+    {
+        uint32_t stopTime = (stopInfo->stopReason == RCL_SchedulerStopReason_Timeout) ?
+            stopInfo->cmdStopTime : stopInfo->schedStopTime;
+
+        /* Check if stop time has changed */
+        if (stopTime != oldStopTime)
+        {
+            /* Check if stop has been activated */
+            if (rclSchedulerState.stopTimeState == RCL_SchedulerStopTimeState_Programmed)
+            {
+                /* Modify stop time and see if immediate stop is needed */
+                immediateStop = RCL_Scheduler_setStopTimes();
+                /* Notify handler that stop time has been changed */
+                RCL_Scheduler_postEvent(rclSchedulerState.currCmd, RCL_EventStopTimesUpdated);
+            }
         }
     }
 
@@ -455,40 +698,40 @@ static void rclSchedulerFindEarliestStopTime(RCL_SchedulerStopInfo *stopInfo)
                     if (timeDiffSched < timeDiffCmd)
                     {
                         /* Scheduler stop time is first */
-                        stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Sched;
+                        stopInfo->stopReason = RCL_SchedulerStopReason_Scheduling;
                     }
                     else
                     {
                         /* Command stop time is first */
-                        stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Cmd;
+                        stopInfo->stopReason = RCL_SchedulerStopReason_Timeout;
                     }
                 }
                 else
                 {
                     /* Scheduler stop time is already in the past */
-                    stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Sched;
+                    stopInfo->stopReason = RCL_SchedulerStopReason_Scheduling;
                 }
             }
             else
             {
                 /* Command stop time is already in the past */
-                stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Cmd;
+                stopInfo->stopReason = RCL_SchedulerStopReason_Timeout;
             }
         }
         else
         {
             /* Command stop time is the only one */
-            stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Cmd;
+            stopInfo->stopReason = RCL_SchedulerStopReason_Timeout;
         }
     }
     else if (stopInfo->schedStopEnabled)
     {
         /* Scheduler stop time is the only one */
-        stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_Sched;
+        stopInfo->stopReason = RCL_SchedulerStopReason_Scheduling;
     }
     else
     {
-        stopInfo->stopTimeSelect = RCL_SchedulerStopTimeSelect_None;
+        stopInfo->stopReason = RCL_SchedulerStopReason_None;
     }
 }
 

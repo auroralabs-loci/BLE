@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2011-2023, Texas Instruments Incorporated
+ Copyright (c) 2011-2024, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -106,7 +106,7 @@ extern ubleParams_t ubleParams;
  * EXTERNAL FUNCTIONS
  */
 extern bStatus_t uble_buildAndPostEvt(ubleEvtDst_t evtDst, ubleEvt_t evt,
-                                      char *pMsg, uint16 len);
+                                      uint8 *pMsg, uint16 len);
 
 /*********************************************************************
  * LOCAL VARIABLES
@@ -195,7 +195,7 @@ static ugapMonitorCBs_t ugmAppCBs;
  */
 static bStatus_t ugap_bcastChangeState(ugapBcastState_t state)
 {
-  port_key_t key;
+  volatile port_key_t key;
   bStatus_t status = SUCCESS;
 
   key = port_enterCS_SW();
@@ -338,7 +338,7 @@ static uint8_t ugap_observerChanMapToIndex(uint8_t *pChanMap)
  */
 static bStatus_t ugap_observerChangeState(ugapObserverScan_State_t state)
 {
-  port_key_t key;
+  volatile port_key_t key;
   bStatus_t status = SUCCESS;
 
   key = port_enterCS_SW();
@@ -439,7 +439,7 @@ static bStatus_t ugap_observerChangeState(ugapObserverScan_State_t state)
  */
 static bStatus_t ugap_monitorChangeState(ugapMonitorState_t state)
 {
-  port_key_t key;
+  volatile port_key_t key;
 
   bStatus_t status = SUCCESS;
 
@@ -476,7 +476,7 @@ static bStatus_t ugap_monitorChangeState(ugapMonitorState_t state)
 
     msgStateChange.state = ugmState;
     status = uble_buildAndPostEvt(UBLE_EVTDST_GAP, UGAP_MONITOR_EVT_STATE_CHANGE,
-                                  (char *) &msgStateChange, sizeof(msgStateChange));
+                                  (uint8 *) &msgStateChange, sizeof(msgStateChange));
   }
 
   port_exitCS_SW(key);
@@ -565,7 +565,7 @@ void ugap_clockHandler(uint32_t a0)
  */
 void ugb_advPrepareCB(void)
 {
-  port_key_t key;
+  volatile port_key_t key;
 
   key = port_enterCS_SW();
   if (ubleParams.timeToAdv > 0)
@@ -589,7 +589,7 @@ void ugb_advPrepareCB(void)
 void ugb_advPostprocessCB(bStatus_t status)
 {
   ugapBcastMsgAdvPostprocess_t msg;
-  port_key_t key;
+  volatile port_key_t key;
 
   key = port_enterCS_SW();
 #ifndef RF_MULTIMODE
@@ -634,7 +634,7 @@ void ugb_advPostprocessCB(bStatus_t status)
 void ugap_observerScanIndicationCB(bStatus_t status, uint8_t len, uint8_t *pPayload)
 {
   ugapObserverMsgScanIndication_t msg;
-  port_key_t key;
+  volatile port_key_t key;
 
   key = port_enterCS_SW();
   msg.status = status;
@@ -660,7 +660,7 @@ void ugap_observerScanIndicationCB(bStatus_t status, uint8_t len, uint8_t *pPayl
 static void ugap_observerScanWindowCompleteCB(bStatus_t status)
 {
   ugapObserverMsgScanWindowComplete_t msg;
-  port_key_t key;
+  volatile port_key_t key;
 
   key = port_enterCS_SW();
   msg.status = status;
@@ -688,9 +688,9 @@ static void ugap_observerScanWindowCompleteCB(bStatus_t status)
 static void upag_monitorIndicationCB(bStatus_t status, uint8_t sessionId, uint8_t len, uint8_t *pPayload)
 {
   ugapMsgMonitorIndication_t msg;
-  port_key_t key;
-
+  volatile port_key_t key;
   key = port_enterCS_SW();
+
   msg.status = status;
   msg.sessionId = sessionId;
   msg.len = len;
@@ -699,7 +699,7 @@ static void upag_monitorIndicationCB(bStatus_t status, uint8_t sessionId, uint8_
   /* Post UGAP_MONITOR_EVT_MONITOR_INDICATION to itself so that it is processed
      in the application task's context */
   uble_buildAndPostEvt(UBLE_EVTDST_GAP, UGAP_MONITOR_EVT_MONITOR_INDICATION,
-                       (char *) &msg, sizeof(ugapMsgMonitorIndication_t));
+                       (uint8 *) &msg, sizeof(ugapMsgMonitorIndication_t));
   port_exitCS_SW(key);
 }
 
@@ -715,7 +715,7 @@ static void upag_monitorIndicationCB(bStatus_t status, uint8_t sessionId, uint8_
 static void ugap_monitorCompleteCB(bStatus_t status, uint8_t sessionId)
 {
   ugapMsgMonitorComplete_t msg;
-  port_key_t key;
+  volatile port_key_t key;
 
   key = port_enterCS_SW();
   msg.status = status;
@@ -723,7 +723,7 @@ static void ugap_monitorCompleteCB(bStatus_t status, uint8_t sessionId)
   /* Post UGAP_MONITOR_EVT_MONITOR_COMPLETE to itself so that it is processed
      in the application task's context */
   uble_buildAndPostEvt(UBLE_EVTDST_GAP, UGAP_MONITOR_EVT_MONITOR_COMPLETE,
-                       (char *) &msg, sizeof(ugapMsgMonitorComplete_t));
+                       (uint8 *) &msg, sizeof(ugapMsgMonitorComplete_t));
   port_exitCS_SW(key);
 }
 #endif /* FEATURE_MONITOR */
@@ -1156,7 +1156,6 @@ bStatus_t ugap_monitorRequest(uint8_t  channel,
   {
     return INVALIDPARAMETER;
   }
-
   /* Start monitor scan */
   return ugap_monitorStart();
 }

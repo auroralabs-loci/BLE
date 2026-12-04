@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2009-2023, Texas Instruments Incorporated
+ Copyright (c) 2009-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -145,6 +145,15 @@ extern "C"
  */
 #define GAP_PASSCODE_MAX                 999999
 
+// Limited Discoverable Mode Max ADV Duration [10*ms]
+#define GAP_LIMITED_ADV_MAX_DURATION_10MS       18000
+// Limited Discoverable Mode Min ADV Duration [10*ms]
+#define GAP_LIMITED_ADV_MIN_DURATION_10MS       1
+// Limited Discoverable Mode Min ADV Duration [s]
+#define GAP_LIMITED_ADV_MAX_DURATION_SEC        180
+// Max value of advertising delay in ms
+#define GAP_MAX_ADV_DELAY_MS                    10
+
 /*********************************************************************
  * TYPEDEFS
  */
@@ -219,12 +228,14 @@ extern gapCentralConnCBs_t *pfnCentralConnCBs;
 // Peripheral variables
 extern gapPeripheralConnCBs_t *pfnPeripheralConnCBs;
 
-extern uint16 peripheralConnHandle;
+extern uint16 gParamUpdateConnHandle;
 
 // Common variables
 extern gapAuthStateParams_t *pAuthLink;
 
-extern l2capParamUpdateReq_t peripheralUpdateReq;
+extern l2capParamUpdateReq_t gParamUpdateReq;
+
+extern gapBondMgrCBs_t *pfnBondMgrCBs;
 
 /*********************************************************************
  * GAP Task Functions

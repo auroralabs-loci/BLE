@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023, Texas Instruments Incorporated
+ * Copyright (c) 2022-2024, Texas Instruments Incorporated
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -72,6 +72,7 @@
  *
  * Empirically deduced processing overhead to ensure
  * ClockP_usleep() to be more accurate.
+ * TODO: Revise for CC27XX devices (TIDRIVERS-5793)
  */
 #define ClockP_PROC_OVERHEAD_US (99U)
 
@@ -102,7 +103,7 @@ static List_List ClockP_list;
 static volatile uint32_t ClockP_ticks;
 static uint32_t ClockP_nextScheduledTick;
 static bool ClockP_inWorkFunc;
-static bool ClockP_startDuringWorkFunc;
+static bool ClockP_startOrStopDuringWorkFunc;
 static ClockP_Params ClockP_defaultParams = {
     .startFlag = false,
     .period    = 0,
@@ -138,11 +139,13 @@ void ClockP_startup(void)
         /* Get current value as early as possible */
         nowTick = getClockPTick();
 
-        /* Clear any pending interrupts on SysTimer channel 1 */
-        HWREG(SYSTIM_BASE + SYSTIM_O_ICLR) = SYSTIM_ICLR_EV1_CLR;
+        /* Clear any pending interrupts on SysTimer channel 0 */
+        HWREG(SYSTIM_BASE + SYSTIM_O_ICLR) = SYSTIM_ICLR_EV0_CLR;
 
-        /* Configure SysTimer channel 1 to compare mode */
-        HWREG(SYSTIM_BASE + SYSTIM_O_CH1CFG) = 0;
+        /* Configure SysTimer channel 0 to compare mode with timer resolution of
+         * 1 us.
+         */
+        HWREG(SYSTIM_BASE + SYSTIM_O_CH0CFG) = 0;
 
         /* Make SysTimer halt on CPU debug halt */
         HWREG(SYSTIM_BASE + SYSTIM_O_EMU) = SYSTIM_EMU_HALT_STOP;
@@ -150,22 +153,22 @@ void ClockP_startup(void)
         /* HWI clockHwi is owned by the Power driver, but multiplexed between
          * ClockP and the Power policy (this is handled by the Power driver).
          * All ClockP must do is to set the callback function and mux the
-         * SysTimer channel 1 signal to CPUIRQ16.
+         * SysTimer channel 0 signal to CPUIRQ16.
          */
         HwiP_setFunc(&clockHwi, ClockP_hwiCallback, (uintptr_t)NULL);
-        HWREG(EVTSVT_BASE + EVTSVT_O_CPUIRQ16SEL) = EVTSVT_CPUIRQ16SEL_PUBID_SYSTIM1;
+        HWREG(EVTSVT_BASE + EVTSVT_O_CPUIRQ16SEL) = EVTSVT_CPUIRQ16SEL_PUBID_SYSTIM0;
 
-        /* Set IMASK for channel 1. IMASK is used by the power driver to know
+        /* Set IMASK for channel 0. IMASK is used by the power driver to know
          * which systimer channels are active.
          */
-        HWREG(SYSTIM_BASE + SYSTIM_O_IMSET) = SYSTIM_IMSET_EV1_SET;
+        HWREG(SYSTIM_BASE + SYSTIM_O_IMSET) = SYSTIM_IMSET_EV0_SET;
 
         /* Initialize ClockP variables */
         List_clearList(&ClockP_list);
-        ClockP_ticks               = nowTick;
-        ClockP_nextScheduledTick   = (uint32_t)(nowTick + ClockP_PERIOD_MAX);
-        ClockP_inWorkFunc          = false;
-        ClockP_startDuringWorkFunc = false;
+        ClockP_ticks                     = nowTick;
+        ClockP_nextScheduledTick         = (uint32_t)(nowTick + ClockP_PERIOD_MAX);
+        ClockP_inWorkFunc                = false;
+        ClockP_startOrStopDuringWorkFunc = false;
 
         ClockP_initialized = true;
 
@@ -203,10 +206,28 @@ void ClockP_scheduleNextTick(uint32_t absTick)
     /* Reprogram the timer for the new period and next interrupt */
     uint32_t newSystim = (uint32_t)(absTick * ClockP_TICK_PERIOD);
 
-    /* Note: Channel interrupt flag is automatically cleared when writing a
-     * compare value
+    /* At this point, we no longer care about the previously set compare value,
+     * but we might end up getting a pending interrupt from the old compare
+     * value because it could now be in the past. To prevent the the CPU from
+     * vectoring to the ISR for the wrong compare value, the pending interrupt
+     * needs to be cleared, but before that is done, the channel also needs to
+     * be un-armed. This is for the case where the interrupt would become
+     * pending after clearing the interrupt, but before updating the compare
+     * value.
      */
-    HWREG(SYSTIM_BASE + SYSTIM_O_CH1CC) = newSystim;
+
+    /* Un-arm SysTimer channel 0 */
+    HWREG(SYSTIM_BASE + SYSTIM_O_ARMCLR) = SYSTIM_ARMCLR_CH0_CLR;
+
+    /* Clear pending interrupt */
+    HwiP_clearInterrupt(INT_CPUIRQ16);
+
+    /* Note: Channel interrupt flag is automatically cleared when writing a
+     * compare value, but the pending status is not cleared in NVIC, which is
+     * why the above two statements are needed.
+     * Writing a new compare value will re-arm the channel.
+     */
+    HWREG(SYSTIM_BASE + SYSTIM_O_CH0CC) = newSystim;
 
     /* Remember this */
     ClockP_nextScheduledTick = absTick;
@@ -216,6 +237,9 @@ void ClockP_scheduleNextTick(uint32_t absTick)
  *  ======== ClockP_walkQueueDynamic ========
  *  Walk the Clock Queue for TickMode_DYNAMIC, optionally servicing a
  *  specific tick
+ *
+ *  Returns the number of ticks from thisTick to the next timeout.
+ *  If no future timeouts exists, ~0 is returned.
  */
 uint32_t ClockP_walkQueueDynamic(bool service, uint32_t thisTick)
 {
@@ -231,7 +255,7 @@ uint32_t ClockP_walkQueueDynamic(bool service, uint32_t thisTick)
 
         obj = (ClockP_Obj *)elem;
 
-        /* If  the object is active ... */
+        /* If the object is active ... */
         if (obj->active == true)
         {
 
@@ -259,13 +283,13 @@ uint32_t ClockP_walkQueueDynamic(bool service, uint32_t thisTick)
                 }
             }
 
-            /* If object still active update distance to soonest tick */
+            /* If object is still active, update distance to soonest timeout */
             if (obj->active == true)
             {
 
                 delta = obj->currTimeout - thisTick;
 
-                /* If this is the soonest tick update distance to soonest */
+                /* If this is the soonest timeout, update distance to soonest */
                 if (delta < distance)
                 {
                     distance = delta;
@@ -283,13 +307,28 @@ uint32_t ClockP_walkQueueDynamic(bool service, uint32_t thisTick)
  */
 void ClockP_workFuncDynamic(uintptr_t arg)
 {
-    uint32_t distance;
-    uint32_t serviceTickAbs;
-    uint32_t nowToNextService;
-    uint32_t skippable;
-    uint32_t nowTick;
-    uint32_t nextTick;
     uintptr_t hwiKey;
+
+    /* The tick count at the entry of this function. This is our definition of
+     * "now".
+     */
+    uint32_t nowTick;
+
+    /* The tick count for the current timeout to service */
+    uint32_t timeoutTick;
+
+    /* The number of ticks between the current timeout to service and the next
+     * timeout.
+     */
+    uint32_t distance;
+
+    /* The number of ticks since the current timeout to service relative to now.
+     * (nowTick)
+     */
+    uint32_t ticksSinceTimeout;
+
+    /* The next tick to schedule at the end of this function */
+    uint32_t nextTick;
 
     hwiKey = HwiP_disable();
 
@@ -297,56 +336,69 @@ void ClockP_workFuncDynamic(uintptr_t arg)
     nowTick = getClockPTick();
 
     /* Set flags while actively servicing queue */
-    ClockP_inWorkFunc          = true;
-    ClockP_startDuringWorkFunc = false;
+    ClockP_inWorkFunc                = true;
+    ClockP_startOrStopDuringWorkFunc = false;
 
-    /* Determine first tick expiration to service (the anticipated next tick) */
-    serviceTickAbs   = ClockP_nextScheduledTick;
-    /* Number of ticks from now until next scheduled tick */
-    nowToNextService = nowTick - serviceTickAbs;
+    /* Determine the first expired timeout to service.
+     * This function will be called by ClockP_hwiCallback after the "next
+     * scheduled tick" has expired. The "next scheduled tick" will therefore be
+     * now or in the past (until it is updated at the end of this function).
+     * The "next scheduled tick" will either be the value of a timeout or it
+     * will be a dummy tick that was scheduled ClockP_PERIOD_MAX ticks into the
+     * future. In both scenarios the "next scheduled tick" will be treated as a
+     * timeout. If it was a dummy tick, it will just result in no timeouts being
+     * serviced for that specific tick.
+     */
+    timeoutTick       = ClockP_nextScheduledTick;
+    /* Number of ticks since the timeout to service */
+    ticksSinceTimeout = nowTick - timeoutTick;
 
     HwiP_restore(hwiKey);
 
+    /* In the first iteration of below loop, the distance is set to 0, to ensure
+     * that the the first expired timeout will be serviced.
+     */
     distance = 0;
 
-    /* Walk queue until we catch up to current tick count */
-    while (nowToNextService >= distance)
+    /* Walk queue until the next timeout is in the future. */
+    while (ticksSinceTimeout >= distance)
     {
-        serviceTickAbs += distance;
-        nowToNextService -= distance;
-        distance = ClockP_walkQueueDynamic(true, serviceTickAbs);
+        /* Determine the next timeout to service */
+        timeoutTick += distance;
+        /* Number of ticks since the timeout */
+        ticksSinceTimeout -= distance;
+        /* Walk queue and service timeout(s) and return the distance to the next
+         * timeout.
+         */
+        distance = ClockP_walkQueueDynamic(true, timeoutTick);
     }
 
     hwiKey = HwiP_disable();
 
-    /* If ClockP_start() was called during processing of Q, re-walk to
-     * update distance */
-    if (ClockP_startDuringWorkFunc == true)
+    /* If ClockP_start() or ClockP_stop() was called during processing of queue,
+     * re-walk to update distance.
+     */
+    if (ClockP_startOrStopDuringWorkFunc == true)
     {
-        distance = ClockP_walkQueueDynamic(false, serviceTickAbs);
+        distance = ClockP_walkQueueDynamic(false, timeoutTick);
     }
 
-    /* If no active timeouts then skip the maximum supported by the timer */
-    if (distance == ~0)
+    /* Cap the distance to the maximum distance supported by the timer */
+    if (distance > ClockP_PERIOD_MAX)
     {
-        skippable = ClockP_PERIOD_MAX;
+        distance = ClockP_PERIOD_MAX;
     }
-    /* Else, finalize how many ticks can skip */
-    else
-    {
-        skippable = distance - nowToNextService;
-        if (skippable > ClockP_PERIOD_MAX)
-        {
-            skippable = ClockP_PERIOD_MAX;
-        }
-    }
-    nextTick = serviceTickAbs + skippable;
+
+    /* Next tick is the latest timeout that was serviced plus the distance to
+     * the next timeout.
+     */
+    nextTick = timeoutTick + distance;
 
     /* Reprogram for next expected tick */
     ClockP_scheduleNextTick(nextTick);
 
     ClockP_inWorkFunc = false;
-    ClockP_ticks      = serviceTickAbs;
+    ClockP_ticks      = timeoutTick;
 
     HwiP_restore(hwiKey);
 }
@@ -356,11 +408,11 @@ void ClockP_workFuncDynamic(uintptr_t arg)
  */
 void ClockP_hwiCallback(uintptr_t arg)
 {
-    /* ClockP is using raw SysTimer channel 1 interrupt. Clearing the channel 1
+    /* ClockP is using raw SysTimer channel 0 interrupt. Clearing the channel 0
      * flag is strictly not necessary, but doing it here to avoid confusion for
      * anyone using the SysTimer combined event.
      */
-    HWREG(SYSTIM_BASE + SYSTIM_O_ICLR) = SYSTIM_ICLR_EV1_CLR;
+    HWREG(SYSTIM_BASE + SYSTIM_O_ICLR) = SYSTIM_ICLR_EV0_CLR;
 
     /* Run worker function */
     ClockP_workFuncDynamic(arg);
@@ -512,7 +564,7 @@ void ClockP_start(ClockP_Handle handle)
 
         if (ClockP_inWorkFunc == true)
         {
-            ClockP_startDuringWorkFunc = true;
+            ClockP_startOrStopDuringWorkFunc = true;
         }
     }
 
@@ -526,8 +578,76 @@ void ClockP_start(ClockP_Handle handle)
 void ClockP_stop(ClockP_Handle handle)
 {
     ClockP_Obj *obj = (ClockP_Obj *)handle;
+    uintptr_t key   = HwiP_disable();
+
+    uint32_t nowTick;
+    uint32_t nowDelta;
+    uint32_t scheduledTick;
+    uint32_t scheduledDelta;
+    uint32_t newScheduledTickDelta;
 
     obj->active = false;
+
+    if (ClockP_inWorkFunc)
+    {
+        /* If in the work function, let it handle scheduling the next tick */
+        ClockP_startOrStopDuringWorkFunc = true;
+    }
+    else
+    {
+        /* Re-compute next scheduled tick, if the current one is the timeout of
+         * the stopped clock.
+         */
+        if (obj->currTimeout == ClockP_nextScheduledTick)
+        {
+            /* Get current tick count */
+            nowTick = getClockPTick();
+
+            nowDelta       = nowTick - ClockP_ticks;
+            scheduledTick  = ClockP_nextScheduledTick;
+            scheduledDelta = scheduledTick - ClockP_ticks;
+
+            /* Check if "now" is before the next scheduled tick.
+             * If "now" is after the next scheduled tick (i.e. the next
+             * scheduled tick is in the past), then there will be a pending
+             * interrupt, and the rescheduling will be done in
+             * ClockP_workFuncDynamic(), instead of below.
+             */
+            if (nowDelta < scheduledDelta)
+            {
+                /* Determine distance to next tick */
+                newScheduledTickDelta = ClockP_walkQueueDynamic(false, nowTick);
+
+                /* Cap the distance to the maximum distance supported by the timer */
+                if (newScheduledTickDelta > ClockP_PERIOD_MAX)
+                {
+                    newScheduledTickDelta = ClockP_PERIOD_MAX;
+                }
+
+                /* Schedule the next tick */
+                ClockP_scheduleNextTick(nowTick + newScheduledTickDelta);
+
+                ClockP_ticks = nowTick;
+            }
+        }
+    }
+
+    HwiP_restore(key);
+}
+
+/*
+ *  ======== ClockP_setFunc ========
+ */
+void ClockP_setFunc(ClockP_Handle handle, ClockP_Fxn clockFxn, uintptr_t arg)
+{
+    ClockP_Obj *obj = (ClockP_Obj *)handle;
+
+    uintptr_t key = HwiP_disable();
+
+    obj->fxn = clockFxn;
+    obj->arg = arg;
+
+    HwiP_restore(key);
 }
 
 /*

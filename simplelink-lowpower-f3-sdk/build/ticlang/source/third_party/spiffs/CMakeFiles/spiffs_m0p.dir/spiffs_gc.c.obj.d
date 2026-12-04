@@ -1,0 +1,26 @@
+CMakeFiles/spiffs_m0p.dir/spiffs_gc.c.obj: \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/spiffs/spiffs_gc.c \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/spiffs/spiffs.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/spiffs/spiffs_config.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stddef.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_ptrdiff_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_size_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_wchar_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_null.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_max_align_t.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/__stddef_offsetof.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/clang/18/include/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/_ti_config.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/linkage.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/_stdint40.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/cdefs.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_types.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_limits.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/machine/_stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/sys/_stdint.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/string.h \
+  /home/melisa/ti/ccs2041/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/include/c/xlocale/_string.h \
+  /home/melisa/BLE/simplelink-lowpower-f3-sdk/source/third_party/spiffs/spiffs_nucleus.h

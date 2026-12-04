@@ -9,7 +9,7 @@
 
  ******************************************************************************
  
- Copyright (c) 2016-2023, Texas Instruments Incorporated
+ Copyright (c) 2016-2024, Texas Instruments Incorporated
 
  All rights reserved not granted herein.
  Limited License.
@@ -72,6 +72,10 @@
 
 #ifndef MAP_DIRECT_H
 #define MAP_DIRECT_H
+
+#include "ll_common.h"
+#include "hci_event.h"
+#include "ll_ae.h"
 
 // Link Layer
 #define MAP_LL_AddDeviceToResolvingList                              LL_AddDeviceToResolvingList
@@ -157,6 +161,12 @@
 #define MAP_LL_EXT_SetTxPower                                        LL_EXT_SetTxPower
 #define MAP_LL_EXT_SetTxPowerDbm                                     LL_EXT_SetTxPowerDbm
 #define MAP_LL_EXT_SetTxPowerCback                                   LL_EXT_SetTxPowerCback
+#define MAP_LL_EXT_GetRxStats                                        LL_EXT_GetRxStats
+#define MAP_LL_EXT_GetRxStatsCback                                   LL_EXT_GetRxStatsCback
+#define MAP_LL_EXT_GetTxStats                                        LL_EXT_GetTxStats
+#define MAP_LL_EXT_GetTxStatsCback                                   LL_EXT_GetTxStatsCback
+#define MAP_LL_EXT_GetCoexStats                                      LL_EXT_GetCoexStats
+#define MAP_LL_EXT_GetCoexStatsCback                                 LL_EXT_GetCoexStatsCback
 #define MAP_LL_ChannelSelectionAlgorithmCback                        LL_ChannelSelectionAlgorithmCback
 #define MAP_LL_EncChangeCback                                        LL_EncChangeCback
 #define MAP_LL_EncKeyRefreshCback                                    LL_EncKeyRefreshCback
@@ -165,8 +175,6 @@
 #define MAP_LL_EncLtkReqCback                                        LL_EncLtkReqCback
 #define MAP_LL_Encrypt                                               LL_Encrypt
 #define MAP_LL_EnhancedConnectionCompleteCback                       LL_EnhancedConnectionCompleteCback
-#define MAP_LL_EnhancedRxTest                                        LL_EnhancedRxTest
-#define MAP_LL_EnhancedTxTest                                        LL_EnhancedTxTest
 #define MAP_LL_GenerateDHKeyCmd                                      LL_GenerateDHKeyCmd
 #define MAP_LL_GenerateDHKeyCompleteEventCback                       LL_GenerateDHKeyCompleteEventCback
 #define MAP_LL_GetNumActiveConns                                     LL_GetNumActiveConns
@@ -197,7 +205,6 @@
 #define MAP_LL_PRIV_TeardownPrivacy                                  LL_PRIV_TeardownPrivacy
 #define MAP_LL_PRIV_UpdateExtALEntry                                 LL_PRIV_UpdateExtALEntry
 #define MAP_LL_PRIV_UpdateRL                                         LL_PRIV_UpdateRL
-#define MAP_LL_PhyUpdateCompleteEventCback                           LL_PhyUpdateCompleteEventCback
 #define MAP_LL_ProcessEvent                                          LL_ProcessEvent
 #define MAP_LL_PseudoRand                                            LL_PseudoRand
 #define MAP_LL_RX_bm_alloc                                           LL_RX_bm_alloc
@@ -215,7 +222,6 @@
 #define MAP_LL_ReadLocalVersionInfo                                  LL_ReadLocalVersionInfo
 #define MAP_LL_ReadMaxDataLen                                        LL_ReadMaxDataLen
 #define MAP_LL_ReadPeerResolvableAddress                             LL_ReadPeerResolvableAddress
-#define MAP_LL_ReadPhy                                               LL_ReadPhy
 #define MAP_LL_ReadRemoteUsedFeatures                                LL_ReadRemoteUsedFeatures
 #define MAP_LL_ReadRemoteUsedFeaturesCompleteCback                   LL_ReadRemoteUsedFeaturesCompleteCback
 #define MAP_LL_ReadRemoteVersionInfo                                 LL_ReadRemoteVersionInfo
@@ -237,16 +243,16 @@
 #define MAP_LL_SetAdvData                                            LL_SetAdvData
 #define MAP_LL_SetAdvParam                                           LL_SetAdvParam
 #define MAP_LL_SetDataLen                                            LL_SetDataLen
-#define MAP_LL_SetDefaultPhy                                         LL_SetDefaultPhy
 #define MAP_LL_SetPrivacyMode                                        LL_SetPrivacyMode
-#define MAP_LL_SetPhy                                                LL_SetPhy
 #define MAP_LL_SetRandomAddress                                      LL_SetRandomAddress
 #define MAP_LL_SetResolvablePrivateAddressTimeout                    LL_SetResolvablePrivateAddressTimeout
 #define MAP_LL_SetScanControl                                        LL_SetScanControl
 #define MAP_LL_SetScanParam                                          LL_SetScanParam
 #define MAP_LL_SetScanRspData                                        LL_SetScanRspData
+#define MAP_LL_SetHostFeature                                        LL_SetHostFeature
 #define MAP_LL_StartEncrypt                                          LL_StartEncrypt
 #define MAP_LL_TX_bm_alloc                                           LL_TX_bm_alloc
+#define MAP_LL_TX_bm_free                                            LL_TX_bm_free
 #define MAP_LL_TxData                                                LL_TxData
 #define MAP_LL_WriteAuthPayloadTimeout                               LL_WriteAuthPayloadTimeout
 #define MAP_LL_WriteDefaultDataLen                                   LL_WriteDefaultDataLen
@@ -255,12 +261,22 @@
 #define MAP_AL_ClearEntry                                            AL_ClearEntry
 #define MAP_AL_ClearIgnoreList                                       AL_ClearIgnoreList
 #define MAP_AL_FindEntry                                             AL_FindEntry
+#define MAP_AL_GetALPtr                                              AL_GetALPtr
 #define MAP_AL_GetNumFreeEntries                                     AL_GetNumFreeEntries
 #define MAP_AL_GetSize                                               AL_GetSize
 #define MAP_AL_Init                                                  AL_Init
+#define MAP_AL_Scan_Init                                             AL_Scan_Init
 #define MAP_AL_RemoveEntry                                           AL_RemoveEntry
 #define MAP_AL_SetAlIgnore                                           AL_SetAlIgnore
-#define MAP_hciInitEventMasks                                        hciInitEventMasks
+#define MAP_HCI_InitEventMasks                                       HCI_InitEventMasks
+#define MAP_HCI_SetEventMaskPage1                                    HCI_SetEventMaskPage1
+#define MAP_HCI_SetEventMaskPage2                                    HCI_SetEventMaskPage2
+#define MAP_HCI_SetEventMaskLe                                       HCI_SetEventMaskLe
+#define MAP_HCI_CheckEventMaskPage1                                  HCI_CheckEventMaskPage1
+#define MAP_HCI_CheckEventMaskPage2                                  HCI_CheckEventMaskPage2
+#define MAP_HCI_CheckEventMaskLe                                     HCI_CheckEventMaskLe
+#define MAP_HCI_AeAdvCback                                           HCI_AeAdvCback
+#define MAP_HCI_AeScanCback                                          HCI_AeScanCback
 #define MAP_llActiveTask                                             llActiveTask
 #define MAP_llAdv_TaskAbort                                          llAdv_TaskAbort
 #define MAP_llAdv_TaskConnect                                        llAdv_TaskConnect
@@ -270,6 +286,7 @@
 #define MAP_llAtLeastTwoChans                                        llAtLeastTwoChans
 #define MAP_llCBTimer_AptoExpiredCback                               llCBTimer_AptoExpiredCback
 #define MAP_llCalcScaFactor                                          llCalcScaFactor
+#define MAP_llCalcPeriodicScaDriftPerInterval                        llCalcPeriodicScaDriftPerInterval
 #define MAP_llCheckForLstoDuringSL                                   llCheckForLstoDuringSL
 #define MAP_llCheckRxBuffers                                         llCheckRxBuffers
 #define MAP_llCheckAcceptListUsage                                   llCheckAcceptListUsage
@@ -309,20 +326,18 @@
 #define MAP_llGetNextDataChanAlgo2                                   llGetNextDataChanAlgo2
 #define MAP_llGetNumTasks                                            llGetNumTasks
 #define MAP_llGenPrnE                                                llGenPrnE
-#define MAP_llGetRfOverrideRegs                                      llGetRfOverrideRegs
 #define MAP_llGetSlowestPhy                                          llGetSlowestPhy
 #define MAP_llGetTask                                                llGetTask
 #define MAP_llGetTaskState                                           llGetTaskState
 #define MAP_llGetTxPower                                             llGetTxPower
-#define MAP_llGtElevenTransitionsInLsh                               llGtElevenTransitionsInLsh
 #define MAP_llGtSixConsecZerosOrOnes                                 llGtSixConsecZerosOrOnes
 #define MAP_llGtTwentyFourTransitions                                llGtTwentyFourTransitions
 #define MAP_llHaltRadio                                              llHaltRadio
 #define MAP_llHardwareError                                          llHardwareError
 #define MAP_llInitRAT                                                llInitRAT
 #define MAP_llInit_TaskConnect                                       llInit_TaskConnect
+#define MAP_llExtInit_ResolveConnRsp                                 llExtInit_ResolveConnRsp
 #define MAP_llInit_TaskEnd                                           llInit_TaskEnd
-#define MAP_llLtThreeOnesInLsb                                       llLtThreeOnesInLsb
 #define MAP_llLtTwoChangesInLastSixBits                              llLtTwoChangesInLastSixBits
 #define MAP_llMemCopyDst                                             llMemCopyDst
 #define MAP_llMemCopySrc                                             llMemCopySrc
@@ -363,37 +378,18 @@
 #define MAP_llSetTxPwrLegacy                                         llSetTxPwrLegacy
 #define MAP_llSetupAdv                                               llSetupAdv
 #define MAP_llSetupAdvDataEntryQueue                                 llSetupAdvDataEntryQueue
-#define MAP_llSetupConnParamReq                                      llSetupConnParamReq
-#define MAP_llSetupConnParamRsp                                      llSetupConnParamRsp
 #define MAP_llSetupConnRxDataEntryQueue                              llSetupConnRxDataEntryQueue
 #define MAP_llAddTxDataEntry                                         llAddTxDataEntry
-#define MAP_llSetupEncReq                                            llSetupEncReq
-#define MAP_llSetupEncRsp                                            llSetupEncRsp
-#define MAP_llSetupFeatureSetReq                                     llSetupFeatureSetReq
-#define MAP_llSetupFeatureSetRsp                                     llSetupFeatureSetRsp
 #define MAP_llSetupInit                                              llSetupInit
 #define MAP_llSetupInitDataEntryQueue                                llSetupInitDataEntryQueue
-#define MAP_llSetupLenCtrlPkt                                        llSetupLenCtrlPkt
 #define MAP_llSetupNextCentralEvent                                  llSetupNextCentralEvent
 #define MAP_llSetupNextPeripheralEvent                               llSetupNextPeripheralEvent
-#define MAP_llSetupPauseEncReq                                       llSetupPauseEncReq
-#define MAP_llSetupPauseEncRsp                                       llSetupPauseEncRsp
-#define MAP_llSetupPhyCtrlPkt                                        llSetupPhyCtrlPkt
-#define MAP_llSetupPingReq                                           llSetupPingReq
-#define MAP_llSetupPingRsp                                           llSetupPingRsp
 #define MAP_llSetupRATChanCompare                                    llSetupRATChanCompare
-#define MAP_llSetupRejectInd                                         llSetupRejectInd
-#define MAP_llSetupRejectIndExt                                      llSetupRejectIndExt
 #define MAP_llSetupRfHal                                             llSetupRfHal
 #define MAP_llSetupScan                                              llSetupScan
 #define MAP_llSetupScanDataEntryQueue                                llSetupScanDataEntryQueue
-#define MAP_llSetupStartEncReq                                       llSetupStartEncReq
-#define MAP_llSetupStartEncRsp                                       llSetupStartEncRsp
-#define MAP_llSetupTermInd                                           llSetupTermInd
-#define MAP_llSetupUnknownRsp                                        llSetupUnknownRsp
-#define MAP_llSetupUpdateChanReq                                     llSetupUpdateChanReq
-#define MAP_llSetupUpdateParamReq                                    llSetupUpdateParamReq
-#define MAP_llSetupVersionIndReq                                     llSetupVersionIndReq
+#define MAP_llSetupPeriodicScanDataEntryQueue                        llSetupPeriodicScanDataEntryQueue
+#define MAP_llSetupCtrlPkt                                           llSetupCtrlPkt
 #define MAP_llShellSortActiveConns                                   llShellSortActiveConns
 #define MAP_llSortActiveConns                                        llSortActiveConns
 #define MAP_llTaskError                                              llTaskError
@@ -427,7 +423,6 @@
 #define MAP_LL_PM_SetPowerMgrRequirements                            LL_PM_SetPowerMgrRequirements
 #define MAP_LL_PM_ReleasePowerMgrRequirements                        LL_PM_ReleasePowerMgrRequirements
 #define MAP_LL_PM_PowerOnRfCoreOptimize                              LL_PM_PowerOnRfCoreOptimize
-#define MAP_LL_PM_PowerOnRfCoreOptimize                              LL_PM_PowerOnRfCoreOptimize
 #define MAP_LL_PM_SendWakeUpCmd                                      LL_PM_SendWakeUpCmd
 #define MAP_LL_PM_WakeupHandler                                      LL_PM_WakeupHandler
 #define MAP_LL_PM_PowerOffRfCoreOptimize                             LL_PM_PowerOffRfCoreOptimize
@@ -436,6 +431,7 @@
 #define MAP_ll_eccInit                                               ll_eccInit
 #define MAP_ll_ReadLocalP256PublicKey                                ll_ReadLocalP256PublicKey
 #define MAP_ll_GenerateDHKey                                         ll_GenerateDHKey
+#define MAP_llSetupDataEntry                                         llSetupDataEntry
 
 // V5.0
 #define MAP_LL_ReadPhy                                               LL_ReadPhy
@@ -484,11 +480,9 @@
 #define MAP_HCI_EXT_SetFreqTuneCmd                                   HCI_EXT_SetFreqTuneCmd
 #define MAP_HCI_EXT_SetLocalSupportedFeaturesCmd                     HCI_EXT_SetLocalSupportedFeaturesCmd
 #define MAP_HCI_EXT_SetMaxDataLenCmd                                 HCI_EXT_SetMaxDataLenCmd
-#define MAP_HCI_EXT_SetMaxDtmTxPowerCmd                              HCI_EXT_SetMaxDtmTxPowerCmd
 #define MAP_HCI_EXT_SetRxGainCmd                                     HCI_EXT_SetRxGainCmd
 #define MAP_HCI_EXT_SetSCACmd                                        HCI_EXT_SetSCACmd
 #define MAP_HCI_EXT_SetPeripheralLatencyOverrideCmd                  HCI_EXT_SetPeripheralLatencyOverrideCmd
-#define MAP_HCI_EXT_SetTxPowerCmd                                    HCI_EXT_SetTxPowerCmd
 #define MAP_HCI_EXT_SetTxPowerDbmCmd                                 HCI_EXT_SetTxPowerDbmCmd
 #define MAP_HCI_EXT_SetVirtualAdvAddrCmd                             HCI_EXT_SetVirtualAdvAddrCmd
 #define MAP_HCI_EXT_ReadRandAddr                                     HCI_EXT_ReadRandAddr
@@ -497,7 +491,11 @@
 #define MAP_HCI_EXT_SetQOSDefaultParameters                          HCI_EXT_SetQOSDefaultParameters
 #define MAP_HCI_EXT_SetHostDefChanClassificationCmd                  HCI_EXT_SetHostDefChanClassificationCmd
 #define MAP_HCI_EXT_SetHostConnChanClassificationCmd                 HCI_EXT_SetHostConnChanClassificationCmd
+#ifdef HOST_CONFIG
 #define MAP_HCI_HardwareErrorEvent                                   HCI_HardwareErrorEvent
+#else
+#define MAP_HCI_HardwareErrorEvent                                   HCI_HardwareErrorEvent_raw
+#endif
 #define MAP_HCI_HostBufferSizeCmd                                    HCI_HostBufferSizeCmd
 #define MAP_HCI_HostNumCompletedPktCmd                               HCI_HostNumCompletedPktCmd
 #define MAP_HCI_LE_AddDeviceToResolvingListCmd                       HCI_LE_AddDeviceToResolvingListCmd
@@ -508,10 +506,6 @@
 #define MAP_HCI_LE_CreateConnCancelCmd                               HCI_LE_CreateConnCancelCmd
 #define MAP_HCI_LE_CreateConnCmd                                     HCI_LE_CreateConnCmd
 #define MAP_HCI_LE_EncryptCmd                                        HCI_LE_EncryptCmd
-#define MAP_HCI_LE_EnhancedRxTestCmd                                 HCI_LE_EnhancedRxTestCmd
-#define MAP_HCI_LE_EnhancedTxTestCmd                                 HCI_LE_EnhancedTxTestCmd
-#define MAP_HCI_LE_EnhancedCteRxTestCmd                              HCI_LE_EnhancedCteRxTestCmd
-#define MAP_HCI_LE_EnhancedCteTxTestCmd                              HCI_LE_EnhancedCteTxTestCmd
 #define MAP_HCI_LE_GenerateDHKeyCmd                                  HCI_LE_GenerateDHKeyCmd
 #define MAP_HCI_LE_LtkReqNegReplyCmd                                 HCI_LE_LtkReqNegReplyCmd
 #define MAP_HCI_LE_LtkReqReplyCmd                                    HCI_LE_LtkReqReplyCmd
@@ -524,7 +518,6 @@
 #define MAP_HCI_LE_ReadLocalSupportedFeaturesCmd                     HCI_LE_ReadLocalSupportedFeaturesCmd
 #define MAP_HCI_LE_ReadMaxDataLenCmd                                 HCI_LE_ReadMaxDataLenCmd
 #define MAP_HCI_LE_ReadPeerResolvableAddressCmd                      HCI_LE_ReadPeerResolvableAddressCmd
-#define MAP_HCI_LE_ReadPhyCmd                                        HCI_LE_ReadPhyCmd
 #define MAP_HCI_LE_ReadRemoteUsedFeaturesCmd                         HCI_LE_ReadRemoteUsedFeaturesCmd
 #define MAP_HCI_LE_ReadResolvingListSizeCmd                          HCI_LE_ReadResolvingListSizeCmd
 #define MAP_HCI_LE_ReadSuggestedDefaultDataLenCmd                    HCI_LE_ReadSuggestedDefaultDataLenCmd
@@ -540,11 +533,9 @@
 #define MAP_HCI_LE_SetAdvEnableCmd                                   HCI_LE_SetAdvEnableCmd
 #define MAP_HCI_LE_SetAdvParamCmd                                    HCI_LE_SetAdvParamCmd
 #define MAP_HCI_LE_SetDataLenCmd                                     HCI_LE_SetDataLenCmd
-#define MAP_HCI_LE_SetDefaultPhyCmd                                  HCI_LE_SetDefaultPhyCmd
 #define MAP_HCI_LE_SetEventMaskCmd                                   HCI_LE_SetEventMaskCmd
 #define MAP_HCI_LE_SetHostChanClassificationCmd                      HCI_LE_SetHostChanClassificationCmd
 #define MAP_HCI_LE_SetPrivacyModeCmd                                 HCI_LE_SetPrivacyModeCmd
-#define MAP_HCI_LE_SetPhyCmd                                         HCI_LE_SetPhyCmd
 #define MAP_HCI_LE_SetRandomAddressCmd                               HCI_LE_SetRandomAddressCmd
 #define MAP_HCI_LE_SetResolvablePrivateAddressTimeoutCmd             HCI_LE_SetResolvablePrivateAddressTimeoutCmd
 #define MAP_HCI_LE_SetScanEnableCmd                                  HCI_LE_SetScanEnableCmd
@@ -572,6 +563,7 @@
 #define MAP_HCI_SetControllerToHostFlowCtrlCmd                       HCI_SetControllerToHostFlowCtrlCmd
 #define MAP_HCI_SetEventMaskCmd                                      HCI_SetEventMaskCmd
 #define MAP_HCI_SetEventMaskPage2Cmd                                 HCI_SetEventMaskPage2Cmd
+#define MAP_HCI_SendEventToHost                                      HCI_SendEventToHost
 #define MAP_HCI_ValidConnTimeParams                                  HCI_ValidConnTimeParams
 #define MAP_HCI_VendorSpecifcCommandCompleteEvent                    HCI_VendorSpecifcCommandCompleteEvent
 #define MAP_HCI_WriteAuthPayloadTimeoutCmd                           HCI_WriteAuthPayloadTimeoutCmd
@@ -618,6 +610,7 @@
 #define MAP_llSetAETimeConsume                                       llSetAETimeConsume
 #define MAP_llDetachNode                                             llDetachNode
 #define MAP_llAddAdvSortedEntry                                      llAddAdvSortedEntry
+#define MAP_llRemoveAdvSortedEntry                                   llRemoveAdvSortedEntry
 #define MAP_llAllocRfMem                                             llAllocRfMem
 #define MAP_llSetupExtAdvLegacy                                      llSetupExtAdvLegacy
 #define MAP_llSetupExtScan                                           llSetupExtScan
@@ -636,10 +629,7 @@
 #define MAP_llEndExtAdvTask                                          llEndExtAdvTask
 #define MAP_llEndExtScanTask                                         llEndExtScanTask
 #define MAP_llEndExtInitTask                                         llEndExtInitTask
-// RF Post Processing
-#define MAP_llExtAdv_PostProcess                                     llExtAdv_PostProcess
-#define MAP_llExtScan_PostProcess                                    llExtScan_PostProcess
-#define MAP_llExtInit_PostProcess                                    llExtInit_PostProcess
+#define MAP_llPrepareAndUpdateAlEntry                                llPrepareAndUpdateAlEntry
 // RF Event Processing
 #define MAP_llSendAdvSetTermEvent                                    llSendAdvSetTermEvent
 #define MAP_llSendAdvSetEndEvent                                     llSendAdvSetEndEvent
@@ -665,6 +655,7 @@
 #define MAP_linkDB_State                                             linkDB_State
 #define MAP_linkDB_Update                                            linkDB_Update
 #define MAP_linkDB_UpdateMTU                                         linkDB_UpdateMTU
+#define MAP_linkDB_UpdateOwnAddrType                                 linkDB_UpdateOwnAddrType
 #define MAP_linkDB_reportStatusChange                                linkDB_reportStatusChange
 #define MAP_linkDB_SecurityModeSCOnly                                linkDB_SecurityModeSCOnly
 #define MAP_linkDB_updateConnParam                                   linkDB_updateConnParam
@@ -676,12 +667,9 @@
 #define MAP_L2CAP_CmdReject                                          L2CAP_CmdReject
 #define MAP_L2CAP_ConnParamUpdateReq                                 L2CAP_ConnParamUpdateReq
 #define MAP_L2CAP_ConnParamUpdateRsp                                 L2CAP_ConnParamUpdateRsp
-#define MAP_L2CAP_DisconnectReq                                      L2CAP_DisconnectReq
 #define MAP_L2CAP_GetMTU                                             L2CAP_GetMTU
 #define MAP_L2CAP_GetParamValue                                      L2CAP_GetParamValue
 #define MAP_L2CAP_HostNumCompletedPkts                               L2CAP_HostNumCompletedPkts
-#define MAP_L2CAP_ParseConnectReq                                    L2CAP_ParseConnectReq
-#define MAP_L2CAP_ParseFlowCtrlCredit                                L2CAP_ParseFlowCtrlCredit
 #define MAP_L2CAP_ParseParamUpdateReq                                L2CAP_ParseParamUpdateReq
 #define MAP_L2CAP_RegisterApp                                        L2CAP_RegisterApp
 #define MAP_L2CAP_SendData                                           L2CAP_SendData
@@ -694,30 +682,23 @@
 #define MAP_l2capAllocPsm                                            l2capAllocPsm
 #define MAP_l2capBuildConnectRsp                                     l2capBuildConnectRsp
 #define MAP_l2capBuildDisconnectReq                                  l2capBuildDisconnectReq
-#define MAP_l2capBuildDisconnectRsp                                  l2capBuildDisconnectRsp
 #define MAP_l2capBuildFlowCtrlCredit                                 l2capBuildFlowCtrlCredit
 #define MAP_l2capBuildInfoReq                                        l2capBuildInfoReq
 #define MAP_l2capBuildInfoRsp                                        l2capBuildInfoRsp
 #define MAP_l2capBuildParamUpdateReq                                 l2capBuildParamUpdateReq
 #define MAP_l2capBuildSignalHdr                                      l2capBuildSignalHdr
 #define MAP_l2capDisconnectAllChannels                               l2capDisconnectAllChannels
-#define MAP_l2capDisconnectChannel                                   l2capDisconnectChannel
 #define MAP_l2capEncapSendData                                       l2capEncapSendData
-#define MAP_l2capFindLocalCID                                        l2capFindLocalCID
 #define MAP_l2capFindLocalId                                         l2capFindLocalId
 #define MAP_l2capFindNextSegment                                     l2capFindNextSegment
 #define MAP_l2capFindPsm                                             l2capFindPsm
-#define MAP_l2capFindRemoteCID                                       l2capFindRemoteCID
 #define MAP_l2capFindRemoteId                                        l2capFindRemoteId
 #define MAP_l2capFlowCtrlCredit                                      l2capFlowCtrlCredit
 #define MAP_l2capFreeChannel                                         l2capFreeChannel
 #define MAP_l2capFreePendingPkt                                      l2capFreePendingPkt
 #define MAP_l2capFreeTxSDU                                           l2capFreeTxSDU
-#define MAP_l2capGetCoChannelInfo                                    l2capGetCoChannelInfo
 #define MAP_l2capHandleTimerCB                                       l2capHandleTimerCB
 #define MAP_l2capHandleRxError                                       l2capHandleRxError
-#define MAP_l2capNotifyChannelEstEvt                                 l2capNotifyChannelEstEvt
-#define MAP_l2capNotifyChannelTermEvt                                l2capNotifyChannelTermEvt
 #define MAP_l2capNotifyCreditEvt                                     l2capNotifyCreditEvt
 #define MAP_l2capNotifyData                                          l2capNotifyData
 #define MAP_l2capNotifyEvent                                         l2capNotifyEvent
@@ -725,23 +706,17 @@
 #define MAP_l2capNotifySignal                                        l2capNotifySignal
 #define MAP_l2capNumActiveChannnels                                  l2capNumActiveChannnels
 #define MAP_l2capParseCmdReject                                      l2capParseCmdReject
-#define MAP_l2capParseConnectRsp                                     l2capParseConnectRsp
-#define MAP_l2capParseDisconnectReq                                  l2capParseDisconnectReq
-#define MAP_l2capParseDisconnectRsp                                  l2capParseDisconnectRsp
 #define MAP_l2capParsePacket                                         l2capParsePacket
 #define MAP_l2capParseParamUpdateRsp                                 l2capParseParamUpdateRsp
 #define MAP_l2capParseSignalHdr                                      l2capParseSignalHdr
-#define MAP_l2capProcessConnectReq                                   l2capProcessConnectReq
 #define MAP_l2capProcessOSALMsg                                      l2capProcessOSALMsg
 #define MAP_l2capProcessReq                                          l2capProcessReq
 #define MAP_l2capProcessRsp                                          l2capProcessRsp
 #define MAP_l2capProcessRxData                                       l2capProcessRxData
 #define MAP_l2capProcessSignal                                       l2capProcessSignal
-#define MAP_l2capReassembleSegment                                   l2capReassembleSegment
 #define MAP_l2capSendCmd                                             l2capSendCmd
 #define MAP_l2capSendConnectRsp                                      l2capSendConnectRsp
 #define MAP_l2capSendFCPkt                                           l2capSendFCPkt
-#define MAP_l2capSendNextSegment                                     l2capSendNextSegment
 #define MAP_l2capSendPkt                                             l2capSendPkt
 #define MAP_l2capSendReq                                             l2capSendReq
 #define MAP_l2capSendSegment                                         l2capSendSegment
@@ -917,7 +892,6 @@
 // GAP API
 #define MAP_GAP_Authenticate                                         GAP_Authenticate
 #define MAP_GAP_Bond                                                 GAP_Bond
-#define MAP_gap_CentConnRegister                                     gap_CentConnRegister
 #define MAP_GAP_CentDevMgrInit                                       GAP_CentDevMgrInit
 #ifdef GAP_BOND_MGR
 #define MAP_GAP_DeviceInit                                           GAP_DeviceInit
@@ -932,7 +906,6 @@
 #define MAP_gap_ParamsInit                                           gap_ParamsInit
 #define MAP_GAP_PasscodeUpdate                                       GAP_PasscodeUpdate
 #define MAP_GAP_PasskeyUpdate                                        GAP_PasskeyUpdate
-#define MAP_gap_PeriConnRegister                                     gap_PeriConnRegister
 #define MAP_gap_PrivacyInit                                          gap_PrivacyInit
 #define MAP_GAP_ProcessEvent                                         GAP_ProcessEvent
 #define MAP_GAP_RegisterBondMgrCBs                                   GAP_RegisterBondMgrCBs
@@ -952,6 +925,7 @@
 #endif
 #define MAP_GapConfig_SetParameter                                   GapConfig_SetParameter
 #define MAP_GAP_GetDevAddress                                        GAP_GetDevAddress
+#define MAP_GAP_GetDevAddressByType                                  GAP_GetDevAddressByType
 
 // GAP Task
 #define MAP_gapProcessBLEEvents                                      gapProcessBLEEvents
@@ -997,7 +971,6 @@
 #define MAP_gapFindADType                                            gapFindADType
 #define MAP_gapIsAdvertising                                         gapIsAdvertising
 #define MAP_gapIsScanning                                            gapIsScanning
-#define MAP_gapIsInitiating                                          gapIsInitiating
 #define MAP_gapSetState                                              gapSetState
 #define MAP_gapValidADType                                           gapValidADType
 
@@ -1009,7 +982,6 @@
 #define MAP_gapPeriProcessSignalEvt                                  gapPeriProcessSignalEvt
 
 // GAP Advertiser Module
-#define MAP_gapAdv_init                                              gapAdv_init
 #define MAP_GapAdv_create                                            GapAdv_create
 #define MAP_GapAdv_destroy                                           GapAdv_destroy
 #define MAP_GapAdv_enable                                            GapAdv_enable
@@ -1028,7 +1000,6 @@
 #define MAP_GapAdv_setVirtualAdvAddr                                 GapAdv_setVirtualAdvAddr
 
 // GAP Scanner Module
-#define MAP_gapScan_init                                             gapScan_init
 #define MAP_GapScan_registerCb                                       GapScan_registerCb
 #define MAP_GapScan_setPhyParams                                     GapScan_setPhyParams
 #define MAP_GapScan_getPhyParams                                     GapScan_getPhyParams
@@ -1047,7 +1018,6 @@
 #define MAP_gapScan_processAdvRptCb                                  gapScan_processAdvRptCb
 #define MAP_gapScan_processStartEndCb                                gapScan_processStartEndCb
 #define MAP_gapScan_processErrorCb                                   gapScan_processErrorCb
-#define MAP_gapScan_processSessionEndEvt                             gapScan_processSessionEndEvt
 
 // GAP Initiator Module
 #define MAP_GapInit_setPhyParam                                      GapInit_setPhyParam
@@ -1055,9 +1025,6 @@
 #define MAP_gapInit_connect_internal                                 gapInit_connect_internal
 #define MAP_GapInit_connect                                          GapInit_connect
 #define MAP_GapInit_connectAl                                        GapInit_connectAl
-#define MAP_GapInit_cancelConnect                                    GapInit_cancelConnect
-#define MAP_gapInit_sendConnCancelledEvt                             gapInit_sendConnCancelledEvt
-#define MAP_gapInit_initiatingEnd                                    gapInit_initiatingEnd
 
 // GAP Central Link Mgr
 #define MAP_gapCentProcessConnEvt                                    gapCentProcessConnEvt
@@ -1071,10 +1038,8 @@
 #define MAP_SM_GetEccKeys                                            SM_GetEccKeys
 #define MAP_SM_GetDHKey                                              SM_GetDHKey
 #define MAP_SM_GetScConfirmOob                                       SM_GetScConfirmOob
-#define MAP_SM_InitiatorInit                                         SM_InitiatorInit
 #define MAP_SM_StartPairing                                          SM_StartPairing
 #define MAP_SM_StartEncryption                                       SM_StartEncryption
-#define MAP_SM_ResponderInit                                         SM_ResponderInit
 #define MAP_SM_NewRandKey                                            SM_NewRandKey
 #define MAP_SM_Encrypt                                               SM_Encrypt
 #define MAP_SM_GenerateAuthenSig                                     SM_GenerateAuthenSig
@@ -1082,6 +1047,7 @@
 #define MAP_SM_PasskeyUpdate                                         SM_PasskeyUpdate
 #define MAP_SM_SetECCRegenerationCount                               SM_SetECCRegenerationCount
 #define MAP_SM_Init                                                  SM_Init
+#define MAP_SM_SM_InitLTKReqProcess                                  SM_InitLTKReqProcess
 #define MAP_SM_ProcessEvent                                          SM_ProcessEvent
 #define MAP_SM_p256KeyCB                                             SM_p256KeyCB
 #define MAP_SM_dhKeyCB                                               SM_dhKeyCB
@@ -1096,6 +1062,7 @@
 #define MAP_leftshift_onebit                                         leftshift_onebit
 #define MAP_padding                                                  padding
 #define MAP_smAuthReqToUint8                                         smAuthReqToUint8
+#define MAP_smResetAuthReqReservedBits                               smResetAuthReqReservedBits
 #define MAP_smEncrypt                                                smEncrypt
 #define MAP_smEncryptLocal                                           smEncryptLocal
 #define MAP_smGenerateRandBuf                                        smGenerateRandBuf
@@ -1160,15 +1127,15 @@
 #define MAP_smInitiatorAuthStageTwo                                  smInitiatorAuthStageTwo
 #define MAP_smInitiatorSendNextKeyInfo                               smInitiatorSendNextKeyInfo
 #define MAP_smpInitiatorProcessEncryptionInformation                 smpInitiatorProcessEncryptionInformation
-#define MAP_smpInitiatorProcessIdentityAddrInfo                      smpInitiatorProcessIdentityAddrInfo
-#define MAP_smpInitiatorProcessIdentityInfo                          smpInitiatorProcessIdentityInfo
+#define MAP_smpInitiatorProcessIdAddrInfo                            smpInitiatorProcessIdentityAddrInfo
+#define MAP_smpInitiatorProcessIdInfo                                smpInitiatorProcessIdentityInfo
 #define MAP_smpInitiatorProcessIncoming                              smpInitiatorProcessIncoming
 #define MAP_smpInitiatorProcessCentralID                             smpInitiatorProcessCentralID
 #define MAP_smpInitiatorProcessPairingConfirm                        smpInitiatorProcessPairingConfirm
 #define MAP_smpInitiatorProcessPairingDHKeyCheck                     smpInitiatorProcessPairingDHKeyCheck
 #define MAP_smpInitiatorProcessPairingPubKey                         smpInitiatorProcessPairingPubKey
-#define MAP_smpInitiatorProcessPairingRandom                         smpInitiatorProcessPairingRandom
-#define MAP_smpInitiatorProcessPairingRsp                            smpInitiatorProcessPairingRsp
+#define MAP_smpInitiatorProcessPairRandom                            smpInitiatorProcessPairingRandom
+#define MAP_smpInitiatorProcessPairRsp                               smpInitiatorProcessPairingRsp
 #define MAP_smpInitiatorProcessSigningInfo                           smpInitiatorProcessSigningInfo
 
 // SM Response Pairing Manager
@@ -1178,15 +1145,15 @@
 #define MAP_smTriggerProcessLTKReq                                   smTriggerProcessLTKReq
 #define MAP_smResponderSendNextKeyInfo                               smResponderSendNextKeyInfo
 #define MAP_smpResponderProcessEncryptionInformation                 smpResponderProcessEncryptionInformation
-#define MAP_smpResponderProcessIdentityAddrInfo                      smpResponderProcessIdentityAddrInfo
-#define MAP_smpResponderProcessIdentityInfo                          smpResponderProcessIdentityInfo
+#define MAP_smpResponderProcessIdAddrInfo                            smpResponderProcessIdentityAddrInfo
+#define MAP_smpResponderProcessIdInfo                                smpResponderProcessIdentityInfo
 #define MAP_smpResponderProcessIncoming                              smpResponderProcessIncoming
 #define MAP_smpResponderProcessCentralID                             smpResponderProcessCentralID
 #define MAP_smpResponderProcessPairingConfirm                        smpResponderProcessPairingConfirm
 #define MAP_smpResponderProcessPairingDHKeyCheck                     smpResponderProcessPairingDHKeyCheck
 #define MAP_smpResponderProcessPairingPublicKey                      smpResponderProcessPairingPublicKey
-#define MAP_smpResponderProcessPairingRandom                         smpResponderProcessPairingRandom
-#define MAP_smpResponderProcessPairingReq                            smpResponderProcessPairingReq
+#define MAP_smpResponderProcessPairRandom                            smpResponderProcessPairingRandom
+#define MAP_smpResponderProcessPairReq                               smpResponderProcessPairingReq
 #define MAP_smpResponderProcessSigningInfo                           smpResponderProcessSigningInfo
 #define MAP_smpResponderSendPairRspEvent                             smpResponderSendPairRspEvent
 #define MAP_smGetLtkReqDetails                                       smGetLtkReqDetails
@@ -1226,10 +1193,10 @@
 #define MAP_osal_revmemcpy                                           osal_revmemcpy
 #define MAP_osal_rand                                                osal_rand
 #define MAP_osal_start_reload_timer                                  osal_start_reload_timer
-#define MAP_osal_memdup                                              osal_memdup
 #define MAP_osal_isbufset                                            osal_isbufset
 #define MAP_osal_pwrmgr_task_state                                   osal_pwrmgr_task_state
 #define MAP_osal_msg_allocate                                        osal_msg_allocate
+#define MAP_osal_msg_allocateLimited                                 osal_msg_allocateLimited
 #define MAP_osal_msg_deallocate                                      osal_msg_deallocate
 #define MAP_osal_msg_send                                            osal_msg_send
 #define MAP_osal_msg_receive                                         osal_msg_receive
@@ -1307,18 +1274,22 @@ extern void MAP_llProcessPeripheralConnectionCreated(void);
 extern void MAP_llProcessScanTimeout(void);
 extern void MAP_llProcessConnectionEstablishFailed(uint8 ,uint8 );
 extern void MAP_llProcessAdvAddrResolutionTimeout(void);
+extern void MAP_LL_rclAdvRxEntryDone(void);
 extern uint8 MAP_llLastCmdDoneEventHandleConnectRequest( void * );
 extern uint8 MAP_llRxEntryDoneEventHandleConnectRequest( void *,uint8 *,uint8 ,uint8 );
 extern uint8 MAP_llRxIgnoreEventHandleConnectRequest( void *,uint8 *,uint8 ,uint8 );
 extern uint8 MAP_llAbortEventHandleStateAdv( uint8 );
 extern uint8 MAP_llLastCmdDoneEventHandleStateAdv( void );
+extern uint8 MAP_llLastCmdDoneEventHandleStatePeriodicAdv( void );
 extern uint8 MAP_llTxDoneEventHandleStateAdv( void );
 extern uint8 MAP_llRxIgnoreEventHandleStateAdv( void );
 extern uint8 MAP_llRxEmptyEventHandleStateAdv( void );
 extern uint8 MAP_llRxEntryDoneEventHandleStateAdv( void );
 extern uint8 MAP_llAbortEventHandleStateScan( uint8 );
 extern uint8 MAP_llLastCmdDoneEventHandleStateScan( void );
+extern uint8 MAP_llLastCmdDoneEventHandleStatePeriodicScan( void );
 extern uint8 MAP_llRxIgnoreEventHandleStateScan( void );
+extern uint8 MAP_llRxIgnoreEventHandleConnectResponse( uint8 *, uint8, uint8 *, uint8 );
 extern uint8 MAP_llAbortEventHandleStateInit( uint8 );
 extern uint8 MAP_llLastCmdDoneEventHandleStateInit( void );
 extern uint8 MAP_llRxIgnoreEventHandleStateInit( void );
@@ -1361,7 +1332,7 @@ extern void  MAP_llProcessExtScanRxFIFO( void );
 extern void  MAP_llAlignToNextEvent( void * );
 extern uint8 MAP_LL_SetSecAdvChanMap( uint8 * );
 extern uint8 MAP_LL_ChanMapUpdate( uint8 *, uint16 );
-extern uint8 MAP_llConnExists( uint8 , uint8 *, uint8 );
+extern uint8 MAP_llConnExists( uint8 *, uint8 );
 
 /*******************************************************************************
  * RTLS hooks
@@ -1465,7 +1436,7 @@ extern uint8 MAP_LE_SetConnectionlessCteTransmitParams( uint8 advHandle, uint8 c
                                                         uint8 length, uint8 *pAntenna );
 extern uint8 MAP_LE_SetConnectionlessCteTransmitEnable( uint8 advHandle, uint8 enable );
 extern void *MAP_llGetPeriodicAdv( uint8 handle );
-extern void MAP_llUpdatePeriodicAdvChainPacket( void );
+extern void MAP_llUpdatePeriodicAdvChainPacket(  void *pPeriodicAdv );
 extern void MAP_llSetPeriodicAdvChmapUpdate( uint8 set );
 extern void MAP_llPeriodicAdv_PostProcess( void );
 extern uint8 MAP_llTrigPeriodicAdv( void *pAdvSet, void *pPeriodicAdv );
@@ -1509,13 +1480,14 @@ extern void MAP_llPeriodicScan_PostProcess( void );
 extern void MAP_llProcessPeriodicScanRxFIFO( void );
 extern void *MAP_llFindNextPeriodicScan( void );
 extern void MAP_llTerminatePeriodicScan( void );
+extern void MAP_llClearPeriodicScanSets( void );
 extern void *MAP_llGetCurrentPeriodicScan( uint8 state );
 extern void *MAP_llGetPeriodicScan( uint16 handle );
 extern uint8 MAP_llGetPeriodicScanCteTasks( void );
 extern uint8_t MAP_gapScan_periodicAdvCmdCompleteCBs( void *pMsg );
 extern uint8_t MAP_gapScan_periodicAdvCmdStatusCBs( void *pMsg );
 extern uint8_t MAP_gapScan_processBLEPeriodicAdvCBs( void *pMsg );
-extern void MAP_llClearPeriodicScanSets( void );
+
 extern void MAP_llUpdateExtScanAcceptSyncInfo( void );
 
 /*******************************************************************************
@@ -1523,17 +1495,22 @@ extern void MAP_llUpdateExtScanAcceptSyncInfo( void );
  */
 extern uint8 MAP_llSetExtendedAdvParams( void *pAdvSet, void *pCmdParams );
 extern uint8 MAP_llSetupExtAdv( void *pAdvSet );
-extern void  MAP_llPostProcessExtendedAdv( void *pAdvSet );
+extern uint8 MAP_llPostProcessExtendedAdv( void *pAdvSet );
 extern uint8 MAP_llTxDoneEventHandleStateExtAdv( void *pAdvSet );
 extern void  MAP_llSetupExtendedAdvData( void *pAdvSet );
-extern uint8 MAP_llSetExtendedAdvReport(void *,uint8 *,uint16 ,uint8 ,uint8 ,uint8 , uint8 **,uint8 *, uint8 *);
-
+extern uint8 MAP_llSetExtendedAdvReport(void *,uint8 *,uint16 ,uint8 ,uint8 , uint8 *,uint8 , uint8 **,uint8 , uint8 *);
 extern uint8_t LE_SetExtAdvData_hook( void * pMsg );
 extern uint8_t LE_SetExtScanRspData_hook( void * pMsg);
 extern uint8_t LE_SetExtAdvEnable_hook(void *pMsg );
 extern uint8 MAP_gapAdv_handleAdvHciCmdComplete( void *pMsg );
 extern void  MAP_llInitFeatureSet( void );
-
+extern uint8 MAP_llAddExtAdvPacketToTx(void *pAdvSet, uint8 pktType, uint8 payloadLen);
+extern uint8 MAP_llBuildExtAdvPacket(void *pPkt, void *comPkt, uint8 pktType, uint8 payloadLen, uint8 peerAddrType, uint8 ownAddrType);
+extern uint8 MAP_llupdateAuxHdrPacket(void *pAdvSet);
+extern uint8 MAP_llAddPeriodicAdvPacketToTx(void *pPeriodicAdv, uint8 pktType, uint8 payloadLen);
+extern uint8 MAP_llUpdateSIDFilterScanRsp(uint8 ,uint8 ,uint8);
+extern void  MAP_llSetSIDFilterScanRsp(void);
+extern uint32 MAP_llReturnCurrentPeriodicStartTime(void);
 /*******************************************************************************
  * Health check
  */
@@ -1556,12 +1533,162 @@ extern uint8_t MAP_checkAutoFeatureExchangeStatus(void);
  */
 extern uint8_t MAP_checkVsEventsStatus(void);
 
-
 /*******************************************************************************
  * Scan Optimization
  */
 extern uint8 MAP_llAddExtAlAndSetIgnBit(void *extAdvRpt, uint8 ignoreBit);
 extern uint8 MAP_llFlushIgnoredRxEntry(uint8 ignoreBit);
-extern void MAP_llSetRxCfg(void);
 
+/*******************************************************************************
+ * Link time configuration functions
+ */
+
+// (CENTRAL_CFG | OBSERVER_CFG) functions
+extern uint8 MAP_gapScan_init( void );
+extern uint8 MAP_SM_InitiatorInit( void );
+extern void  MAP_gap_CentConnRegister( void );
+extern void  MAP_gapScan_processSessionEndEvt( void* pSession, uint8_t status );
+
+// (PERIPHERAL_CFG | BROADCASTER_CFG) functions
+extern uint8 MAP_gapAdv_init( void );
+extern uint8 MAP_SM_ResponderInit( void );
+extern void  MAP_gap_PeriConnRegister( void );
+
+// (ADV_CONN_CFG) functions
+extern void  MAP_llExtAdv_PostProcess( void );
+
+// (SCAN_CFG) functions
+extern void  MAP_llExtScan_PostProcess( void );
+
+// (INIT_CFG) functions
+extern void  MAP_llExtInit_PostProcess( void );
+
+// (L2CAP_COC_CFG) functions
+extern uint8  MAP_l2capSendNextSegment( void );
+extern uint8  MAP_l2capReassembleSegment( uint16 connHandle, void *pPkt );
+extern uint8  MAP_L2CAP_ParseConnectReq( void *pCmd, uint8 *pData, uint16 len );
+extern uint8  MAP_l2capParseConnectRsp( void *pCmd, uint8 *pData, uint16 len );
+extern uint8  MAP_L2CAP_ParseFlowCtrlCredit( void *pCmd, uint8 *pData, uint16 len );
+extern uint8  MAP_l2capParseDisconnectReq( void *pCmd, uint8 *pData, uint16 len );
+extern uint8  MAP_l2capParseDisconnectRsp( void *pCmd, uint8 *pData, uint16 len );
+extern uint8  MAP_L2CAP_DisconnectReq( uint16 CID );
+extern uint16 MAP_l2capBuildDisconnectRsp( uint8 *pBuf, uint8 *pData );
+extern void   MAP_l2capProcessConnectReq( uint16 connHandle, uint8 id, void *pConnReq );
+extern void   MAP_l2capGetCoChannelInfo( void *pCoC, void *pInfo );
+extern void   MAP_l2capNotifyChannelEstEvt( void *pChannel, uint8 status, uint16 result );
+extern void  *MAP_l2capFindRemoteCID( uint16 connHandle, uint16 CID );
+extern void   MAP_l2capNotifyChannelTermEvt( void *pChannel, uint8 status, uint16 reason );
+extern void  *MAP_l2capFindLocalCID( uint16 CID );
+extern void   MAP_l2capDisconnectChannel( void *pChannel, uint16 reason );
+
+// (CENTRAL_CFG) functions
+extern uint8 MAP_gapIsInitiating( void );
+extern uint8 MAP_GapInit_cancelConnect( void );
+extern uint8 MAP_smpInitiatorContProcessPairingPubKey( void );
+extern void  MAP_gapInit_initiatingEnd( void );
+extern void  MAP_gapInit_sendConnCancelledEvt( void );
+/*******************************************************************************
+ * SDAA module
+ */
+#ifdef SDAA_ENABLE
+#define MAP_LL_Is_SDAA_Enable( void ) TRUE
+#else
+#define MAP_LL_Is_SDAA_Enable( void ) FALSE
+#endif //SDAA_ENABLE
+extern void MAP_LL_SDAA_Init( void );
+extern void MAP_LL_SDAA_HandleSDAALastCmdDone( void );
+extern void MAP_LL_SDAA_AddDwtRecord( uint32 dwT, uint8 task, uint8 index );
+extern void MAP_LL_SDAA_RecordTxUsage( uint16 numOfBytes, uint8 phyType, uint8 power, uint8 channel);
+extern void MAP_LL_SDAA_SampleRXWindow( void );
+extern uint16 MAP_LL_SDAA_GetRXWindowDuration( void );
+extern void MAP_LL_SDAA_SetChannelInSample( uint8 channel );
+extern uint8 MAP_llSDAASetupRXWindowCmd(void);
+extern uint8 MAP_llHandleSDAAControlTX(void            *nextConnPtr,
+                                       void            *secTask,
+                                       uint8           startTaskType);
+
+/*******************************************************************************
+ * Health Toolkit
+ */
+
+#ifndef DBGINF_ERROR_SCHED_SUBMIT_FAILS
+#define DBGINF_ERROR_SCHED_SUBMIT_FAILS      0
+#endif
+
+#ifndef DBGINF_ERROR_LL_OUT_OF_TX_MEM
+#define DBGINF_ERROR_LL_OUT_OF_TX_MEM      0
+#endif
+
+uint8_t MAP_llDbgInf_addSchedRec(void * const llTask);
+uint8_t MAP_DbgInf_addSchedRec(void * const newRec);
+uint8_t MAP_DbgInf_addConnEst(uint16_t connHandle, uint8_t connRole, uint8_t encEnabled);
+uint8_t MAP_llDbgInf_addConnTerm(uint16_t connHandle, uint8_t reasonCode);
+uint8_t MAP_DbgInf_addConnTerm(void * const newRec);
+uint8_t MAP_DbgInf_addErrorRec(uint16_t newError);
+
+/*******************************************************************************
+ * PDU Setup
+ */
+
+void MAP_llBuildCtrlPktPeri(llConnState_t *connPtr, uint8 *pData, uint8_t ctrlPkt);
+void MAP_llBuildCtrlPktCent(llConnState_t *connPtr, uint8 *pData, uint8_t ctrlPkt);
+void MAP_llPostSetupCtrlPktPeri(llConnState_t *connPtr, uint8_t ctrlPkt);
+void MAP_llPostSetupCtrlPktCent(llConnState_t *connPtr, uint8_t ctrlPkt);
+
+/*******************************************************************************
+ * BLE Scheduler preemption
+ */
+
+uint8 MAP_llCheckRfCmdPreemption( uint32 endTime ,uint8 priority);
+
+/*******************************************************************************
+ * Channel Sounding
+ */
+
+// CS APIs
+extern uint8 MAP_LL_CS_ReadLocalSupportedCapabilites(void *);
+extern uint8 MAP_LL_CS_ReadRemoteSupportedCapabilities(uint16);
+extern uint8 MAP_LL_CS_CreateConfig(uint16, void *, uint8);
+extern uint8 MAP_LL_CS_RemoveConfig(uint16, uint8);
+extern uint8 MAP_LL_CS_SecurityEnable(uint16);
+extern uint8 MAP_LL_CS_SetDefaultSettings(uint16, void *);
+extern uint8 MAP_LL_CS_ReadLocalFAETable(void *);
+extern uint8 MAP_LL_CS_ReadRemoteFAETable(uint16);
+extern uint8 MAP_LL_CS_WriteRemoteFAETable(uint16, void *);
+extern uint8 MAP_LL_CS_SetChannelClassification(void *);
+extern uint8 MAP_LL_CS_SetProcedureParameters(uint16, uint8, void *);
+extern uint8 MAP_LL_CS_ProcedureEnable(uint16, uint8, uint8);
+extern uint8 MAP_LL_CS_Test(uint8* pTestParams);
+extern uint8 MAP_LL_CS_TestEnd(void);
+extern void MAP_HCI_CS_ReadRemoteSupportedCapabilitiesCback(uint8, uint16, void *);
+extern void MAP_HCI_CS_ConfigCompleteCback(uint8, uint16, void *);
+extern void MAP_HCI_CS_ReadRemoteFAETableCompleteCback(uint8, uint16, void *);
+extern void MAP_HCI_CS_SecurityEnableCompleteCback(uint8, uint16);
+extern void MAP_HCI_CS_ProcedureEnableCompleteCback(uint8, uint16, uint8, void *);
+extern void MAP_HCI_CS_SubeventResultCback(void*, uint16);
+extern void MAP_HCI_CS_SubeventResultContinueCback(void *, void *, uint16);
+extern void MAP_HCI_CS_TestEndCompleteCback(uint8 status);
+
+// CS LL PKT MGR
+extern uint8 MAP_llCsProcessCsControlPacket(uint8, void *, void *);
+extern uint8 MAP_llCsProcessCsCtrlProcedures(void *, uint8);
+
+// CS PROCEDURES
+extern uint8 MAP_llCsInit(void);
+extern void MAP_llCsClearConnProcedures(uint16);
+extern void MAP_llCsFreeAll(void);
+extern void MAP_llCsSetFeatureBit(void);
+extern uint8 MAP_llCsStartProcedure(void *);
+extern uint8 MAP_llCsStartStepListGen(uint16 connId);
+extern void MAP_llCsSubevent_PostProcess(void);
+extern void MAP_llCsSteps_PostProcess(void);
+extern void *MAP_llScheduler_getHandle(uint16);
+extern uint32 MAP_llScheduler_getSwitchTime(uint16);
+uint8 MAP_llCsInitChanIdxArr(uint8 configId, uint16 connId, uint8* config);
+uint8 MAP_llCsSelectStepChannel(uint16 connId, uint8* config, uint8 stepMode);
+void MAP_llCsSelectAA(uint8 csRole, uint32_t* aaRx, uint32_t* aaTx);
+void MAP_llCsGetRandomSequence(uint8 csRole, uint32_t* pTx, uint32_t* pRx, uint8 plLen);
+uint8 MAP_llCsGetToneExtention(void);
+
+/*******************************************************************************/
 #endif // MAP_DIRECT_H

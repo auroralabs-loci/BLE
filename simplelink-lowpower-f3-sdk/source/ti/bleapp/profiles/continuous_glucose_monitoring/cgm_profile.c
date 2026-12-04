@@ -6,13 +6,43 @@
          Profiles sample application.
 
  Group: WCS, BTS
- $Target Device: DEVICES $
+ Target Device: cc23xx
 
  ******************************************************************************
- $License: BSD3 2010 $
+ 
+ Copyright (c) 2010-2024, Texas Instruments Incorporated
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ *  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+ *  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ *  Neither the name of Texas Instruments Incorporated nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
  ******************************************************************************
- $Release Name: PACKAGE NAME $
- $Release Date: PACKAGE RELEASE DATE $
+ 
+ 
  *****************************************************************************/
 
 /*********************************************************************
@@ -147,14 +177,14 @@ bStatus_t CGMP_start( CGMP_cb_t *appCallbacks, CGMS_feat_t feat, uint16 timeOffs
   if ( cgmp_cgmcpCommInterval != CGMS_CGMCP_COMM_INT_VAL_NON )
   {
     // Create and CGMP activity timer
-    Util_constructClock( &cgmp_CommIntClk,(void *)BLEAppUtil_invokeFunctionNoData,
+    Util_constructClock( &cgmp_CommIntClk, CGMP_clockCB,
                          cgmp_cgmcpCommInterval, cgmp_cgmcpCommInterval,
                          TRUE, (uint32)CGMP_CommIntClkTimeout );
   }
   else
   {
     // There is no communication interval, only construct clock
-    Util_constructClock( &cgmp_CommIntClk,(void *)BLEAppUtil_invokeFunctionNoData,
+    Util_constructClock( &cgmp_CommIntClk, CGMP_clockCB,
                          CGMS_CGMCP_COMM_INT_VAL_NON, CGMS_CGMCP_COMM_INT_VAL_NON,
                          FALSE, (uint32)CGMP_CommIntClkTimeout );
   }
@@ -811,6 +841,24 @@ static void CGMP_sendRecords( uint16 minTimeOffset, uint16 maxTimeOffset )
 static void CGMP_CommIntClkTimeout( char *pData)
 {
   // Currently not supported
+}
+
+/*
+ * @fn      CGMP_clockCB
+ *
+ * @brief   Callback function for clock module
+ *
+ * @param   arg - argument passed to callback function.
+ *
+ * @return  none
+ */
+#ifdef FREERTOS
+void CGMP_clockCB( uint32_t arg )
+#else
+void CGMP_clockCB( uintptr_t arg )
+#endif // FREERTOS
+{
+  BLEAppUtil_invokeFunctionNoData((InvokeFromBLEAppUtilContext_t)arg);
 }
 
 /*********************************************************************

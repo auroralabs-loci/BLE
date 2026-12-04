@@ -6,13 +6,43 @@
         for use with the BLE sample application.
 
  Group: WCS, BTS
- $Target Device: DEVICES $
+ Target Device: cc23xx
 
  ******************************************************************************
- $License: BSD3 2010 $
+ 
+ Copyright (c) 2010-2024, Texas Instruments Incorporated
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ *  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+ *  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ *  Neither the name of Texas Instruments Incorporated nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
  ******************************************************************************
- $Release Name: PACKAGE NAME $
- $Release Date: PACKAGE RELEASE DATE $
+ 
+ 
  *****************************************************************************/
 
 /*********************************************************************
@@ -25,6 +55,8 @@
 
 #include <ti/bleapp/services/data_stream/data_stream_server.h>
 #include <ti/bleapp/ble_app_util/inc/bleapputil_api.h>
+#include <ti/bleapp/menu_module/menu_module.h>
+#include <app_main.h>
 #include "ble_stack_api.h"
 
 /*********************************************************************
@@ -57,7 +89,7 @@ static DSS_cb_t *dss_profileCBs = NULL;
  */
 
 // Data Stream Server Service declaration
-static CONST gattAttrType_t dss_service = { ATT_UUID_SIZE, dss_serv_UUID };
+static const gattAttrType_t dss_service = { ATT_UUID_SIZE, dss_serv_UUID };
 
 // Characteristic "DataIn" Properties
 static uint8 dss_dataIn_props = GATT_PROP_WRITE;
@@ -132,7 +164,7 @@ static bStatus_t DSS_sendNotification( uint8 *pValue, uint16 len );
 // pfnAuthorizeAttrCB to check a client's authorization prior to calling
 // pfnReadAttrCB or pfnWriteAttrCB, so no checks for authorization need to be
 // made within these functions.
-CONST gattServiceCBs_t dss_servCBs =
+const gattServiceCBs_t dss_servCBs =
 {
   NULL,                           // Read callback function pointer
   DSS_writeAttrCB,                // Write callback function pointer
@@ -386,7 +418,7 @@ static bStatus_t DSS_sendNotification(uint8 *pValue, uint16 len)
         status = linkDB_GetInfo(pItem->connHandle, &connInfo);
         offset = 0;
 
-        while ( status == SUCCESS &&  len != offset )
+        while ( status != bleTimeout && status != bleNotConnected &&  len > offset )
         {
           // Determine allocation size
           uint16_t allocLen = (len - offset);
@@ -411,11 +443,20 @@ static bStatus_t DSS_sendNotification(uint8 *pValue, uint16 len)
             if ( status != SUCCESS )
             {
               GATT_bm_free( (gattMsg_t *)&noti, ATT_HANDLE_VALUE_NOTI );
+
+              // Failed to send notification, print error message
+              MenuModule_printf(APP_MENU_PROFILE_STATUS_LINE4, 0,
+                                "Failed to send notification - Error: " MENU_MODULE_COLOR_RED "%d " MENU_MODULE_COLOR_RESET,
+                                 status);
             }
             else
             {
               // Increment data offset
               offset += allocLen;
+
+              // Notification sent
+              MenuModule_printf(APP_MENU_PROFILE_STATUS_LINE4, 0,
+                                "Notification sent");
             }
           }
           else
